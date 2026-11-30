@@ -54,3 +54,13 @@ src/backend/server
 src/backend/client
 src/backend/proxvn-server
 src/backend/proxvn-client
+
+# Python caches (site generator)
+__pycache__/
+*.pyc
+
+# Release artifacts are built by ./build-all.sh (or on the server) and served
+# from /download — they are not versioned in git.
+bin/client/
+bin/server/
+bin/SHA256SUMS-*.txt

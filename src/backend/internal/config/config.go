@@ -36,6 +36,32 @@ type ServerConfig struct {
 	HTTPDomain      string // Base domain for HTTP tunneling
 	HTTPPort        int    // Port for HTTP proxy
 	PublicHost      string // Public host/IP advertised for TCP/UDP tunnels (auto-detected if empty)
+
+	// SiteDomain is the domain that serves the landing page, docs and admin
+	// (defaults to HTTPDomain). Set it when tunnels live on a separate zone,
+	// e.g. SITE_DOMAIN=proxvn.io.vn and HTTP_DOMAIN=t.proxvn.io.vn.
+	SiteDomain string
+	// PortExclude lists ports/ranges inside the public range that must never
+	// be handed to tunnels (other services on the host), e.g. "3000,18787,25000-25100".
+	PortExclude string
+	// MaxTunnelsPerIP caps concurrent tunnels from one client IP (0 = unlimited).
+	MaxTunnelsPerIP int
+	// DashboardBind is the interface for the internal dashboard/API listener.
+	// Use 127.0.0.1 in production when the site is served through HTTPS proxy.
+	DashboardBind string
+	// HTTPPlainAddr is the plain-HTTP listener (Cloudflare Flexible / redirect).
+	// "off" disables it. Default ":80".
+	HTTPPlainAddr string
+	// ReservedSubdomains can never be claimed by tunnels.
+	ReservedSubdomains string
+	// FrontendDir / BinDir locate the static site and the download binaries.
+	FrontendDir string
+	BinDir      string
+	// DataDir holds generated certificates, backups and other runtime state.
+	DataDir string
+	// AutoSelfSignedHTTPS generates a self-signed wildcard cert for HTTP_DOMAIN
+	// when no certificate is found (works with Cloudflare SSL mode "Full").
+	AutoSelfSignedHTTPS bool
 }
 
 // DatabaseConfig cấu hình database
@@ -151,9 +177,9 @@ type CORSConfig struct {
 func Load() (*Config, error) {
 	// Thử load file .env nếu có
 	if err := godotenv.Load(); err != nil {
-		log.Println("[config] Không tìm thấy file .env, sử dụng biến môi trường hoặc giá trị mặc định")
+		log.Println("[config] no .env file, using environment variables and defaults")
 	} else {
-		log.Println("[config] Đã load cấu hình từ file .env")
+		log.Println("[config] loaded .env")
 	}
 
 	cfg := &Config{
@@ -168,6 +194,17 @@ func Load() (*Config, error) {
 			HTTPDomain:      getEnv("HTTP_DOMAIN", ""),
 			HTTPPort:        getEnvInt("HTTP_PORT", 443),
 			PublicHost:      getEnv("PUBLIC_HOST", ""),
+
+			SiteDomain:          getEnv("SITE_DOMAIN", ""),
+			PortExclude:         getEnv("PORT_EXCLUDE", ""),
+			MaxTunnelsPerIP:     getEnvInt("MAX_TUNNELS_PER_IP", 20),
+			DashboardBind:       getEnv("DASHBOARD_BIND", ""),
+			HTTPPlainAddr:       getEnv("HTTP_PLAIN_ADDR", ":80"),
+			ReservedSubdomains:  getEnv("RESERVED_SUBDOMAINS", ""),
+			FrontendDir:         getEnv("FRONTEND_DIR", ""),
+			BinDir:              getEnv("BIN_DIR", ""),
+			DataDir:             getEnv("DATA_DIR", "."),
+			AutoSelfSignedHTTPS: getEnvBool("AUTO_SELF_SIGNED_HTTPS", true),
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),

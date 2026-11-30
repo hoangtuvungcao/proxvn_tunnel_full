@@ -151,7 +151,7 @@ func SecurityHeadersMiddleware() gin.HandlerFunc {
 		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 
 		// Prevent clickjacking
-		c.Header("X-Frame-Options", "DENY")
+		c.Header("X-Frame-Options", "SAMEORIGIN")
 
 		// XSS Protection
 		c.Header("X-XSS-Protection", "1; mode=block")
@@ -162,8 +162,8 @@ func SecurityHeadersMiddleware() gin.HandlerFunc {
 		// Referrer Policy
 		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
 
-		// Content Security Policy
-		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';")
+		// CSP is set per-section (strict for /admin/, permissive for public
+		// pages that load ads/analytics) by the static site handler.
 
 		// Permissions Policy
 		c.Header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")

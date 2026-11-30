@@ -12,13 +12,16 @@ import (
 // client can be pointed at a different server / domain WITHOUT recompiling.
 // Precedence at runtime:  command-line flags  >  config file  >  built-in defaults.
 type ClientConfig struct {
-	Server   string `json:"server"`    // tunnel server address (host:port)
-	Host     string `json:"host"`      // local host to forward
-	Port     int    `json:"port"`      // local port to forward
-	Proto    string `json:"proto"`     // tcp | udp | http
-	UI       bool   `json:"ui"`        // enable TUI
-	CertPin  string `json:"cert_pin"`  // optional server cert SHA256 pin
-	Insecure bool   `json:"insecure"`  // skip TLS verify (testing only)
+	Server    string `json:"server"`          // tunnel server address (host:port)
+	Host      string `json:"host"`            // local host to forward
+	Port      int    `json:"port"`            // local port to forward
+	Proto     string `json:"proto"`           // tcp | udp | http
+	UI        bool   `json:"ui"`              // enable TUI
+	CertPin   string `json:"cert_pin"`        // optional server cert SHA256 pin
+	Insecure  bool   `json:"insecure"`        // skip TLS verify (testing only)
+	Subdomain string `json:"subdomain"`       // preferred HTTP subdomain
+	Token     string `json:"token,omitempty"` // account API key (proxvn login)
+	Lang      string `json:"lang,omitempty"`  // ui language: en | vi
 }
 
 // defaultClientConfig returns the built-in defaults (used when no config file).
@@ -48,7 +51,7 @@ func configSearchPaths(explicit string) []string {
 	if exe, err := os.Executable(); err == nil {
 		paths = append(paths, filepath.Join(filepath.Dir(exe), "proxvn.json"))
 	}
-	paths = append(paths, "proxvn.json", "config.json")
+	paths = append(paths, "proxvn.json")
 	if home, err := os.UserHomeDir(); err == nil {
 		paths = append(paths, filepath.Join(home, ".proxvn", "config.json"))
 	}
@@ -74,6 +77,33 @@ func preParseConfigFlag(args []string) string {
 	return ""
 }
 
+// hasConfigFile reports whether a client config file exists in the search path.
+func hasConfigFile(explicit string) bool {
+	for _, p := range configSearchPaths(explicit) {
+		if p == "" {
+			continue
+		}
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// loadClientConfigQuiet loads the config without logging (used before the
+// UI language is known).
+func loadClientConfigQuiet() *ClientConfig {
+	cfg := &ClientConfig{}
+	for _, p := range configSearchPaths(preParseConfigFlag(os.Args[1:])) {
+		if b, err := os.ReadFile(p); err == nil { // #nosec G304 -- user's own config
+			if json.Unmarshal(b, cfg) == nil {
+				break
+			}
+		}
+	}
+	return cfg
+}
+
 // loadClientConfig builds the effective default config: built-in defaults
 // overlaid with the first config file found (if any).
 func loadClientConfig(explicit string) *ClientConfig {
@@ -88,10 +118,10 @@ func loadClientConfig(explicit string) *ClientConfig {
 			continue
 		}
 		if err := json.Unmarshal(data, cfg); err != nil {
-			log.Printf("[client] config file %s không hợp lệ: %v (bỏ qua)", p, err)
+			log.Printf(T("[client] invalid config file %s: %v (ignored)", "[client] file cấu hình %s không hợp lệ: %v (bỏ qua)"), p, err)
 			continue
 		}
-		log.Printf("[client] đã nạp cấu hình từ: %s", p)
+		log.Printf(T("[client] loaded config: %s", "[client] đã nạp cấu hình: %s"), p)
 		break
 	}
 	// Guard against empty / invalid values from the file.

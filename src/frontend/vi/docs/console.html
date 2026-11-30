@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console – trang quản lý tunnel – Tài liệu ProxVN</title>
+<meta name="description" content="Console của ProxVN: xem tunnel realtime, đăng ký tên miền cố định, quản lý API key; dành cho admin: số liệu hệ thống, người dùng, chặn IP, port, quảng cáo và SEO.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/console">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/console">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/console">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/console">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Console – trang quản lý tunnel – Tài liệu ProxVN">
+<meta property="og:description" content="Console của ProxVN: xem tunnel realtime, đăng ký tên miền cố định, quản lý API key; dành cho admin: số liệu hệ thống, người dùng, chặn IP, port, quảng cáo và SEO.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/console">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Console – trang quản lý tunnel – Tài liệu ProxVN">
+<meta name="twitter:description" content="Console của ProxVN: xem tunnel realtime, đăng ký tên miền cố định, quản lý API key; dành cho admin: số liệu hệ thống, người dùng, chặn IP, port, quảng cáo và SEO.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Console – trang quản lý tunnel"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Console – trang quản lý tunnel", "description": "Console của ProxVN: xem tunnel realtime, đăng ký tên miền cố định, quản lý API key; dành cho admin: số liệu hệ thống, người dùng, chặn IP, port, quảng cáo và SEO.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/console"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/docs/console" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/docs/console" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/cli">Lệnh & tùy chọn CLI</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console" aria-current="page">Console (trang quản lý)</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Console – trang quản lý tunnel</nav>
+
+<h1>Console</h1>
+<p class="lead">Console tại <a href="/console/">/console/</a> là trang quản lý trên trình duyệt, dùng tốt trên cả điện thoại. Giao diện đổi theo quyền: người dùng thấy không gian của mình, admin thấy thêm phần quản trị hệ thống. Hỗ trợ tiếng Anh/tiếng Việt và giao diện sáng/tối.</p>
+<figure class="shot"><img src="/assets/img/screens/console-system.webp?v=__VERSION__" alt="Console – tổng quan hệ thống" loading="lazy" width="1440" height="900"><figcaption>Tổng quan hệ thống: tunnel, kết nối, CPU, RAM, băng thông theo thời gian thực.</figcaption></figure>
+<h2 id="nguoi-dung">Dành cho người dùng</h2>
+<div class="table-wrap"><table>
+<tr><th>Mục</th><th>Chức năng</th></tr>
+<tr><td><b>Tunnel của tôi</b></td><td>Danh sách tunnel đang chạy bằng API key của bạn: địa chỉ công khai (bấm để sao chép), lưu lượng, số kết nối, thời gian online. Nút <b>Dừng</b> để tắt từ xa.</td></tr>
+<tr><td><b>Tên miền</b></td><td>Đăng ký / thu hồi tên miền con cố định, kèm lệnh sử dụng sẵn để sao chép.</td></tr>
+<tr><td><b>Tài khoản &amp; API key</b></td><td>Lệnh <code>proxvn login</code> có sẵn key, nút tạo key mới (key cũ mất hiệu lực ngay), lệnh nhanh cho từng chế độ, đổi mật khẩu.</td></tr>
+</table></div>
+<figure class="shot"><img src="/assets/img/screens/console-mine.webp?v=__VERSION__" alt="Console – tunnel của tôi" loading="lazy" width="1440" height="900"></figure>
+<h2 id="admin">Dành cho quản trị viên</h2>
+<div class="table-wrap"><table>
+<tr><th>Mục</th><th>Chức năng</th></tr>
+<tr><td><b>Tổng quan hệ thống</b></td><td>Số tunnel theo giao thức, kết nối đang mở, CPU/RAM máy chủ và tiến trình, goroutine, file descriptor, dung lượng đĩa, port còn trống, biểu đồ băng thông và số tunnel trong 6 giờ. Cập nhật mỗi 2 giây qua WebSocket.</td></tr>
+<tr><td><b>Tất cả tunnel</b></td><td>Tìm kiếm, lọc theo HTTP/TCP/UDP, xem chủ sở hữu, IP, phiên bản client. <b>Ngắt kết nối</b> và tùy chọn <b>chặn IP</b> 1 giờ – 30 ngày.</td></tr>
+<tr><td><b>Người dùng</b></td><td>Tạo, xóa, cấp/hạ quyền admin, tạo lại API key, xem số tunnel đang chạy của từng người.</td></tr>
+<tr><td><b>Bảo mật &amp; port</b></td><td>Danh sách IP bị chặn (thêm/bỏ), tên miền cố định của mọi người dùng (thu hồi), dải port: số đang dùng, loại trừ, port bận trên máy.</td></tr>
+<tr><td><b>Quảng cáo, SEO &amp; chính sách</b></td><td>Bật Google AdSense (tự sinh <code>ads.txt</code>), slot quảng cáo, Google Analytics, mã xác minh Search Console/Bing, ô tài trợ (hiện trên web và CLI), thanh thông báo, email liên hệ/báo lạm dụng, link ủng hộ; bật/tắt đăng ký, giới hạn tunnel và tên miền mỗi tài khoản, số ngày tự thu hồi tên miền không dùng. Áp dụng ngay, không cần khởi động lại.</td></tr>
+</table></div>
+<figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v=__VERSION__" alt="Console – tất cả tunnel" loading="lazy" width="1440" height="900"></figure>
+<div class="callout"><p>Console dùng chính sách bảo mật nội dung (CSP) nghiêm ngặt, không tải script bên thứ ba, không có quảng cáo hay theo dõi. Phiên đăng nhập hết hạn sau 24 giờ.</p></div>
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/vi/docs/account">← Tài khoản & tên miền cố định</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ import (
 	"io"
 )
 
-const Version = "7.5"
+const Version = "8.0.0"
 
 // Message is the control-plane payload exchanged between tunnel peers.
 type Message struct {
@@ -35,7 +35,9 @@ type Message struct {
 
 	// Security
 	UDPSecret  string `json:"udp_secret,omitempty"`  // Base64 encoded AES key
-	BaseDomain string `json:"base_domain,omitempty"` // Base domain for HTTP (e.g. bacsycay.click)
+	BaseDomain string `json:"base_domain,omitempty"` // Base domain for HTTP tunnels
+	Token      string `json:"token,omitempty"`       // Optional account API key (proxvn login)
+	Account    string `json:"account,omitempty"`     // Username bound to the session (server → client)
 }
 
 // NewEncoder returns a JSON encoder with HTML escaping disabled.

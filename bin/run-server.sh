@@ -1,27 +1,9 @@
-#!/bin/bash
-# ProxVN Server Start Script
-
-# Màu sắc
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
-
-echo -e "${BLUE}🚀 Starting ProxVN Server...${NC}"
-
-# Kiểm tra file binary có tồn tại không
-if [ ! -f "bin/server/proxvn-server-linux-amd64" ]; then
-    echo "❌ Error: Server binary not found!"
-    echo "Please run ./build-all.sh first"
-    exit 1
-fi
-
-# Kiểm tra .env file
-if [ ! -f ".env" ]; then
-    echo "⚠️  Warning: .env file not found, using defaults"
-    echo "💡 Tip: Copy .env.server.example to .env and customize"
-fi
-
-# Chạy server
-echo -e "${GREEN}✅ Server binary found${NC}"
-echo ""
-./bin/server/proxvn-server-linux-amd64
+#!/bin/sh
+# Run the ProxVN server in the foreground (for testing).
+# For production on Linux use the installer instead:
+#   curl -fsSL https://proxvn.io.vn/install-server.sh | sudo bash -s -- --domain example.com
+cd "$(dirname "$0")/.."
+[ -f .env ] || echo "No .env found - copy .env.server.example to .env (defaults are used otherwise)."
+case "$(uname -m)" in aarch64|arm64) A=arm64 ;; *) A=amd64 ;; esac
+OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+exec "./bin/server/proxvn-server-$OS-$A" -port 8881

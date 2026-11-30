@@ -1,8 +1,7 @@
 # Multi-stage build cho ProxVN Server
 FROM golang:1.25-alpine AS builder
 
-# Install dependencies
-RUN apk add --no-cache git make gcc musl-dev sqlite-dev
+RUN apk add --no-cache git
 
 WORKDIR /build
 
@@ -14,15 +13,13 @@ RUN go mod download
 COPY src/backend/ ./
 
 # Build server
-RUN CGO_ENABLED=1 GOOS=linux go build -a -installsuffix cgo \
-    -ldflags="-w -s -X main.version=Docker" \
-    -o proxvn-server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-w -s" -o proxvn-server ./cmd/server
 
 # Runtime stage
-FROM alpine:latest
+FROM alpine:3.20
 
 # Install runtime dependencies (libcap for setcap)
-RUN apk --no-cache add ca-certificates sqlite-libs libcap
+RUN apk --no-cache add ca-certificates libcap tzdata
 
 WORKDIR /app
 
@@ -33,20 +30,20 @@ COPY --from=builder /build/proxvn-server .
 COPY src/frontend/ ./frontend/
 
 # Create directories
-RUN mkdir -p /data /backups /logs
+RUN mkdir -p /data /app/bin
 
 # Environment variables
-ENV SERVER_HOST=0.0.0.0
-ENV SERVER_PORT=8882
-ENV DB_PATH=/data/proxvn.db
-ENV BACKUP_DIR=/backups
-ENV LOG_LEVEL=info
+ENV DATA_DIR=/data \
+    DB_PATH=/data/proxvn.db \
+    FRONTEND_DIR=/app/frontend \
+    BIN_DIR=/app/bin \
+    DASHBOARD_BIND=127.0.0.1
 
 # Expose ports
 # 8882 - Main tunnel server
 # 8881 - HTTP admin
 # 10000-20000 - Public ports for tunnels
-EXPOSE 8882 8881 10000-20000
+EXPOSE 443 8882 8882/udp 10000-20000 10000-20000/udp
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
@@ -58,10 +55,10 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 # has to happen after the chown.
 RUN addgroup -g 1000 proxvn && \
     adduser -D -u 1000 -G proxvn proxvn && \
-    chown -R proxvn:proxvn /app /data /backups /logs && \
+    chown -R proxvn:proxvn /app /data && \
     setcap 'cap_net_bind_service=+ep' /app/proxvn-server
 
 USER proxvn
 
 # Default command
-CMD ["./proxvn-server"]
+CMD ["./proxvn-server", "-port", "8881"]

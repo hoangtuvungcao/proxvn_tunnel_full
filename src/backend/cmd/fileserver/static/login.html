@@ -1,336 +1,58 @@
-<!DOCTYPE html>
-<html lang="vi">
-
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ProxVN File Share - Đăng nhập</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            position: relative;
-            overflow: hidden;
-        }
-
-        /* Animated background */
-        body::before {
-            content: '';
-            position: absolute;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-            background-size: 50px 50px;
-            animation: moveBackground 20s linear infinite;
-        }
-
-        @keyframes moveBackground {
-            0% {
-                transform: translate(0, 0);
-            }
-
-            100% {
-                transform: translate(50px, 50px);
-            }
-        }
-
-        .container {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            max-width: 420px;
-            padding: 20px;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 24px;
-            padding: 48px 40px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .logo {
-            text-align: center;
-            margin-bottom: 32px;
-        }
-
-        .logo-icon {
-            width: 80px;
-            height: 80px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 20px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 16px;
-            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
-        }
-
-        .logo-icon svg {
-            width: 40px;
-            height: 40px;
-            fill: white;
-        }
-
-        h1 {
-            font-size: 28px;
-            font-weight: 700;
-            color: #1a202c;
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            color: #718096;
-            font-size: 15px;
-        }
-
-        .form-group {
-            margin-bottom: 24px;
-        }
-
-        label {
-            display: block;
-            font-size: 14px;
-            font-weight: 600;
-            color: #4a5568;
-            margin-bottom: 8px;
-        }
-
-        .input-wrapper {
-            position: relative;
-        }
-
-        input[type="text"],
-        input[type="password"] {
-            width: 100%;
-            padding: 14px 16px 14px 48px;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            font-size: 16px;
-            transition: all 0.3s;
-            background: white;
-        }
-
-        input[type="text"]:focus,
-        input[type="password"]:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
-        }
-
-        .input-icon {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #a0aec0;
-        }
-
-        button {
-            width: 100%;
-            padding: 16px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px rgba(102, 126, 234, 0.4);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        .error {
-            background: #fed7d7;
-            color: #c53030;
-            padding: 12px 16px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            display: none;
-            animation: shake 0.5s;
-        }
-
-        @keyframes shake {
-
-            0%,
-            100% {
-                transform: translateX(0);
-            }
-
-            25% {
-                transform: translateX(-10px);
-            }
-
-            75% {
-                transform: translateX(10px);
-            }
-        }
-
-        .footer {
-            text-align: center;
-            margin-top: 24px;
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 14px;
-        }
-
-        .footer a {
-            color: white;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        /* Loading state */
-        button.loading {
-            pointer-events: none;
-            opacity: 0.7;
-        }
-
-        button.loading::after {
-            content: '';
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            margin-left: 10px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-top-color: white;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        /* Responsive */
-        @media (max-width: 480px) {
-            .card {
-                padding: 32px 24px;
-            }
-
-            h1 {
-                font-size: 24px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080c16" media="(prefers-color-scheme: dark)">
+<title>File Share · ProxVN</title>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/fs.css">
 </head>
-
 <body>
-    <div class="container">
-        <div class="card">
-            <div class="logo">
-                <div class="logo-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
-                        <polyline points="13 2 13 9 20 9"></polyline>
-                    </svg>
-                </div>
-                <h1>ProxVN File Share</h1>
-                <p class="subtitle">Nhập username và mật khẩu để truy cập</p>
-            </div>
+<main class="auth">
+  <div class="auth-card">
+    <span class="brand"><img src="/assets/logo.svg" width="30" height="30" alt=""> ProxVN <small data-i18n="product">File Share</small></span>
+    <h1 data-i18n="signin">Sign in</h1>
+    <p class="sub" data-i18n="signin_sub">Enter the username and password shared with you to open this folder.</p>
 
-            <div class="error" id="error"></div>
-
-            <form id="loginForm">
-                <div class="form-group">
-                    <label for="username">Username</label>
-                    <div class="input-wrapper">
-                        <span class="input-icon">👤</span>
-                        <input type="text" id="username" name="username" placeholder="Nhập username" value="proxvn"
-                            autocomplete="username" required autofocus>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="password">Mật khẩu</label>
-                    <div class="input-wrapper">
-                        <span class="input-icon">🔒</span>
-                        <input type="password" id="password" name="password" placeholder="Nhập mật khẩu"
-                            autocomplete="current-password" required>
-                    </div>
-                </div>
-
-                <button type="submit" id="loginBtn">
-                    Đăng nhập
-                </button>
-            </form>
-        </div>
-
-        <div class="footer">
-            Powered by <a href="https://github.com/hoangtuvungcao/proxvn_tunnel" target="_blank">ProxVN</a>
-        </div>
+    <div class="alert" id="error" role="alert" hidden>
+      <svg aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span id="errorText"></span>
     </div>
 
-    <script>
-        const form = document.getElementById('loginForm');
-        const usernameInput = document.getElementById('username');
-        const passwordInput = document.getElementById('password');
-        const loginBtn = document.getElementById('loginBtn');
-        const errorDiv = document.getElementById('error');
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="username" data-i18n="username">Username</label>
+        <div class="input-wrap">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#user"/></svg>
+          <input type="text" id="username" name="username" value="proxvn" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="password" data-i18n="password">Password</label>
+        <div class="input-wrap">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg>
+          <input type="password" id="password" name="password" class="has-reveal" autocomplete="current-password" required>
+          <button type="button" class="icon-btn plain reveal" id="reveal" data-i18n-aria-label="show_pw" aria-pressed="false"><svg aria-hidden="true"><use href="/assets/icons.svg#eye"/></svg></button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn"><span data-i18n="signin">Sign in</span></button>
+    </form>
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const username = usernameInput.value;
-            const password = passwordInput.value;
-            errorDiv.style.display = 'none';
-
-            // Show loading state
-            loginBtn.classList.add('loading');
-            loginBtn.textContent = 'Đang đăng nhập';
-
-            try {
-                const response = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
-                });
-
-                if (response.ok) {
-                    // Success - redirect to file browser
-                    window.location.href = '/browse';
-                } else {
-                    // Failed
-                    errorDiv.textContent = '❌ Mật khẩu không đúng. Vui lòng thử lại.';
-                    errorDiv.style.display = 'block';
-                    passwordInput.value = '';
-                    passwordInput.focus();
-                }
-            } catch (error) {
-                errorDiv.textContent = '❌ Lỗi kết nối. Vui lòng thử lại.';
-                errorDiv.style.display = 'block';
-            } finally {
-                loginBtn.classList.remove('loading');
-                loginBtn.textContent = 'Đăng nhập';
-            }
-        });
-
-        // Auto-focus username field
-        usernameInput.focus();
-    </script>
+    <div class="auth-tools">
+      <span><span data-i18n="powered">Powered by</span> <a href="https://github.com/hoangtuvungcao/proxvn_tunnel" target="_blank" rel="noopener">ProxVN</a></span>
+      <span class="r">
+        <button class="icon-btn" type="button" data-lang-toggle>VI</button>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle data-i18n-aria-label="theme" data-i18n-title="theme"><svg class="moon" aria-hidden="true"><use href="/assets/icons.svg#moon"/></svg><svg class="sun" aria-hidden="true"><use href="/assets/icons.svg#sun"/></svg></button>
+      </span>
+    </div>
+  </div>
+</main>
+<script src="/assets/common.js"></script>
+<script src="/assets/login.js"></script>
 </body>
-
 </html>

@@ -116,7 +116,7 @@ func (h *Handler) Register(c *gin.Context) {
 		Email:    req.Email,
 		Password: string(hashedPassword),
 		Role:     models.UserRoleUser,
-		APIKey:   uuid.New().String(),
+		APIKey:   database.NewAPIKey(),
 	}
 
 	if err := h.db.CreateUser(user); err != nil {
@@ -161,6 +161,37 @@ func (h *Handler) GetProfile(c *gin.Context) {
 	})
 }
 
+// ChangePassword lets a logged-in user change their own password.
+func (h *Handler) ChangePassword(c *gin.Context) {
+	var req struct {
+		Current string `json:"current_password" binding:"required"`
+		New     string `json:"new_password" binding:"required,min=8"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Mật khẩu mới tối thiểu 8 ký tự"})
+		return
+	}
+	user, err := h.db.GetUserByUsername(c.GetString("username"))
+	if err != nil {
+		c.JSON(http.StatusNotFound, models.APIResponse{Success: false, Error: "User not found"})
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Current)) != nil {
+		c.JSON(http.StatusForbidden, models.APIResponse{Success: false, Error: "Mật khẩu hiện tại không đúng"})
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.New), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{Success: false, Error: "Failed to process password"})
+		return
+	}
+	if err := h.db.UpdateUserPassword(user.ID.String(), string(hash)); err != nil {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{Success: false, Error: "Không cập nhật được mật khẩu"})
+		return
+	}
+	c.JSON(http.StatusOK, models.APIResponse{Success: true, Data: "ok"})
+}
+
 // ============================================
 // ADMIN - USER MANAGEMENT
 // ============================================
@@ -183,7 +214,6 @@ func (h *Handler) GetAllUsers(c *gin.Context) {
 			"username":   user.Username,
 			"email":      user.Email,
 			"role":       user.Role,
-			"api_key":    user.APIKey,
 			"created_at": user.CreatedAt,
 		}
 	}
@@ -230,7 +260,7 @@ func (h *Handler) CreateUserByAdmin(c *gin.Context) {
 		Email:    req.Email,
 		Password: string(hashedPassword),
 		Role:     role,
-		APIKey:   uuid.New().String(),
+		APIKey:   database.NewAPIKey(),
 	}
 
 	if err := h.db.CreateUser(user); err != nil {
@@ -258,7 +288,7 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 
 	// Don't allow deleting yourself
 	currentUserID := c.GetString("user_id")
-	if userID == currentUserID {
+	if database.NormID(userID) == database.NormID(currentUserID) {
 		c.JSON(http.StatusBadRequest, models.APIResponse{
 			Success: false,
 			Error:   "Cannot delete your own account",

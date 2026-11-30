@@ -1,11 +1,20 @@
 package database
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
+
+// NormID converts a UUID in any form (dashed or not) to the 32-char hex form
+// stored in the users table.
+func NormID(id string) string {
+	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(id), "-", ""))
+}
 
 // DeleteUser xóa user (admin only)
 func (d *Database) DeleteUser(userID string) error {
 	query := `DELETE FROM users WHERE id = ?`
-	result, err := d.db.Exec(query, userID)
+	result, err := d.db.Exec(query, NormID(userID))
 	if err != nil {
 		return err
 	}

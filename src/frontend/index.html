@@ -1,220 +1,190 @@
-<!DOCTYPE html>
-<html lang="vi" data-theme="dark">
-
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ProxVN Control Center</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProxVN – Free ngrok alternative: HTTPS, TCP &amp; UDP tunnels</title>
+<meta name="description" content="Expose localhost to the Internet in one command. ProxVN is a free, stable ngrok alternative with HTTPS, TCP, UDP, WebSockets and folder sharing. No sign-up required.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:title" content="ProxVN – Free ngrok alternative: HTTPS, TCP &amp; UDP tunnels">
+<meta property="og:description" content="Expose localhost to the Internet in one command. ProxVN is a free, stable ngrok alternative with HTTPS, TCP, UDP, WebSockets and folder sharing. No sign-up required.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ProxVN – Free ngrok alternative: HTTPS, TCP &amp; UDP tunnels">
+<meta name="twitter:description" content="Expose localhost to the Internet in one command. ProxVN is a free, stable ngrok alternative with HTTPS, TCP, UDP, WebSockets and folder sharing. No sign-up required.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free and stable ngrok alternative: expose localhost to the Internet over HTTPS, TCP and UDP.", "url": "https://__SITE_DOMAIN__/", "downloadUrl": "https://__SITE_DOMAIN__/download", "softwareVersion": "__VERSION__"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is ProxVN really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The public server is free for personal, educational and development use, with no session time limit and no interstitial warning page in front of your tunnels. Running costs are covered by ads on this website and sponsors — never inside your tunnel."}}, {"@type": "Question", "name": "How is ProxVN different from ngrok?", "acceptedAnswer": {"@type": "Answer", "text": "TCP, UDP and folder sharing are included in the free tier, there is no browser warning page, logged-in users can reserve subdomains for free, and the whole stack is open source so you can self-host it."}}, {"@type": "Question", "name": "Is it secure?", "acceptedAnswer": {"@type": "Answer", "text": "The connection between your machine and the server is encrypted with TLS and the server certificate is pinned automatically, so nobody can impersonate it; UDP traffic is encrypted with AES-GCM. ProxVN does not store the content of your traffic."}}, {"@type": "Question", "name": "Does it support WebSockets and large uploads?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. HTTP tunnels are fully streamed, so WebSockets, Server-Sent Events, long polling and multi-gigabyte uploads/downloads work without being limited by server memory."}}, {"@type": "Question", "name": "Which platforms are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Windows, macOS (Intel and Apple Silicon), Linux (x86-64 and ARM64) and Android (Termux). Each build is a single self-contained binary."}}, {"@type": "Question", "name": "Can I run my own server?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. One command installs the server on an Ubuntu/Debian VPS, including the admin console, user accounts, IP blocking and real-time statistics."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ProxVN", "url": "https://__SITE_DOMAIN__/", "logo": "https://__SITE_DOMAIN__/assets/img/icon-512.png", "sameAs": ["https://github.com/hoangtuvungcao/proxvn_tunnel_full"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ProxVN", "url": "https://__SITE_DOMAIN__/", "inLanguage": "en"}</script>
 </head>
-
 <body>
-    <div class="background-layer">
-        <div class="gradient gradient-primary"></div>
-        <div class="gradient gradient-accent"></div>
+<a class="skip" href="#main">Skip to content</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/" aria-current="page">Home</a><a href="/docs/">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/vi/" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Get ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
     </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a><a href="/vi/" hreflang="vi">Tiếng Việt</a></nav>
+</header>
+<main id="main">
 
-    <!-- Command Palette Overlay -->
-    <div class="cmd-palette-overlay" id="cmdPalette" style="display:none;" role="dialog" aria-modal="true" aria-label="Command Palette">
-        <div class="cmd-palette">
-            <div class="cmd-palette-search">
-                <i data-lucide="search" class="search-icon"></i>
-                <input type="text" id="cmdSearchInput" placeholder="Tìm kiếm trang hoặc lệnh nhanh... (Ctrl+K)" autocomplete="off">
-            </div>
-            <div class="cmd-palette-results" id="cmdResults"></div>
-            <div class="cmd-palette-footer">
-                <span>Di chuyển bằng ↑↓, Chọn bằng Enter, Đóng bằng Esc</span>
-            </div>
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span><span data-status>Checking server status…</span></span>
+      <h1>Expose localhost to the Internet <span class="hl">in one command</span></h1>
+      <p class="lead">ProxVN is a <b>free, stable</b> ngrok alternative. HTTPS, TCP, UDP and folder sharing in a single binary — no sign-up, no warning pages, no session limits.</p>
+      <div class="install" data-tabs data-os>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="linux">Linux</button>
+          <button class="tab" role="tab" data-tab="mac">macOS</button>
+          <button class="tab" role="tab" data-tab="win">Windows</button>
+          <button class="tab" role="tab" data-tab="android">Android</button>
         </div>
+        <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+        <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+        <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+        <div data-panel="android" hidden><div class="cmd"><span class="p">$</span><code>pkg install curl &amp;&amp; curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+        <p class="install-note">Then run <code>proxvn http 3000</code> — or just <code>proxvn</code> for a guided setup.</p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/docs/">Get started <svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#arrow"/></svg></a>
+        <a class="btn btn-ghost" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Download</a>
+      </div>
+      <div class="trust">
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Free, no time limits</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Windows · macOS · Linux · Android</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Open source &amp; self-hostable</span>
+      </div>
     </div>
-
-    <div class="dashboard-shell">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <i data-lucide="radio" class="sidebar-logo-icon"></i>
-                <span class="sidebar-logo-text">ProxVN CC</span>
-            </div>
-            <nav class="sidebar-nav">
-                <a href="/dashboard/" class="sidebar-link active">
-                    <i data-lucide="layout-dashboard"></i>
-                    <span>Tổng quan</span>
-                </a>
-                <a href="users.html" class="sidebar-link">
-                    <i data-lucide="users"></i>
-                    <span>Người dùng</span>
-                </a>
-                <a href="#how-it-works" class="sidebar-link" id="sidebarShortcutsBtn">
-                    <i data-lucide="keyboard"></i>
-                    <span>Phím tắt</span>
-                </a>
-            </nav>
-            <div class="sidebar-footer">
-                <div class="user-info-brief">
-                    <i data-lucide="user" class="user-avatar-icon"></i>
-                    <div>
-                        <strong id="userDisplayName">TrongDev</strong>
-                        <span id="userDisplayRole">Admin</span>
-                    </div>
-                </div>
-                <button class="logout-btn" onclick="logout()" title="Đăng xuất">
-                    <i data-lucide="log-out"></i>
-                    <span>Đăng xuất</span>
-                </button>
-            </div>
-        </aside>
-
-        <!-- Main Workspace -->
-        <div class="workspace">
-            <header class="topbar animate-fade-in">
-                <div class="topbar-left">
-                    <button class="search-trigger-btn" id="searchTriggerBtn">
-                        <i data-lucide="search"></i>
-                        <span>Tìm nhanh... (Ctrl + K)</span>
-                    </button>
-                </div>
-                <div class="topbar-actions">
-                    <div class="connection-pill" id="connectionStatus" role="status" aria-live="polite">
-                        <span class="pill-indicator"></span>
-                        <span class="pill-label">Đang kết nối...</span>
-                    </div>
-                    <button class="theme-toggle ghost-btn" id="themeToggle" type="button" aria-label="Chuyển theme">
-                        <i data-lucide="moon" class="moon-icon"></i>
-                        <i data-lucide="sun" class="sun-icon" style="display:none;"></i>
-                    </button>
-                </div>
-            </header>
-
-            <main class="layout-grid">
-                <div class="primary-column">
-                    <!-- Overviews -->
-                    <section class="panel stats-panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Tổng quan hoạt động</h2>
-                            <p class="panel-meta">Cập nhật tự động realtime từ server</p>
-                        </div>
-                        <div class="stats-grid">
-                            <article class="stat-card" data-accent="emerald">
-                                <header class="stat-card-header">
-                                    <i data-lucide="activity" class="stat-icon emerald"></i>
-                                    <span class="stat-card-label">Tunnels hoạt động</span>
-                                </header>
-                                <div class="stat-card-value" id="activeTunnels">0</div>
-                            </article>
-
-                            <article class="stat-card" data-accent="indigo">
-                                <header class="stat-card-header">
-                                    <i data-lucide="bar-chart-2" class="stat-icon indigo"></i>
-                                    <span class="stat-card-label">Tổng kết nối</span>
-                                </header>
-                                <div class="stat-card-value" id="totalConnections">0</div>
-                            </article>
-
-                            <article class="stat-card" data-accent="cyan">
-                                <header class="stat-card-header">
-                                    <i data-lucide="arrow-up-circle" class="stat-icon cyan"></i>
-                                    <span class="stat-card-label">Tổng upload</span>
-                                </header>
-                                <div class="stat-card-value" id="totalUpload">0 MB</div>
-                            </article>
-
-                            <article class="stat-card" data-accent="purple">
-                                <header class="stat-card-header">
-                                    <i data-lucide="arrow-down-circle" class="stat-icon purple"></i>
-                                    <span class="stat-card-label">Tổng download</span>
-                                </header>
-                                <div class="stat-card-value" id="totalDownload">0 MB</div>
-                            </article>
-                        </div>
-                    </section>
-
-                    <!-- Active Tunnels Table -->
-                    <section class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Tunnels đang hoạt động</h2>
-                            <div class="panel-actions">
-                                <button class="refresh-btn" id="refreshBtn" type="button">
-                                    <i data-lucide="rotate-cw"></i>
-                                    Làm mới
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="tunnelsList" class="tunnels-list" aria-live="polite">
-                            <div class="loading-state">
-                                <div class="loading-line"></div>
-                                <div class="loading-line"></div>
-                                <div class="loading-line"></div>
-                            </div>
-                        </div>
-
-                        <div id="noTunnels" class="empty-state" role="note" style="display: none;">
-                            <div class="empty-illustration">🔌</div>
-                            <h3>Chưa có tunnel nào được mở</h3>
-                            <p>Khởi chạy client và chạy lệnh bên dưới để tạo tunnel đầu tiên:</p>
-                            <code class="inline-code">proxvn --proto http 3000</code>
-                        </div>
-                    </section>
-
-                    <!-- Realtime Traffic Chart -->
-                    <section class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Băng thông theo thời gian thực</h2>
-                            <p class="panel-meta">Đồ thị lưu lượng mạng upload/download</p>
-                        </div>
-                        <div class="chart-wrapper">
-                            <canvas id="trafficChart" aria-label="Biểu đồ lưu lượng" role="img"></canvas>
-                        </div>
-                    </section>
-                </div>
-
-                <div class="secondary-column">
-                    <!-- Action List -->
-                    <section class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Phím tắt & lệnh nhanh</h2>
-                        </div>
-                        <ul class="action-list">
-                            <li class="action-item">
-                                <h3>HTTP Tunnel</h3>
-                                <code class="inline-code">proxvn --proto http 3000</code>
-                            </li>
-                            <li class="action-item">
-                                <h3>SSH Tunnel</h3>
-                                <code class="inline-code">proxvn --proto tcp 22</code>
-                            </li>
-                        </ul>
-                    </section>
-
-                    <!-- System Audit Timeline -->
-                    <section class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Timeline hệ thống</h2>
-                            <p class="panel-meta">Ghi chép sự kiện hoạt động gần đây</p>
-                        </div>
-                        <div class="audit-timeline" id="auditTimeline">
-                            <!-- Timeline items will be injected here -->
-                            <div class="timeline-empty">Chưa nhận được sự kiện mới.</div>
-                        </div>
-                    </section>
-                </div>
-            </main>
-        </div>
+    <div class="term" data-term>
+      <div class="term-bar"><i></i><i></i><i></i><span class="tt">terminal</span>
+        <div class="term-tabs" role="tablist"><button data-scene="http" aria-selected="true">Web</button><button data-scene="ssh">SSH</button><button data-scene="game">Game</button><button data-scene="share">Files</button></div>
+      </div>
+      <pre aria-live="polite"></pre>
     </div>
+  </div>
+</section>
 
-    <div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
+<section class="band" aria-label="Live statistics">
+  <div class="container"><div class="stats">
+    <div class="stat"><b data-stat="tunnels">–</b><span>Tunnels online</span></div>
+    <div class="stat"><b data-stat="by_protocol.http">–</b><span>HTTP tunnels</span></div>
+    <div class="stat"><b data-stat="by_protocol.tcp">–</b><span>TCP tunnels</span></div>
+    <div class="stat"><b data-stat="uptime_seconds">–</b><span>Uptime</span></div>
+  </div></div>
+</section>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
-        integrity="sha384-Tg7FmQupr1+xWrpDXHwGhKji6CLvVY0YZ+Iwgd0CQGl4No5AHYdo6J1j8P+0uu6L"
-        crossorigin="anonymous"></script>
-    <script src="js/app.js" defer></script>
+<section id="features">
+  <div class="container">
+    <div class="section-head"><span class="kicker">Features</span><h2>Everything you need to share a local service</h2><p>One tool instead of ngrok, frp and port forwarding. Simple enough for beginners, solid enough for engineering teams.</p></div>
+    <div class="grid grid-3"><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#globe"/></svg></div><h3>Instant HTTPS</h3><p>Every tunnel gets <code>https://name.__HTTP_DOMAIN__</code> with a valid certificate. WebSockets, SSE and keep-alive included.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#terminal"/></svg></div><h3>TCP for anything</h3><p>SSH, Remote Desktop, MySQL, PostgreSQL, Redis… Public ports are assigned randomly and never collide with busy ports.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#game"/></svg></div><h3>UDP for games</h3><p>Minecraft Bedrock, Palworld, Counter-Strike. UDP is AES-GCM encrypted and relayed natively — no TCP-over-UDP lag.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#folder"/></svg></div><h3>Folder sharing</h3><p>Send one link to let others browse, download or upload files. Mount it as a network drive via WebDAV.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#bot"/></svg></div><h3>MCP for AI agents</h3><p><code>proxvn mcp</code> lets Claude Code, Cursor and other agents open tunnels to test webhooks and demos.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#shield"/></svg></div><h3>Secure by default</h3><p>TLS 1.2+ with automatic certificate pinning, rate limiting and abuse blocking. Nothing is ever injected into your traffic.</p></div></div>
+  </div>
+</section>
+
+<div class="container"><div class="ad-slot" data-ad="home_mid"></div></div>
+
+<section class="band">
+  <div class="container">
+    <div class="section-head"><span class="kicker">3 steps</span><h2>From your laptop to the Internet in a minute</h2></div>
+    <div class="steps">
+      <div class="step"><h3>Install</h3><p>One command on Linux, macOS or Windows — or download the binary.</p><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Start a tunnel</h3><p>Point it at the port your app is running on.</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Share the link</h3><p>Send the HTTPS link to anyone. Log in to keep a fixed name.</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000 --subdomain myapp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="section-head"><span class="kicker">Use cases</span><h2>What people use ProxVN for</h2></div>
+    <div class="grid grid-4"><a class="card" href="/docs/webhook"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#webhook"/></svg></div><h3>Test webhooks</h3><p>Stripe, PayPal, GitHub, Telegram bots — straight to your dev machine.</p></a><a class="card" href="/docs/game-server"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#game"/></svg></div><h3>Host a game server</h3><p>Play with friends without touching your router.</p></a><a class="card" href="/docs/file-sharing"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#folder"/></svg></div><h3>Send large files</h3><p>Share a folder behind a password-protected link.</p></a><a class="card" href="/docs/mcp"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#bot"/></svg></div><h3>Let AI test for you</h3><p>Agents open a public URL for the app they are building.</p></a></div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="section-head"><span class="kicker">Console</span><h2>Everything visible, in real time</h2><p>A web console for your own tunnels and — for operators — the whole server: live metrics, users, IP blocking, ads and SEO. <a href="/docs/console">Tour the Console →</a></p></div>
+    <div class="showcase">
+      <figure class="shot"><img src="/assets/img/screens/console-system.webp?v=__VERSION__" alt="Live system overview" loading="lazy" width="1440" height="900"><figcaption>Live system overview</figcaption></figure>
+      <div class="stack-shots">
+        <figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v=__VERSION__" alt="Every tunnel, searchable, one-click disconnect" loading="lazy" width="1440" height="900"><figcaption>Every tunnel, searchable, one-click disconnect</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/console-mobile.webp?v=__VERSION__" alt="Works on your phone" loading="lazy" width="390" height="844" style="max-width:220px;margin:0 auto"><figcaption>Works on your phone</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="container">
+    <div class="section-head"><span class="kicker">Compare</span><h2>ProxVN vs ngrok (free plan)</h2><p>Full breakdown in <a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a>.</p></div>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>ProxVN</th><th>ngrok Free</th></tr>
+      <tr><td>Browser warning page</td><td class="yes">None</td><td class="no">Yes</td></tr>
+      <tr><td>Reserved subdomains</td><td class="yes">Yes (free account)</td><td class="no">One random static domain</td></tr>
+      <tr><td>TCP / UDP tunnels</td><td class="yes">Yes / Yes</td><td class="no">Card required / No</td></tr>
+      <tr><td>Folder sharing (WebDAV)</td><td class="yes">Yes</td><td class="no">No</td></tr>
+      <tr><td>MCP server for AI agents</td><td class="yes">Built in</td><td class="no">No</td></tr>
+      <tr><td>Self-host the whole stack</td><td class="yes">Yes, open source</td><td class="no">No</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container">
+    <div class="section-head"><span class="kicker">FAQ</span><h2>Frequently asked questions</h2></div>
+    <div class="faq"><details><summary>Is ProxVN really free?</summary><p>Yes. The public server is free for personal, educational and development use, with no session time limit and no interstitial warning page in front of your tunnels. Running costs are covered by ads on this website and sponsors — never inside your tunnel.</p></details><details><summary>How is ProxVN different from ngrok?</summary><p>TCP, UDP and folder sharing are included in the free tier, there is no browser warning page, logged-in users can reserve subdomains for free, and the whole stack is open source so you can self-host it.</p></details><details><summary>Is it secure?</summary><p>The connection between your machine and the server is encrypted with TLS and the server certificate is pinned automatically, so nobody can impersonate it; UDP traffic is encrypted with AES-GCM. ProxVN does not store the content of your traffic.</p></details><details><summary>Does it support WebSockets and large uploads?</summary><p>Yes. HTTP tunnels are fully streamed, so WebSockets, Server-Sent Events, long polling and multi-gigabyte uploads/downloads work without being limited by server memory.</p></details><details><summary>Which platforms are supported?</summary><p>Windows, macOS (Intel and Apple Silicon), Linux (x86-64 and ARM64) and Android (Termux). Each build is a single self-contained binary.</p></details><details><summary>Can I run my own server?</summary><p>Yes. One command installs the server on an Ubuntu/Debian VPS, including the admin console, user accounts, IP blocking and real-time statistics.</p></details></div>
+    <div class="sponsor" style="margin-top:28px;max-width:52rem"></div>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">The free, stable ngrok alternative. HTTPS, TCP, UDP and file sharing in a single binary.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
+      </div>
+      <div><h4>Product</h4><a href="/download">Download</a><a href="/docs/">Quick start</a><a href="/docs/mcp">MCP for AI agents</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a></div>
+      <div><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a><a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__" defer></script>
 </body>
-
 </html>

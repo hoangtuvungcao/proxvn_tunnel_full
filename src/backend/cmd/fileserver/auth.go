@@ -155,7 +155,7 @@ func PasswordAuthMiddleware(sessionMgr *SessionManager) func(http.Handler) http.
 					next.ServeHTTP(w, r)
 					return
 				} else {
-					log.Printf("[AUTH] ❌ Invalid credentials for user '%s'", username)
+					log.Printf("[AUTH] Invalid credentials for user '%s'", username)
 				}
 			}
 
@@ -259,11 +259,11 @@ func HandleLogin(sessionMgr *SessionManager) http.HandlerFunc {
 
 		// Validate both username and password
 		if !sessionMgr.ValidateCredentials(username, password) {
-			log.Printf("[DEBUG] ❌ Invalid credentials for user '%s'", username)
+			log.Printf("[DEBUG] Invalid credentials for user '%s'", username)
 			http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 			return
 		}
-		log.Printf("[DEBUG] ✅ Credentials matched for user '%s'", username)
+		log.Printf("[DEBUG] Credentials matched for user '%s'", username)
 
 		// Create session
 		token, err := sessionMgr.CreateSession()

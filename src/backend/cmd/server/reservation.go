@@ -195,7 +195,15 @@ func (s *MemoryReservationStore) GetExpired() ([]int, []string, error) {
 func startReservationCleanupTicker(store ReservationStore, srv *server) {
 	ticker := time.NewTicker(1 * time.Minute)
 	go func() {
+		n := 0
 		for range ticker.C {
+			n++
+			// Hourly: release reserved subdomains nobody has used for a long time.
+			if n%60 == 1 && srv.db != nil {
+				if released, err := srv.db.ExpireIdleSubdomainClaims(serviceSettings().SubdomainIdleDays); err == nil && released > 0 {
+					log.Printf("[server] released %d idle reserved subdomains", released)
+				}
+			}
 			// Find expired ports
 			ports, _, err := store.GetExpired()
 			if err == nil {

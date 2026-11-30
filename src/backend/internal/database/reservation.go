@@ -21,7 +21,9 @@ func (d *Database) SaveReservation(clientKey string, port int, subdomain string,
 			subdomain = CASE WHEN $3 != '' THEN $3 ELSE subdomain END,
 			expires_at = $4
 	`
-	expiresAt := time.Now().Add(duration)
+	// Stored as UTC "YYYY-MM-DD HH:MM:SS" so it compares correctly with
+	// SQLite's CURRENT_TIMESTAMP regardless of the host time zone.
+	expiresAt := time.Now().UTC().Add(duration).Format("2006-01-02 15:04:05")
 	_, err := d.db.Exec(query, clientKey, port, subdomain, expiresAt)
 	return err
 }
@@ -33,7 +35,7 @@ func (d *Database) GetReservation(clientKey string) (int, string, bool, error) {
 	`
 	var port int
 	var subdomain string
-	var expiresAt time.Time
+	var expiresAt any
 
 	err := d.db.QueryRow(query, clientKey).Scan(&port, &subdomain, &expiresAt)
 	if err == sql.ErrNoRows {

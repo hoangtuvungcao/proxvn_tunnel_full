@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tự dựng server ProxVN trên VPS – Tài liệu ProxVN</title>
+<meta name="description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/self-host">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/self-host">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/self-host">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/self-host">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Tự dựng server ProxVN trên VPS – Tài liệu ProxVN">
+<meta property="og:description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/self-host">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tự dựng server ProxVN trên VPS – Tài liệu ProxVN">
+<meta name="twitter:description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Tự dựng server ProxVN trên VPS"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Tự dựng server ProxVN trên VPS", "description": "Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/self-host"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/docs/self-host" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/docs/self-host" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/cli">Lệnh & tùy chọn CLI</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Console (trang quản lý)</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host" aria-current="page">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Tự dựng server ProxVN trên VPS</nav>
+
+<h1>Tự dựng server trên VPS</h1>
+<p class="lead">Chạy ProxVN cho riêng công ty hoặc cộng đồng của bạn. Yêu cầu tối thiểu: VPS 1 vCPU / 1 GB RAM, Ubuntu 22.04+ hoặc Debian 12+, và một tên miền quản lý trên Cloudflare.</p>
+<h2 id="dns">1. DNS trên Cloudflare</h2>
+<div class="table-wrap"><table>
+<tr><th>Loại</th><th>Tên</th><th>Giá trị</th><th>Proxy</th><th>Dùng cho</th></tr>
+<tr><td>A</td><td><code>@</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Website, Console</td></tr>
+<tr><td>A</td><td><code>*</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Tunnel HTTP <code>*.domain</code></td></tr>
+<tr><td>A</td><td><code>tunnel</code></td><td>IP VPS</td><td><b>Tắt</b> (mây xám)</td><td>Client kết nối :8882 + TCP/UDP</td></tr>
+</table></div>
+<p>Trong <b>SSL/TLS → Overview</b>, chọn chế độ <b>Full</b>. Server tự tạo chứng chỉ origin, bạn không cần tạo chứng chỉ thủ công.</p>
+<h2 id="cai">2. Cài server bằng một lệnh</h2>
+<div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install-server.sh | sudo bash -s -- --domain example.com</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
+<p>Script sẽ:</p>
+<ul>
+<li>Tạo user hệ thống <code>proxvn</code> và thư mục <code>/opt/proxvn</code>.</li>
+<li>Tạo cấu hình <code>/etc/proxvn/proxvn.env</code> với JWT secret và mật khẩu admin ngẫu nhiên.</li>
+<li><b>Tự liệt kê các port đang được dịch vụ khác dùng</b> và ghi vào <code>PORT_EXCLUDE</code>. Ngoài ra lúc chạy, server luôn kiểm tra và bỏ qua port bận.</li>
+<li>Cài service systemd có giới hạn RAM/CPU, tự khởi động lại và sandbox bảo mật.</li>
+<li>Tinh chỉnh kernel (BBR, backlog, buffer UDP, file descriptors) mà không đụng tới cấu hình của dịch vụ khác.</li>
+</ul>
+<h2 id="mo-port">3. Mở firewall (nếu có)</h2>
+<pre><code>sudo ufw allow 443/tcp
+sudo ufw allow 8882/tcp
+sudo ufw allow 8882/udp
+sudo ufw allow 10000:20000/tcp
+sudo ufw allow 10000:20000/udp</code></pre>
+<h2 id="cau-hinh">4. Cấu hình chính</h2>
+<div class="table-wrap"><table>
+<tr><th>Biến</th><th>Ví dụ</th><th>Ý nghĩa</th></tr>
+<tr><td><code>HTTP_DOMAIN</code></td><td><code>example.com</code></td><td>Tunnel HTTP có dạng <code>https://id.example.com</code></td></tr>
+<tr><td><code>PUBLIC_HOST</code></td><td><code>tunnel.example.com</code></td><td>Địa chỉ hiển thị cho tunnel TCP/UDP</td></tr>
+<tr><td><code>PUBLIC_PORT_START/END</code></td><td><code>10000</code> / <code>20000</code></td><td>Dải port công khai</td></tr>
+<tr><td><code>PORT_EXCLUDE</code></td><td><code>3000,18787</code></td><td>Port không bao giờ cấp cho tunnel</td></tr>
+<tr><td><code>MAX_TUNNELS_PER_IP</code></td><td><code>20</code></td><td>Giới hạn tunnel cho khách chưa đăng nhập</td></tr>
+<tr><td><code>DASHBOARD_BIND</code></td><td><code>127.0.0.1</code></td><td>Không mở cổng 8881 ra ngoài</td></tr>
+</table></div>
+<p>Sau khi sửa file cấu hình: <code>sudo systemctl restart proxvn</code>. Xem log: <code>journalctl -u proxvn -f</code>.</p>
+<h2 id="console">5. Đăng nhập Console</h2>
+<p>Client tự tin cậy server của bạn ở lần kết nối đầu và từ chối kết nối nếu chứng chỉ thay đổi, nên không cần phát mã pin cho người dùng. Mở <code>https://example.com/console/</code>. Mật khẩu admin ban đầu được lưu ở <code>/var/lib/proxvn/admin-password.txt</code>; hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên.</p>
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/vi/docs/mcp">← MCP cho AI agent</a><a href="/vi/docs/troubleshooting">Xử lý sự cố →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+</body>
+</html>

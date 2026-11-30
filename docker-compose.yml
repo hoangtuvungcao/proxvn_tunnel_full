@@ -3,7 +3,7 @@ services:
   # Single container handles everything:
   #   8881            -> dashboard / API (internal Gin)
   #   8882            -> tunnel control (TCP-TLS) + UDP
-  #   443             -> HTTPS proxy: landing + dashboard + *.<domain> tunnels
+  #   443             -> HTTPS: website, /console and *.<domain> tunnels
   #   10000-20000     -> public TCP/UDP tunnel ports
   # host networking is required so the full public port range and :443 are
   # reachable without per-port mappings. No nginx needed — the Go server on
@@ -20,21 +20,20 @@ services:
     env_file:
       - .env
     volumes:
+      # Database, generated certificates, JWT secret, backups.
       - ./data:/data
-      - ./backups:/backups
-      - ./logs:/logs
-      # Download binaries (bin/client/*, bin/server/*) served at /bin/*.
-      # Built via build-all.sh and rsynced to the VPS; mounted read-only so
-      # they can be updated without rebuilding the image.
+      # Client binaries served on /download (built with ./build-all.sh).
       - ./bin:/app/bin:ro
-      # Wildcard TLS certificate for *.<domain> (mounted read-only).
-      # Generated on the VPS via certbot DNS-01; see docs/05-deployment.md.
-      - ./ssl/wildcard.crt:/app/wildcard.crt:ro
-      - ./ssl/wildcard.key:/app/wildcard.key:ro
-      # Tunnel-control (:8882) self-signed cert. Persisted so the client
-      # cert-pin (cert-pin.txt) stays stable across container recreation.
-      - ./ssl/server.crt:/app/server.crt:ro
-      - ./ssl/server.key:/app/server.key:ro
+      # Optional: real certificates instead of the auto-generated self-signed one.
+      # - ./ssl/wildcard.crt:/data/wildcard.crt:ro
+      # - ./ssl/wildcard.key:/data/wildcard.key:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    ulimits:
+      nofile: { soft: 1048576, hard: 1048576 }
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8881/health"]
       interval: 30s
@@ -50,7 +49,7 @@ services:
     restart: unless-stopped
     network_mode: host
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'

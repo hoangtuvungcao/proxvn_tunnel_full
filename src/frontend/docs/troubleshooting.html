@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting – ProxVN Docs</title>
+<meta name="description" content="Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/docs/troubleshooting">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/troubleshooting">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/troubleshooting">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/troubleshooting">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:title" content="Troubleshooting – ProxVN Docs">
+<meta property="og:description" content="Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/docs/troubleshooting">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Troubleshooting – ProxVN Docs">
+<meta name="twitter:description" content="Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "Troubleshooting"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Troubleshooting", "description": "Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/troubleshooting"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/vi/docs/troubleshooting" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Get ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a><a href="/vi/docs/troubleshooting" hreflang="vi">Tiếng Việt</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/cli">CLI reference</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Console (web dashboard)</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host">Self-host a server</a><a href="/docs/troubleshooting" aria-current="page">Troubleshooting</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / Troubleshooting</nav>
+
+<h1>Troubleshooting</h1>
+<h2 id="502">"Local service is not responding" (502)</h2>
+<p>The tunnel is connected, but your app isn't running or listens on a different port. Check with <code>curl http://localhost:3000</code>. If the app only listens on a LAN IP, use <code>--host</code>.</p>
+<h2 id="404">"Tunnel offline" (404)</h2>
+<p>No client currently holds that subdomain: the ProxVN window was closed or the client is reconnecting. Start it again.</p>
+<h2 id="connect">Cannot connect to the server</h2>
+<ul><li>Make sure outbound TCP port <code>__TUNNEL_PORT__</code> isn't blocked (some corporate networks block it).</li><li>Run <code>proxvn version</code> and update from the <a href="/download">download page</a>.</li><li>"Server certificate changed": the server was reinstalled or someone is intercepting the connection. If you trust the change, delete the server's line in <code>~/.proxvn/known_servers.json</code>.</li></ul>
+<h2 id="subdomain">My subdomain changed to a random one</h2>
+<p>The name is in use, reserved by another account, a system name, or shorter than 3 characters. <a href="/docs/account">Reserve it</a> to keep it permanently.</p>
+<h2 id="limit">"Too many tunnels" or "rate limit"</h2>
+<p>To protect the service, each IP can open a limited number of tunnels and cannot re-register too quickly. Log in for higher limits.</p>
+<h2 id="vite">Vite / Next.js "Invalid Host header"</h2>
+<p>ProxVN sends <code>Host: localhost:PORT</code> to your app, so most dev servers work as-is. If yours still refuses, set <code>server.allowedHosts: true</code> (Vite) or read <code>X-Forwarded-Host</code> for the public hostname.</p>
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/docs/self-host">← Self-host a server</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">The free, stable ngrok alternative. HTTPS, TCP, UDP and file sharing in a single binary.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
+      </div>
+      <div><h4>Product</h4><a href="/download">Download</a><a href="/docs/">Quick start</a><a href="/docs/mcp">MCP for AI agents</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a></div>
+      <div><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a><a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+</body>
+</html>

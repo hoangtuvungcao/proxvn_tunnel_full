@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 cách public localhost ra Internet (và nên chọn cách nào)</title>
+<meta name="description" content="Port forwarding, VPS reverse proxy, Cloudflare Tunnel, ngrok và ProxVN: ưu nhược điểm từng cách để đưa ứng dụng local ra Internet.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/blog/public-localhost-ra-internet">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/blog/public-localhost-ra-internet">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/blog/public-localhost-ra-internet">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/blog/public-localhost-ra-internet">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="5 cách public localhost ra Internet (và nên chọn cách nào)">
+<meta property="og:description" content="Port forwarding, VPS reverse proxy, Cloudflare Tunnel, ngrok và ProxVN: ưu nhược điểm từng cách để đưa ứng dụng local ra Internet.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/blog/public-localhost-ra-internet">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="5 cách public localhost ra Internet (và nên chọn cách nào)">
+<meta name="twitter:description" content="Port forwarding, VPS reverse proxy, Cloudflare Tunnel, ngrok và ProxVN: ưu nhược điểm từng cách để đưa ứng dụng local ra Internet.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://__SITE_DOMAIN__/vi/blog/"}, {"@type": "ListItem", "position": 3, "name": "5 cách public localhost ra Internet (và nên chọn cách nào)"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "5 cách public localhost ra Internet (và nên chọn cách nào)", "description": "Port forwarding, VPS reverse proxy, Cloudflare Tunnel, ngrok và ProxVN: ưu nhược điểm từng cách để đưa ứng dụng local ra Internet.", "datePublished": "2026-11-30", "dateModified": "2026-11-30", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "image": "https://__SITE_DOMAIN__/assets/img/og.png", "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/blog/public-localhost-ra-internet"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/" aria-current="page">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/blog/public-localhost-ra-internet" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/blog/public-localhost-ra-internet" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto"><nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/blog/">Blog</a> / 5 cách public localhost ra Internet (và nên chọn cách nào)</nav><h1>5 cách public localhost ra Internet (và nên chọn cách nào)</h1><p class="meta">Đăng ngày 2026-11-30 · ProxVN</p>
+<p class="lead">Bạn vừa viết xong một ứng dụng web và muốn người khác truy cập vào? Có 5 cách phổ biến, mỗi cách hợp với một hoàn cảnh khác nhau.</p>
+<h2>1. Mở port trên modem (port forwarding)</h2>
+<p>Ưu điểm là miễn phí và không cần trung gian. Nhược điểm là nhiều nhà mạng ở Việt Nam dùng CGNAT nên không mở được, IP thay đổi liên tục, không có HTTPS, và để lộ IP nhà bạn.</p>
+<h2>2. Thuê VPS và reverse proxy</h2>
+<p>Ổn định, toàn quyền kiểm soát. Đổi lại bạn phải deploy mỗi lần sửa code, tốn chi phí, và không phù hợp với việc test nhanh.</p>
+<h2>3. Cloudflare Tunnel</h2>
+<p>Miễn phí, mạnh, nhưng phải có tên miền riêng trên Cloudflare, cấu hình tương đối phức tạp và không hỗ trợ UDP cho người dùng cuối.</p>
+<h2>4. ngrok</h2>
+<p>Dễ dùng, nhưng bản miễn phí có trang cảnh báo và hạn chế TCP/UDP. Xem thêm <a href="/vi/blog/proxvn-vs-ngrok">so sánh ProxVN vs ngrok</a>.</p>
+<h2>5. ProxVN</h2>
+<p>Một lệnh, có HTTPS ngay, hỗ trợ TCP/UDP/chia sẻ file và không cần đăng ký:</p>
+<div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
+<h2>Nên chọn cách nào?</h2>
+<ul><li><b>Demo, test webhook, làm việc nhóm:</b> ProxVN hoặc ngrok.</li><li><b>Chạy lâu dài, có tên miền riêng:</b> Cloudflare Tunnel hoặc <a href="/vi/docs/self-host">tự host ProxVN</a>.</li><li><b>Sản phẩm thật cho người dùng cuối:</b> deploy lên VPS/cloud.</li></ul><div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article></div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+</body>
+</html>

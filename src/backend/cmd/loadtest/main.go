@@ -102,7 +102,7 @@ func main() {
 	}()
 
 	wg.Wait()
-	log.Printf("🏁 Load Test completed successfully.")
+	log.Printf("Load Test completed successfully.")
 }
 
 func runMockClient(id int, stats *Stats, shutdown chan struct{}) {

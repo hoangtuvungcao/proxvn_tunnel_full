@@ -8,7 +8,7 @@ import (
 
 	"proxvn/backend/internal/models"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite" // pure Go: static, cross-platform builds without cgo
 )
 
 type Database struct {
@@ -24,9 +24,9 @@ func NewDatabase(dsn string) (*Database, error) {
 	}
 
 	// SQLite connection string với optimizations
-	dsn += "?cache=shared&mode=rwc&_journal_mode=WAL&_synchronous=NORMAL&_cache_size=-64000&_busy_timeout=5000"
+	dsn = "file:" + dsn + "?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=cache_size(-16000)&_txlock=immediate"
 
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
@@ -37,8 +37,10 @@ func NewDatabase(dsn string) (*Database, error) {
 
 	// SQLite optimized settings
 	// Cho phép nhiều concurrent readers
-	db.SetMaxOpenConns(25)                  // Tăng từ 1 để hỗ trợ concurrent reads
-	db.SetMaxIdleConns(5)                   // Giữ connections sẵn sàng
+	// SQLite allows a single writer; a small pool avoids lock contention while
+	// still permitting concurrent WAL readers.
+	db.SetMaxOpenConns(4)
+	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(30 * time.Minute) // Recycle connections
 	db.SetConnMaxIdleTime(5 * time.Minute)  // Close idle connections
 
@@ -162,6 +164,24 @@ func (d *Database) migrate() error {
 				expires_at DATETIME NOT NULL
 			);`,
 			`CREATE INDEX IF NOT EXISTS idx_reservations_expires_at ON reservations(expires_at);`,
+		},
+		4: {
+			`CREATE TABLE IF NOT EXISTS subdomain_claims (
+				subdomain TEXT PRIMARY KEY,
+				user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+				created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+			);`,
+			`CREATE INDEX IF NOT EXISTS idx_subdomain_claims_user ON subdomain_claims(user_id);`,
+		},
+		5: {
+			`ALTER TABLE subdomain_claims ADD COLUMN last_used_at DATETIME`,
+		},
+		3: {
+			`CREATE TABLE IF NOT EXISTS settings (
+				key TEXT PRIMARY KEY,
+				value TEXT NOT NULL,
+				updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+			);`,
 		},
 	}
 

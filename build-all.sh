@@ -1,115 +1,44 @@
-#!/bin/bash
-# ProxVN Build Script - Build all platforms
-# Usage: ./scripts/build-all.sh
+#!/usr/bin/env bash
+# Build ProxVN client + server (static, no cgo) for every platform, the web bundle used by the
+# server installer, and SHA-256 checksums.
+#   ./build-all.sh            (from the repository root)
+set -euo pipefail
+cd "$(dirname "$0")"
 
-set -e
+VERSION=$(sed -n 's/^const Version = "\(.*\)"/\1/p' src/backend/internal/tunnel/messages.go)
+COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo dev)
+LDFLAGS="-s -w -buildid="
+export CGO_ENABLED=0
 
-echo "🚀 ProxVN Build Script v7.0.0"
-echo "================================"
-echo ""
+echo "ProxVN $VERSION ($COMMIT)"
+rm -rf bin/client bin/server
+mkdir -p bin/client bin/server
 
-# Colors
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+build() { # goos goarch pkg out
+  printf '  %-8s %-6s %s\n' "$1" "$2" "$4"
+  (cd src/backend && GOOS=$1 GOARCH=$2 go build -trimpath -ldflags="$LDFLAGS" -o "../../$4" "$3")
+}
 
-# Directories
-SRC_DIR="src/backend"
-BIN_DIR="bin"
-CLIENT_DIR="$BIN_DIR/client"
-SERVER_DIR="$BIN_DIR/server"
+echo "client:"
+build windows amd64 ./cmd/client bin/client/proxvn-windows-amd64.exe
+build linux   amd64 ./cmd/client bin/client/proxvn-linux-amd64
+build linux   arm64 ./cmd/client bin/client/proxvn-linux-arm64
+build darwin  amd64 ./cmd/client bin/client/proxvn-darwin-amd64
+build darwin  arm64 ./cmd/client bin/client/proxvn-darwin-arm64
+build android arm64 ./cmd/client bin/client/proxvn-android-arm64
 
-# Clean old builds
-echo -e "${BLUE}🧹 Cleaning old builds...${NC}"
-rm -rf $CLIENT_DIR $SERVER_DIR
-mkdir -p $CLIENT_DIR $SERVER_DIR
+echo "server:"
+build linux   amd64 ./cmd/server bin/server/proxvn-server-linux-amd64
+build linux   arm64 ./cmd/server bin/server/proxvn-server-linux-arm64
+build windows amd64 ./cmd/server bin/server/proxvn-server-windows-amd64.exe
+build darwin  arm64 ./cmd/server bin/server/proxvn-server-darwin-arm64
+build darwin  amd64 ./cmd/server bin/server/proxvn-server-darwin-amd64
 
-# Build info
-VERSION="7.0.0"
-BUILD_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-GIT_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+echo "web bundle:"
+python3 scripts/build-site.py >/dev/null
+tar -C src/frontend -czf bin/server/proxvn-web.tar.gz .
+echo "  bin/server/proxvn-web.tar.gz"
 
-# Go to source directory
-cd $SRC_DIR
-
-echo -e "${BLUE}📦 Running go mod tidy...${NC}"
-go mod tidy
-
-echo ""
-echo -e "${GREEN}🔨 Building Client Binaries${NC}"
-echo "================================"
-
-# Client platforms
-declare -A CLIENT_PLATFORMS=(
-    ["windows/amd64"]="proxvn-windows-amd64.exe"
-    ["linux/amd64"]="proxvn-linux-amd64"
-    ["linux/arm64"]="proxvn-linux-arm64"
-    ["darwin/amd64"]="proxvn-darwin-amd64"
-    ["darwin/arm64"]="proxvn-darwin-arm64"
-    ["android/arm64"]="proxvn-android-arm64"
-)
-
-for platform in "${!CLIENT_PLATFORMS[@]}"; do
-    IFS='/' read -r GOOS GOARCH <<< "$platform"
-    OUTPUT="${CLIENT_PLATFORMS[$platform]}"
-    
-    echo -e "${BLUE}  → Building $GOOS/$GOARCH...${NC}"
-    
-    GOOS=$GOOS GOARCH=$GOARCH go build \
-        -ldflags="-s -w -X 'main.Version=$VERSION' -X 'main.BuildTime=$BUILD_TIME' -X 'main.GitCommit=$GIT_COMMIT'" \
-        -o "../../$CLIENT_DIR/$OUTPUT" \
-        ./cmd/client
-    
-    echo -e "${GREEN}    ✓ $OUTPUT${NC}"
-done
-
-echo ""
-echo -e "${GREEN}🔨 Building Server Binaries${NC}"
-echo "================================"
-
-# Server platforms
-declare -A SERVER_PLATFORMS=(
-    ["windows/amd64"]="proxvn-server-windows-amd64.exe"
-    ["linux/amd64"]="proxvn-server-linux-amd64"
-    ["linux/arm64"]="proxvn-server-linux-arm64"
-    ["darwin/amd64"]="proxvn-server-darwin-amd64"
-    ["darwin/arm64"]="proxvn-server-darwin-arm64"
-)
-
-for platform in "${!SERVER_PLATFORMS[@]}"; do
-    IFS='/' read -r GOOS GOARCH <<< "$platform"
-    OUTPUT="${SERVER_PLATFORMS[$platform]}"
-    
-    echo -e "${BLUE}  → Building $GOOS/$GOARCH...${NC}"
-    
-    GOOS=$GOOS GOARCH=$GOARCH go build \
-        -ldflags="-s -w -X 'main.Version=$VERSION' -X 'main.BuildTime=$BUILD_TIME' -X 'main.GitCommit=$GIT_COMMIT'" \
-        -o "../../$SERVER_DIR/$OUTPUT" \
-        ./cmd/server
-    
-    echo -e "${GREEN}    ✓ $OUTPUT${NC}"
-done
-
-# Back to root
-cd ../..
-
-echo ""
-echo -e "${BLUE}🔐 Generating checksums...${NC}"
-cd $CLIENT_DIR && sha256sum * > ../SHA256SUMS-client.txt && cd ../..
-cd $SERVER_DIR && sha256sum * > ../SHA256SUMS-server.txt && cd ../..
-
-echo ""
-echo -e "${GREEN}✅ Build completed successfully!${NC}"
-echo ""
-echo "📊 Build Summary:"
-echo "  Version: $VERSION"
-echo "  Build Time: $BUILD_TIME"
-echo "  Git Commit: $GIT_COMMIT"
-echo "  Client Binaries: $(ls $CLIENT_DIR | wc -l)"
-echo "  Server Binaries: $(ls $SERVER_DIR | wc -l)"
-echo ""
-echo "📁 Output directories:"
-echo "  Clients: $CLIENT_DIR/"
-echo "  Servers: $SERVER_DIR/"
-echo "  Checksums: $BIN_DIR/SHA256SUMS-*.txt"
-echo ""
+(cd bin/client && sha256sum * > ../SHA256SUMS-client.txt)
+(cd bin/server && sha256sum * > ../SHA256SUMS-server.txt)
+echo "checksums: bin/SHA256SUMS-client.txt, bin/SHA256SUMS-server.txt"

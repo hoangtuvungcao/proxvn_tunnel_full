@@ -1,10 +1,9 @@
 {
-  "_comment": "ProxVN client config. Copy to 'proxvn.json' (cạnh binary hoặc ~/.proxvn/config.json). Flag dòng lệnh sẽ ghi đè giá trị ở đây.",
-  "server": "103.77.246.196:8882",
-  "host": "localhost",
-  "port": 80,
-  "proto": "tcp",
-  "ui": true,
-  "cert_pin": "29e1546abeb0e1d27adc57362422670b5347a0f19a847c5e9dda8fa7cd99c6d8",
-  "insecure": false
+  "_comment": "ProxVN client config. Save as ~/.proxvn/config.json or proxvn.json next to the binary. Command-line flags override these values.",
+  "server": "tunnel.proxvn.io.vn:8882",
+  "proto": "http",
+  "port": 3000,
+  "subdomain": "",
+  "lang": "en",
+  "ui": true
 }

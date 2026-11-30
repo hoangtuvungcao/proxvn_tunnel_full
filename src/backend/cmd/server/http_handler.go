@@ -1,9 +1,13 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"errors"
 	"log"
+	"net"
+	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"proxvn/backend/internal/config"
@@ -11,180 +15,214 @@ import (
 	"proxvn/backend/internal/tunnel"
 )
 
-// Implement clientSession's interface methods for HTTP proxy
+// ---- httpproxy.ClientSession implementation --------------------------------
 
-// GetID returns the client ID
-func (session *clientSession) GetID() string {
-	return session.clientID
-}
+func (session *clientSession) GetID() string         { return session.clientID }
+func (session *clientSession) GetKey() string        { return session.key }
+func (session *clientSession) LocalTarget() string   { return session.target }
+func (session *clientSession) Done() <-chan struct{} { return session.done }
 
-// GetKey returns the client key
-func (session *clientSession) GetKey() string {
-	return session.key
-}
-
-// SendHTTPRequest sends an HTTP request through the tunnel and waits for response
-func (session *clientSession) SendHTTPRequest(req *httpproxy.HTTPRequest) (*httpproxy.HTTPResponse, error) {
-	// Create response channel
-	respCh := make(chan *httpproxy.HTTPResponse, 1)
-
-	// Register response channel in server's map
-	session.server.httpReqMu.Lock()
-	session.server.httpRequests[req.ID] = respCh
-	session.server.httpReqMu.Unlock()
-
-	// Clean up on return
-	defer func() {
-		session.server.httpReqMu.Lock()
-		delete(session.server.httpRequests, req.ID)
-		session.server.httpReqMu.Unlock()
-	}()
-
-	// Send HTTP request message through tunnel
-	msg := tunnel.Message{
-		Type:    "http_request",
-		ID:      req.ID,
-		Method:  req.Method,
-		Path:    req.Path,
-		Headers: req.Headers,
-		Body:    req.Body,
-	}
-
-	if err := session.enc.Encode(msg); err != nil {
-		return nil, fmt.Errorf("failed to send HTTP request: %w", err)
-	}
-
-	// Wait for response (with timeout)
-	select {
-	case resp := <-respCh:
-		return resp, nil
-	case <-time.After(30 * time.Second):
-		return nil, fmt.Errorf("HTTP request timeout")
-	case <-session.done:
-		return nil, fmt.Errorf("client disconnected")
-	}
-}
-
-// initHTTPProxy initializes the HTTP proxy server
-func (s *server) initHTTPProxy(cfg *config.Config) {
-	// Check if HTTP domain is configured
-	httpDomain := strings.TrimSpace(cfg.Server.HTTPDomain)
-	if httpDomain == "" {
-		log.Printf("[http] HTTP_DOMAIN not configured - HTTP tunneling disabled")
-		log.Printf("[http] HTTP clients will fallback to IP:port mode")
-		log.Printf("[http] To enable: set HTTP_DOMAIN environment variable (e.g., HTTP_DOMAIN=bacsycay.click)")
-		return
-	}
-
-	// Try to load SSL certificate
-	certManager := httpproxy.NewCertManager()
-
-	if err := certManager.LoadCertificate(); err != nil {
-		log.Printf("[http] Failed to load SSL certificate: %v", err)
-		log.Printf("[http] HTTP tunneling disabled - wildcard SSL cert required for *.%s", httpDomain)
-		log.Printf("[http] HTTP clients will fallback to IP:port mode")
-		return
-	}
-
-	certFile, keyFile, err := certManager.GetCertFiles()
+// OpenStream asks the client to open a raw data connection to its local
+// service and returns it once the client dials back. Traffic is counted
+// towards the session and server totals.
+func (session *clientSession) OpenStream(ctx context.Context) (net.Conn, error) {
+	s := session.server
+	proxyID, err := tunnel.GenerateID()
 	if err != nil {
-		log.Printf("[http] Certificate error: %v", err)
+		return nil, err
+	}
+	waitCh := make(chan net.Conn, 1)
+	s.proxyMu.Lock()
+	s.proxyWaiting[proxyID] = waitCh
+	s.proxyMu.Unlock()
+	defer func() {
+		s.proxyMu.Lock()
+		delete(s.proxyWaiting, proxyID)
+		s.proxyMu.Unlock()
+	}()
+
+	if err := session.enc.Encode(tunnel.Message{Type: "proxy", Key: session.key, ClientID: session.clientID, ID: proxyID}); err != nil {
+		return nil, err
+	}
+
+	timer := time.NewTimer(15 * time.Second)
+	defer timer.Stop()
+	select {
+	case c := <-waitCh:
+		if c == nil {
+			return nil, errors.New("client could not reach local service")
+		}
+		atomic.AddInt64(&session.activeConnections, 1)
+		atomic.AddUint64(&session.totalConnections, 1)
+		atomic.AddUint64(&s.totalConnections, 1)
+		return &countingConn{Conn: c, session: session}, nil
+	case <-timer.C:
+		return nil, errors.New("timeout waiting for tunnel stream")
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-session.done:
+		return nil, errors.New("client disconnected")
+	}
+}
+
+// countingConn counts bytes of an HTTP stream.
+// Read = response from the user's app (downstream to visitor) → bytesUp
+// (same orientation as TCP tunnels: client→server is "up").
+type countingConn struct {
+	net.Conn
+	session *clientSession
+	closed  atomic.Bool
+}
+
+func (c *countingConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if n > 0 {
+		atomic.AddUint64(&c.session.bytesUp, uint64(n))
+		atomic.AddUint64(&c.session.server.totalBytesUp, uint64(n))
+	}
+	return n, err
+}
+
+func (c *countingConn) Write(p []byte) (int, error) {
+	n, err := c.Conn.Write(p)
+	if n > 0 {
+		atomic.AddUint64(&c.session.bytesDown, uint64(n))
+		atomic.AddUint64(&c.session.server.totalBytesDown, uint64(n))
+	}
+	return n, err
+}
+
+func (c *countingConn) Close() error {
+	if c.closed.CompareAndSwap(false, true) {
+		atomic.AddInt64(&c.session.activeConnections, -1)
+	}
+	return c.Conn.Close()
+}
+
+// ---- HTTPS front door ------------------------------------------------------
+
+// initHTTPProxy starts the HTTPS proxy (tunnels + site) when HTTP_DOMAIN is set.
+func (s *server) initHTTPProxy(cfg *config.Config, site http.Handler) {
+	httpDomain := strings.Trim(strings.ToLower(cfg.Server.HTTPDomain), ". ")
+	if httpDomain == "" {
+		log.Printf("[http] HTTP_DOMAIN not configured - HTTP tunneling disabled (TCP/UDP still work)")
+		return
+	}
+	siteDomain := strings.Trim(strings.ToLower(cfg.Server.SiteDomain), ". ")
+	if siteDomain == "" {
+		siteDomain = httpDomain
+	}
+
+	cm := httpproxy.NewCertManager()
+	if err := cm.LoadCertificate(); err != nil {
+		if !cfg.Server.AutoSelfSignedHTTPS {
+			log.Printf("[http] %v - HTTP tunneling disabled (need wildcard cert for *.%s)", err, httpDomain)
+			return
+		}
+		names := []string{httpDomain}
+		if siteDomain != httpDomain {
+			names = append(names, siteDomain)
+		}
+		if err := cm.GenerateSelfSignedWildcard(cfg.Server.DataDir, names...); err != nil {
+			log.Printf("[http] cannot create self-signed certificate: %v", err)
+			return
+		}
+	}
+	certFile, keyFile, _ := cm.GetCertFiles()
+	certs, err := httpproxy.NewCertReloader(certFile, keyFile)
+	if err != nil {
+		log.Printf("[http] certificate error: %v", err)
 		return
 	}
 
-	// Create HTTP proxy server with configured domain
-	httpPort := cfg.Server.HTTPPort
-	s.httpProxy = httpproxy.NewHTTPProxyServer(certFile, keyFile, httpDomain, httpPort)
+	var extra []string
+	for _, r := range strings.Split(cfg.Server.ReservedSubdomains, ",") {
+		if r = strings.TrimSpace(r); r != "" {
+			extra = append(extra, r)
+		}
+	}
+	p := httpproxy.NewHTTPProxyServer(certs, httpDomain, siteDomain, cfg.Server.HTTPPort, site, extra)
+	p.RealIP = httpproxy.ClientIP
+	p.AllowVisitor = s.allowVisitor
+	s.httpProxy = p
 
-	// Set dashboard target to internal listener port
-	s.httpProxy.SetDashboardTarget(s.listenPort)
-
-	log.Printf("[http] %s", certManager.GetCertificateInfo())
-	log.Printf("[http] HTTP Domain: *.%s", httpDomain)
-
-	// Start proxy server
-	// Use blocking check to ensure port is available
-	// Since Start() is blocking, we should ideally check Listen first, or rely on Start returning error fast.
-	// But p.Start() calls ListenAndServeTLS, which blocks.
+	log.Printf("[http] %s (expires %s)", cm.GetCertificateInfo(), certs.NotAfter().Format("2006-01-02"))
 
 	go func() {
-		if err := s.httpProxy.Start(); err != nil {
-			log.Fatalf("[http] Failed to start HTTPS proxy on port %d: %v (Is the port already in use by Apache/Nginx?)", cfg.Server.HTTPPort, err)
+		if err := p.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("[http] HTTPS proxy on port %d failed: %v (port in use?)", cfg.Server.HTTPPort, err)
 		}
 	}()
 
-	// Also serve plain HTTP on :80 so the origin is reachable under Cloudflare
-	// "Flexible" SSL and direct HTTP visitors get redirected to HTTPS.
-	// Non-fatal: if :80 is unavailable the HTTPS proxy still runs.
-	go func() {
-		if err := s.httpProxy.StartPlainHTTP(80); err != nil {
-			log.Printf("[http] plain HTTP :80 not started: %v", err)
-		}
-	}()
-
-	// Give it a moment to fail startup if port is busy
-	time.Sleep(100 * time.Millisecond)
+	if addr := strings.TrimSpace(cfg.Server.HTTPPlainAddr); addr != "" && addr != "off" && addr != "0" {
+		go func() {
+			if err := p.StartPlainHTTP(addr); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("[http] plain HTTP %s not started: %v", addr, err)
+			}
+		}()
+	}
 }
 
-// registerHTTPClient registers a client for HTTP tunneling
-func (s *server) registerHTTPClient(session *clientSession) error {
+// registerHTTPClient assigns a subdomain: the requested one if free (or
+// reserved for this key), else this key's previous one, else random.
+func (s *server) registerHTTPClient(session *clientSession, requested string) error {
 	if s.httpProxy == nil {
-		return fmt.Errorf("HTTP proxy not available")
+		return errors.New("HTTP tunnels are not enabled on this server (HTTP_DOMAIN not set)")
 	}
 
-	subdomain := session.subdomain
-	var err error
+	// ownedByOther: permanently claimed by another registered user.
+	ownedByOther := func(sub string) bool {
+		if s.db == nil {
+			return false
+		}
+		owner, err := s.db.GetSubdomainOwner(sub)
+		return err == nil && owner != "" && owner != session.userID
+	}
 
-	// If client requested a subdomain, check if it's reserved for them or free
-	if subdomain != "" {
-		// Verify reservation status on store
-		reservedByOther, err := s.reservations.IsSubdomainReservedByOther(subdomain, session.key)
-		if err == nil && reservedByOther {
-			log.Printf("[server] Subdomain %s is reserved by another client", subdomain)
-			subdomain = ""
+	candidates := make([]string, 0, 3)
+	if requested != "" && httpproxy.ValidateSubdomain(requested) && len(requested) >= 3 && len(requested) <= 32 && !s.httpProxy.IsReserved(requested) && !ownedByOther(requested) {
+		if other, err := s.reservations.IsSubdomainReservedByOther(requested, session.key); err != nil || !other {
+			candidates = append(candidates, requested)
 		}
 	}
-
-	// If no subdomain requested or it was reserved by someone else, check if they have a reserved subdomain
-	if subdomain == "" {
-		reservedSub, exists, err := s.reservations.GetReservedSubdomain(session.key)
-		if err == nil && exists && reservedSub != "" {
-			subdomain = reservedSub
-		}
+	if sub, ok, err := s.reservations.GetReservedSubdomain(session.key); err == nil && ok && sub != "" {
+		candidates = append(candidates, sub)
 	}
 
-	// Generate unique subdomain if still empty
-	if subdomain == "" {
-		subdomain, err = httpproxy.GenerateSubdomain()
+	for _, sub := range candidates {
+		if err := s.httpProxy.RegisterClient(sub, session); err == nil {
+			session.subdomain = sub
+			if s.db != nil && session.userID != "" {
+				s.db.TouchSubdomainClaim(sub)
+			}
+			return nil
+		}
+	}
+	for i := 0; i < 10; i++ {
+		sub, err := httpproxy.GenerateSubdomain()
 		if err != nil {
-			return fmt.Errorf("failed to generate subdomain: %w", err)
-		}
-	}
-
-	// Register with HTTP proxy
-	if err := s.httpProxy.RegisterClient(subdomain, session); err != nil {
-		log.Printf("[server] Subdomain %s registration failed: %v. Generating random subdomain...", subdomain, err)
-		subdomain, err = httpproxy.GenerateSubdomain()
-		if err != nil {
-			return fmt.Errorf("failed to generate subdomain: %w", err)
-		}
-		if err := s.httpProxy.RegisterClient(subdomain, session); err != nil {
 			return err
 		}
+		if other, err := s.reservations.IsSubdomainReservedByOther(sub, session.key); (err == nil && other) || ownedByOther(sub) {
+			continue
+		}
+		if err := s.httpProxy.RegisterClient(sub, session); err == nil {
+			session.subdomain = sub
+			return nil
+		}
 	}
-
-	session.subdomain = subdomain
-	return nil
+	return errors.New("could not allocate subdomain")
 }
 
-// unregisterHTTPClient removes a client from HTTP tunneling
+// unregisterHTTPClient removes a client from HTTP tunneling.
 func (s *server) unregisterHTTPClient(session *clientSession) {
 	if s.httpProxy != nil && session.subdomain != "" {
-		s.httpProxy.UnregisterClient(session.subdomain)
+		s.httpProxy.UnregisterClient(session.subdomain, session)
 	}
 }
 
-// handleHTTPResponse handles HTTP response from client
+// handleHTTPResponse handles legacy JSON responses (old protocol); harmless no-op
+// unless a request is waiting.
 func (s *server) handleHTTPResponse(msg tunnel.Message) {
 	s.httpReqMu.Lock()
 	respCh, exists := s.httpRequests[msg.ID]
@@ -192,20 +230,11 @@ func (s *server) handleHTTPResponse(msg tunnel.Message) {
 		delete(s.httpRequests, msg.ID)
 	}
 	s.httpReqMu.Unlock()
-
 	if !exists {
-		log.Printf("[http] Received response for unknown request ID: %s", msg.ID)
 		return
 	}
-
-	response := &httpproxy.HTTPResponse{
-		StatusCode: msg.StatusCode,
-		Headers:    msg.Headers,
-		Body:       msg.Body,
-	}
-
 	select {
-	case respCh <- response:
+	case respCh <- &httpproxy.HTTPResponse{StatusCode: msg.StatusCode, Headers: msg.Headers, Body: msg.Body}:
 	default:
 	}
 }

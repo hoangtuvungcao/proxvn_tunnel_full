@@ -14,6 +14,19 @@ import (
 	"proxvn/backend/internal/tunnel"
 )
 
+// legacyHTTPClient is shared so connections are pooled (a new Transport per
+// request leaked idle connections). Only used by servers older than v8.
+var legacyHTTPClient = &http.Client{
+	Timeout: 30 * time.Second,
+	Transport: &http.Transport{
+		// Local dev servers often use self-signed certs; the hop is loopback.
+		// #nosec G402
+		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+		MaxIdleConnsPerHost: 8,
+		IdleConnTimeout:     60 * time.Second,
+	},
+}
+
 // handleHTTPRequest handles an HTTP request from the server
 func (c *client) handleHTTPRequest(msg tunnel.Message) {
 	if c.protocol != "http" {
@@ -54,16 +67,7 @@ func (c *client) handleHTTPRequest(msg tunnel.Message) {
 	// 1. Destination is localhost (not over network)
 	// 2. Often used with self-signed certs in development
 	// 3. No MITM risk since traffic doesn't leave the machine
-	tr := &http.Transport{
-		// #nosec G402
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	}
-	httpClient := &http.Client{
-		Timeout:   30 * time.Second,
-		Transport: tr,
-	}
-
-	resp, err := httpClient.Do(req)
+	resp, err := legacyHTTPClient.Do(req)
 	if err != nil {
 		//c.sendHTTPError(msg.ID, http.StatusBadGateway, fmt.Sprintf("Failed to connect to local server: %v", err))
 		return
@@ -71,7 +75,7 @@ func (c *client) handleHTTPRequest(msg tunnel.Message) {
 	defer resp.Body.Close()
 
 	// Read response body
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
 		//c.sendHTTPError(msg.ID, http.StatusInternalServerError, "Failed to read response")
 		return

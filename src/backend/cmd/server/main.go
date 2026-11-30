@@ -2,17 +2,14 @@ package main
 
 import (
 	"bufio"
-	"crypto/rand"
-	"crypto/rsa"
+	"context"
+	"crypto/sha256"
 	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
-	"runtime"
 	"runtime/debug"
 	"time"
 
@@ -20,33 +17,23 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"math/big"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 
-	"proxvn/backend/internal/api"
-	"proxvn/backend/internal/auth"
 	"proxvn/backend/internal/config"
 	"proxvn/backend/internal/database"
 	httpproxy "proxvn/backend/internal/http"
-	"proxvn/backend/internal/middleware"
-	"proxvn/backend/internal/models"
 	"proxvn/backend/internal/pool"
 	"proxvn/backend/internal/tunnel"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
-	"github.com/gorilla/websocket"
-	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/time/rate"
 )
 
@@ -83,28 +70,27 @@ type server struct {
 	clients    map[string]*clientSession
 	clientsMu  sync.RWMutex
 
-	// Port pool management
-	availablePorts []int
-	usedPorts      map[int]bool
-	portMu         sync.Mutex
+	// Public port pool for TCP/UDP tunnels (random, skips host-busy ports)
+	ports *portPool
+	cfg   *config.Config
 
 	// Reservation store for reconnecting clients (SQLite or Memory)
 	reservations ReservationStore
 	listener     net.Listener
 
-	udpServer    *net.UDPConn
-	udpMu        sync.Mutex
-	udpSessions  map[string]*udpServerSession
+	udpServer   *net.UDPConn
+	udpMu       sync.Mutex
+	udpSessions map[string]*udpServerSession
 	// Last known UDP control address of each client, keyed by client key.
 	// Needed so the server can push inbound (public→client) UDP packets even
 	// before the client has sent any data for a given session.
 	udpClientAddrs map[string]*net.UDPAddr
-	httpServer   *http.Server
-	proxyWaiting map[string]chan net.Conn
-	proxyMu      sync.Mutex
-	httpProxy    *httpproxy.HTTPProxyServer
-	httpRequests map[string]chan *httpproxy.HTTPResponse
-	httpReqMu    sync.Mutex
+	httpServer     *http.Server
+	proxyWaiting   map[string]chan net.Conn
+	proxyMu        sync.Mutex
+	httpProxy      *httpproxy.HTTPProxyServer
+	httpRequests   map[string]chan *httpproxy.HTTPResponse
+	httpReqMu      sync.Mutex
 
 	// Rate limiting
 	rateLimiters   map[string]*rateLimiter
@@ -121,6 +107,24 @@ type server struct {
 
 	throttleMu    sync.Mutex
 	throttledLogs map[string]time.Time
+
+	// Abuse control
+	maxTunnelsPerIP int
+	blockMu         sync.Mutex
+	blocked         map[string]blockEntry // ip -> block info
+
+	// Visitor rate limiting for HTTP tunnels
+	visitorMu       sync.Mutex
+	visitorLimiters map[string]*visitorLimiter
+
+	sysStats *systemSampler
+	db       *database.Database
+	shutdown atomic.Bool
+}
+
+type blockEntry struct {
+	Until  time.Time `json:"until"`
+	Reason string    `json:"reason"`
 }
 
 type rateLimiter struct {
@@ -150,6 +154,10 @@ type clientSession struct {
 	bytesUp        uint64
 	bytesDown      uint64
 	remoteIP       string
+	connectedAt    time.Time
+	clientVersion  string
+	userID         string // set when the client authenticated with an API key
+	username       string
 	udpSecret      []byte // Key for UDP encryption
 	publicListener net.Listener
 	publicUDPConn  *net.UDPConn // Public UDP listener for inbound (proto=udp) tunnels
@@ -180,8 +188,9 @@ type udpServerSession struct {
 }
 
 type jsonWriter struct {
-	enc *json.Encoder
-	mu  sync.Mutex
+	enc  *json.Encoder
+	mu   sync.Mutex
+	conn net.Conn // optional: enables write deadlines
 }
 
 type jsonReader struct {
@@ -189,9 +198,16 @@ type jsonReader struct {
 	mu  sync.Mutex
 }
 
+// Encode writes one control message. A write deadline guarantees that a
+// stalled peer (full TCP window, dead link) can never block other senders
+// forever — essential for long-running processes.
 func (w *jsonWriter) Encode(msg tunnel.Message) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if w.conn != nil {
+		_ = w.conn.SetWriteDeadline(time.Now().Add(15 * time.Second))
+		defer func() { _ = w.conn.SetWriteDeadline(time.Time{}) }()
+	}
 	return w.enc.Encode(msg)
 }
 
@@ -204,165 +220,68 @@ func (r *jsonReader) Decode(msg *tunnel.Message) error {
 func main() {
 	// Custom usage message with setup guide
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, `
-╔════════════════════════════════════════════════════════════════════════════╗
-║                 ProxVN v%s - Server                                   ║
-║          Tunnel Server - Hỗ trợ TCP, UDP và HTTP Tunneling                 ║
-╚════════════════════════════════════════════════════════════════════════════╝
+		fmt.Fprintf(os.Stderr, `ProxVN Server %s — tunnel server cho HTTP, TCP, UDP và chia sẻ file
 
-🌟 TÍNH NĂNG SERVER:
-  • TCP/UDP Tunneling:  Hỗ trợ tunnel protocols truyền thống
-  • HTTP Tunneling:     Cấp subdomain HTTPS tự động cho clients
-  • Web Dashboard:      Quản lý clients qua giao diện web
-  • Auto SSL:           Tự động load SSL cert từ nhiều nguồn
-  • Cross-Platform:     Windows & Linux server support
+Cách dùng:
+  proxvn-server [-port 8881]
 
-📖 CÚ PHÁP:
-  svproxvn [OPTIONS]
-
-⚙️  CÁC THAM SỐ:
+Tham số:
 `, tunnel.Version)
 		flag.PrintDefaults()
-		fmt.Fprintf(os.Stderr, `
-💡 CÁCH SỬ DỤNG:
+		fmt.Fprint(os.Stderr, `
+Cấu hình bằng biến môi trường hoặc file .env (xem .env.server.example):
+  HTTP_DOMAIN        Domain cho HTTP tunnel, vd proxvn.io.vn  → https://<id>.proxvn.io.vn
+  PUBLIC_HOST        Host/IP công khai hiển thị cho tunnel TCP/UDP
+  PUBLIC_PORT_START  Dải port công khai (mặc định 10000-20000)
+  PUBLIC_PORT_END
+  PORT_EXCLUDE       Port/dải port không bao giờ cấp, vd "3000,18787,25000-25100"
+                     (port đang được dịch vụ khác dùng sẽ tự động bị bỏ qua)
+  DATA_DIR           Thư mục dữ liệu: chứng chỉ, DB, backup
 
-▶ Chạy server cơ bản (TCP/UDP only):
-  svproxvn
-  svproxvn -port 8881
+Cổng mặc định:
+  8881  Dashboard/API nội bộ (đặt DASHBOARD_BIND=127.0.0.1 khi chạy production)
+  8882  Tunnel control (TLS) + UDP control
+  443   HTTPS: website, console quản trị và mọi subdomain tunnel
 
-▶ Chạy server với HTTP Tunneling (cần SSL cert):
-  # Linux
-  export HTTP_DOMAIN="yourdomain.com"
-  ./svproxvn
+Cài đặt nhanh trên Ubuntu/Debian:
+  curl -fsSL https://proxvn.io.vn/install-server.sh | sudo bash
 
-  # Windows
-  set HTTP_DOMAIN=yourdomain.com
-  svproxvn.exe
-
-🔧 CẤU HÌNH HTTP TUNNELING:
-
-1️⃣  Chuẩn bị Domain & SSL Certificate:
-  
-  Cách 1: Dùng Cloudflare Origin Certificate (Khuyến nghị)
-    • Vào Cloudflare Dashboard → SSL/TLS → Origin Server
-    • Tạo Origin Certificate
-    • Lưu file: wildcard.crt và wildcard.key
-    • Đặt 2 file vào cùng thư mục với svproxvn
-
-  Cách 2: Dùng Let's Encrypt
-    sudo apt install python3-certbot-dns-cloudflare
-    sudo certbot certonly --dns-cloudflare \
-      --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
-      -d '*.yourdomain.com' -d 'yourdomain.com'
-    
-    # Copy cert
-    sudo cp /etc/letsencrypt/live/yourdomain.com/fullchain.pem wildcard.crt
-    sudo cp /etc/letsencrypt/live/yourdomain.com/privkey.pem wildcard.key
-
-2️⃣  Cấu hình DNS trên Cloudflare:
-  
-  Tạo 2 bản ghi DNS:
-  ┌──────┬──────┬─────────────────┬──────────────┐
-  │ Type │ Name │ Content         │ Proxy Status │
-  ├──────┼──────┼─────────────────┼──────────────┤
-  │ A    │ @    │ YOUR_VPS_IP     │ 🟠 Proxied  │
-  │ CNAME│ *    │ yourdomain.com  │ 🟠 Proxied  │
-  └──────┴──────┴─────────────────┴──────────────┘
-  
-  ⚠️  QUAN TRỌNG: Phải bật Cloudflare Proxy (đám mây màu cam)!
-
-3️⃣  Cấu hình SSL Mode:
-  
-  Cloudflare Dashboard → SSL/TLS → Overview
-  Chọn: Full (strict)
-
-4️⃣  Mở Firewall (nếu cần):
-  
-  # Linux (ufw)
-  sudo ufw allow 8881/tcp  # Dashboard
-  sudo ufw allow 8882/tcp  # Tunnel
-  sudo ufw allow 443/tcp   # HTTPS (HTTP Tunneling)
-  
-  # Windows: Mở Windows Firewall → Inbound Rules → New Rule
-
-🌐 TRUY CẬP DASHBOARD:
-  http://localhost:8881/dashboard/
-  http://YOUR_VPS_IP:8881/dashboard/
-
-📊 PORTS:
-  • Dashboard/API: 8881 (hoặc port bạn chọn)
-  • Tunnel:        8882 (Dashboard Port + 1)
-  • HTTPS Proxy:   443  (nếu bật HTTP Tunneling)
-
-🔗 THÔNG TIN:
-  • Website:        https://bacsycay.click
-  • Documentation:  https://github.com/proxvn/docs
-  • Setup Guide:    DOMAIN_SETUP.md
-
-© 2026 ProxVN - Developed by TrongDev
-Licensed under FREE TO USE - NON-COMMERCIAL ONLY
-
+Tài liệu: https://proxvn.io.vn/docs/self-host
 `)
 	}
 
 	portFlag := flag.Int("port", defaultListenPort, "Port cho Dashboard & API (Tunnel port = Port + 1)")
 	flag.Parse()
 
-	log.SetFlags(log.LstdFlags | log.Lshortfile)
+	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 
-	// CPU/RAM Optimizations
-	runtime.GOMAXPROCS(runtime.NumCPU())    // Use all CPUs
-	debug.SetGCPercent(50)                  // Aggressive GC for low RAM
-	debug.SetMemoryLimit(400 * 1024 * 1024) // 400MB soft limit
-
-	// Load configuration (optional)
+	// Load configuration (.env + environment)
 	cfg, err := config.Load()
 	if err != nil {
 		log.Printf("[server] Using defaults: %v", err)
-		cfg = &config.Config{
-			Server: config.ServerConfig{Port: *portFlag},
-		}
+		cfg = &config.Config{}
 	}
+	if cfg.Server.DataDir == "" {
+		cfg.Server.DataDir = "."
+	}
+	_ = os.MkdirAll(cfg.Server.DataDir, 0o750)
 
-	// ✅ FIX: Initialize database OUTSIDE goroutine với proper cleanup
+	tuneRuntime()
+
+	// JWT secret: never run with the well-known default.
+	cfg.Auth.JWTSecret = ensureJWTSecret(cfg.Auth.JWTSecret, cfg.Server.DataDir)
+
 	var db *database.Database
-	dbDSN := cfg.GetDatabaseDSN()
-	if dbDSN != "" {
+	if dbDSN := cfg.GetDatabaseDSN(); dbDSN != "" {
 		db, err = database.NewDatabase(dbDSN)
 		if err != nil {
 			log.Printf("[database] Failed to init: %v (running without database)", err)
+			db = nil
 		} else {
-			defer db.Close() // ✅ This WILL run when main() exits
-			log.Printf("[database] SQLite3 initialized successfully")
-
-			// Seed default admin if no users exist, using configured credentials
-			users, _ := db.GetAllUsers()
-			if len(users) == 0 {
-				adminUser := cfg.Auth.AdminUsername
-				if adminUser == "" {
-					adminUser = "admin"
-				}
-				adminPass := cfg.Auth.AdminPassword
-				if adminPass == "" {
-					adminPass = "admin123"
-				}
-				log.Printf("[database] No users found. Creating default admin '%s'...", adminUser)
-				hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(adminPass), bcrypt.DefaultCost)
-				admin := &models.User{
-					ID:       uuid.New(),
-					Username: adminUser,
-					Email:    "admin@proxvn.com",
-					Password: string(hashedPassword),
-					Role:     models.UserRoleAdmin,
-					APIKey:   uuid.New().String(),
-				}
-				if err := db.CreateUser(admin); err != nil {
-					log.Printf("[database] Failed to create default admin: %v", err)
-				} else if adminPass == "admin123" {
-					log.Printf("[database] ⚠️  Created default admin '%s' with INSECURE default password. Set ADMIN_PASSWORD!", adminUser)
-				} else {
-					log.Printf("[database] ✅ Created admin '%s' from ADMIN_PASSWORD", adminUser)
-				}
+			log.Printf("[database] SQLite3 initialized: %s", dbDSN)
+			seedAdmin(db, cfg)
+			if cfg.Backup.AutoBackup {
+				db.StartMaintenance(filepath.Join(cfg.Server.DataDir, "backups"), cfg.Backup.BackupInterval, cfg.Backup.RetentionDays)
 			}
 		}
 	}
@@ -370,49 +289,41 @@ Licensed under FREE TO USE - NON-COMMERCIAL ONLY
 	var resStore ReservationStore
 	if db != nil {
 		resStore = NewSQLiteReservationStore(db)
-		log.Printf("[server] Initialized SQLite Reservation Store")
 	} else {
 		resStore = NewMemoryReservationStore()
-		log.Printf("[server] Initialized Memory Reservation Store (stateless)")
 	}
 
 	srv := &server{
-		listenPort:     *portFlag,
-		publicHost:     resolvePublicHost(cfg.Server.PublicHost),
-		clients:        make(map[string]*clientSession),
-		availablePorts: make([]int, 0, publicPortEnd-publicPortStart+1),
-		usedPorts:      make(map[int]bool),
-		reservations:   resStore,
-		udpSessions:    make(map[string]*udpServerSession),
-		udpClientAddrs: make(map[string]*net.UDPAddr),
-		proxyWaiting:   make(map[string]chan net.Conn),
-		httpRequests:   make(map[string]chan *httpproxy.HTTPResponse),
-		rateLimiters:   make(map[string]*rateLimiter),
-		connSemaphore:  make(chan struct{}, maxConnections),
+		listenPort:      *portFlag,
+		publicHost:      resolvePublicHost(cfg.Server.PublicHost),
+		clients:         make(map[string]*clientSession),
+		reservations:    resStore,
+		udpSessions:     make(map[string]*udpServerSession),
+		udpClientAddrs:  make(map[string]*net.UDPAddr),
+		proxyWaiting:    make(map[string]chan net.Conn),
+		httpRequests:    make(map[string]chan *httpproxy.HTTPResponse),
+		rateLimiters:    make(map[string]*rateLimiter),
+		connSemaphore:   make(chan struct{}, maxConnections),
+		cfg:             cfg,
+		maxTunnelsPerIP: cfg.Server.MaxTunnelsPerIP,
+		blocked:         make(map[string]blockEntry),
+		visitorLimiters: make(map[string]*visitorLimiter),
+		db:              db,
 	}
-
 	srv.runtimeStart = time.Now()
 	srv.throttledLogs = make(map[string]time.Time)
+	srv.ports = srv.buildPortPool()
+	srv.sysStats = newSystemSampler(5 * time.Second)
 
-	// Initialize port pool
-	for port := publicPortStart; port <= publicPortEnd; port++ {
-		srv.availablePorts = append(srv.availablePorts, port)
-	}
-
-	// Start rate limiter cleanup goroutine
 	go srv.cleanupRateLimiters()
-
-	// Start reservation cleanup ticker
+	go srv.persistReservations(2 * time.Minute)
 	startReservationCleanupTicker(resStore, srv)
 
-	// Start HTTP/API/Dashboard server (✅ pass db as param)
-	go srv.startHTTPServer(cfg, db)
+	// Site + API router (served on the dashboard port and in-process by the HTTPS proxy)
+	site := srv.buildRouter(cfg, db)
+	go srv.startDashboardListener(site)
+	srv.initHTTPProxy(cfg, site)
 
-	// Initialize HTTP proxy for HTTP tunneling (if SSL cert available)
-	// Landing page will be served on main domain (bacsycay.click) via HTTPS
-	go srv.initHTTPProxy(cfg)
-
-	// Catch OS signals for graceful shutdown
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	go func() {
@@ -420,211 +331,37 @@ Licensed under FREE TO USE - NON-COMMERCIAL ONLY
 		srv.Shutdown(db)
 	}()
 
-	// Run tunnel server
 	if err := srv.run(); err != nil {
 		log.Fatalf("[server] fatal error: %v", err)
 	}
 }
 
-// startHTTPServer starts the HTTP server with API and dashboard
-// NOTE: db is passed as parameter to avoid leak (defer in goroutine never runs)
-func (s *server) startHTTPServer(cfg *config.Config, db *database.Database) {
-	// Initialize handlers if database available
-	var handlers *api.Handler
-	var authService *auth.AuthService
-
-	if db != nil {
-		authService = auth.NewAuthService(cfg.Auth.JWTSecret, cfg.Auth.TokenExpiry)
-		handlers = api.NewHandler(db, authService)
-		log.Printf("[api] Database connected")
-	} else {
-		log.Printf("[api] No database (tunnel-only mode)")
-	}
-
-	// Setup Gin
-	gin.SetMode(gin.ReleaseMode)
-	gin.DisableConsoleColor()
-	router := gin.New()
-	router.Use(middleware.LoggingMiddleware())
-	router.Use(middleware.RecoveryMiddleware())
-	router.Use(middleware.CORSMiddleware())
-	router.Use(middleware.RequestSizeLimitMiddleware(10)) // 10MB Limit
-	router.Use(middleware.SecurityHeadersMiddleware())
-	router.Use(middleware.TimestampValidationMiddleware())
-	router.Use(middleware.GzipAndCacheMiddleware())
-
-	// Health check
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"status":  "ok",
-			"server":  "ProxVN by TrongDev",
-			"version": "7.5.0",
-		})
-	})
-
-	// Serve web dashboard
-	dashboardDir := "./frontend"
-	if _, err := os.Stat("frontend"); err == nil {
-		dashboardDir = "./frontend"
-	}
-
-	log.Printf("[http] Serving dashboard from: %s", dashboardDir)
-	router.Static("/dashboard", dashboardDir)
-
-	// Serve documentation pages: /docs/getting-started.html etc.
-	router.Static("/docs", filepath.Join(dashboardDir, "docs"))
-
-	// Serve the new landing page (home.html) at root.
-	router.StaticFile("/", filepath.Join(dashboardDir, "home.html"))
-	router.StaticFile("/home.html", filepath.Join(dashboardDir, "home.html"))
-	router.StaticFile("/index.html", filepath.Join(dashboardDir, "home.html"))
-
-	// Serve frontend asset folders so relative css/js links resolve.
-	router.Static("/css", filepath.Join(dashboardDir, "css"))
-	router.Static("/js", filepath.Join(dashboardDir, "js"))
-
-	// Serve Downloads from the bin directory (bin/client/*, bin/server/*).
-	// We assume 'bin' is in CWD or parent.
-	binDir := "bin"
-	if _, err := os.Stat("bin"); os.IsNotExist(err) {
-		binDir = "." // If running inside bin
-	}
-	router.Static("/bin", binDir)
-	router.Static("/downloads", binDir) // legacy alias
-
-	// Explicitly redirect /dashboard/ to /dashboard/index.html if needed,
-	// or ensure main route hits it.
-
-	// Simple metrics endpoint removed - now handled by handlers.GetMetrics() if DB available
-
-	// Simple tunnels list endpoint removed - now handled by handlers.GetAllTunnels() if DB available
-
-	// Public WebSocket endpoint for dashboard (no auth required)
-	router.GET("/api/v1/dashboard/ws", func(c *gin.Context) {
-		upgrader := websocket.Upgrader{
-			CheckOrigin: func(r *http.Request) bool {
-				return true
-			},
-		}
-
-		conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-
-		// Send initial update
-		if err := s.sendDashboardUpdate(conn); err != nil {
-			return
-		}
-
-		// Stream updates every 2 seconds
-		ticker := time.NewTicker(2 * time.Second)
-		defer ticker.Stop()
-
-		for range ticker.C {
-			if err := s.sendDashboardUpdate(conn); err != nil {
-				return
-			}
-		}
-	})
-
-	// Old Unprotected WS route removed
-
-	// Prometheus metrics endpoint
-	router.GET("/metrics", func(c *gin.Context) {
-		c.Header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-		var out strings.Builder
-		s.clientsMu.RLock()
-		activeTunnels := len(s.clients)
-		s.clientsMu.RUnlock()
-
-		out.WriteString(fmt.Sprintf("# HELP active_tunnels Number of active tunnels\n# TYPE active_tunnels gauge\nactive_tunnels %d\n", activeTunnels))
-		out.WriteString(fmt.Sprintf("# HELP active_connections Number of active connections\n# TYPE active_connections gauge\nactive_connections %d\n", atomic.LoadInt64(&s.activeConnections)))
-		out.WriteString(fmt.Sprintf("# HELP total_connections Total connections routed\n# TYPE total_connections counter\ntotal_connections %d\n", atomic.LoadUint64(&s.totalConnections)))
-		out.WriteString(fmt.Sprintf("# HELP total_bytes_up Total bytes uploaded\n# TYPE total_bytes_up counter\ntotal_bytes_up %d\n", atomic.LoadUint64(&s.totalBytesUp)))
-		out.WriteString(fmt.Sprintf("# HELP total_bytes_down Total bytes downloaded\n# TYPE total_bytes_down counter\ntotal_bytes_down %d\n", atomic.LoadUint64(&s.totalBytesDown)))
-		c.String(http.StatusOK, out.String())
-	})
-
-	// API routes (if database available)
-	if handlers != nil {
-		apiRouter := router.Group("/api")
-		{
-			// Public endpoints
-			apiRouter.POST("/auth/login", middleware.RateLimitMiddleware(3, 5), middleware.BruteForceProtectionMiddleware(), handlers.Login)
-			apiRouter.POST("/auth/register", middleware.RateLimitMiddleware(3, 5), handlers.Register)
-			apiRouter.GET("/metrics", handlers.GetMetrics)
-			apiRouter.GET("/health", handlers.Health)
-
-			// Protected user endpoints
-			protected := apiRouter.Group("")
-			protected.Use(middleware.AuthMiddleware(authService))
-			{
-				protected.GET("/profile", handlers.GetProfile)
-				protected.GET("/tunnels", handlers.GetTunnels)
-				protected.GET("/ws", handlers.HandleWebSocket)
-			}
-
-			// Admin-only endpoints
-			admin := apiRouter.Group("/admin")
-			admin.Use(middleware.AuthMiddleware(authService))
-			admin.Use(middleware.AdminMiddleware())
-			{
-				// User Management
-				admin.GET("/users", handlers.GetAllUsers)
-				admin.POST("/users", handlers.CreateUserByAdmin)
-				admin.DELETE("/users/:id", handlers.DeleteUser)
-
-				// Tunnel Management
-				admin.GET("/tunnels", handlers.GetAllTunnels)
-				admin.DELETE("/tunnels/:id", handlers.DeleteTunnelByAdmin)
-
-				// System Stats
-				admin.GET("/stats", handlers.GetSystemStats)
-			}
-		}
-	}
-
-	// Start HTTP server
-	s.httpServer = &http.Server{
-		Addr:           fmt.Sprintf(":%d", s.listenPort),
-		Handler:        router,
-		ReadTimeout:    10 * time.Second,
-		WriteTimeout:   10 * time.Second,
-		IdleTimeout:    60 * time.Second,
-		MaxHeaderBytes: 8192, // 8KB max header size
-	}
-
-	log.Printf("[http] Starting on port %d", s.listenPort)
-	log.Printf("[http] Dashboard: http://localhost:%d/dashboard/", s.listenPort)
-
-	if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Printf("[http] Server error: %v", err)
-	}
-}
-
 func (s *server) run() error {
-	// Start UDP server on tunnel port
 	tunnelPort := s.listenPort + 1 // 8882 for tunnel control
 	if err := s.startUDPServer(tunnelPort); err != nil {
 		log.Printf("[tunnel] Failed to start UDP server: %v", err)
 	}
 
-	// Start TCP tunnel server on separate port (8882)
-	// Enable TLS
-	certFile := "server.crt"
-	keyFile := "server.key"
-	if err := generateSelfSignedCert(certFile, keyFile); err != nil {
-		log.Printf("[server] Failed to generate certs: %v, falling back to plain TCP (NOT SECURE)", err)
-		// Fallback code (optional, but better to fail securely)
+	certFile, keyFile := s.cfg.TLS.CertFile, s.cfg.TLS.KeyFile
+	if certFile == "" || certFile == "./server.crt" {
+		certFile = filepath.Join(s.cfg.Server.DataDir, "server.crt")
+		keyFile = filepath.Join(s.cfg.Server.DataDir, "server.key")
 	}
-
+	if err := generateSelfSignedCert(certFile, keyFile); err != nil {
+		return fmt.Errorf("failed to prepare control certificate: %w", err)
+	}
 	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 	if err != nil {
 		return fmt.Errorf("failed to load key pair: %w", err)
 	}
-	tlsConfig := &tls.Config{Certificates: []tls.Certificate{cert}}
+	if len(cert.Certificate) > 0 {
+		sum := sha256.Sum256(cert.Certificate[0])
+		log.Printf("[tunnel] Control certificate pin (sha256): %s", hex.EncodeToString(sum[:]))
+	}
+	tlsConfig := &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS12,
+	}
 
 	listener, err := tls.Listen("tcp", fmt.Sprintf(":%d", tunnelPort), tlsConfig)
 	if err != nil {
@@ -633,84 +370,54 @@ func (s *server) run() error {
 	s.listener = listener
 	defer listener.Close()
 
-	log.Printf("[tunnel] Tunnel server listening on port %d (TLS Enabled)", tunnelPort)
-	log.Printf("[tunnel] Client should connect to: localhost:%d", tunnelPort)
+	log.Printf("[tunnel] Tunnel server listening on port %d (TLS)", tunnelPort)
 
+	var backoff time.Duration
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			log.Printf("[server] accept error: %v", err)
+			if s.shutdown.Load() || errors.Is(err, net.ErrClosed) {
+				return nil
+			}
+			// Avoid a hot loop on persistent errors (e.g. EMFILE).
+			if backoff == 0 {
+				backoff = 5 * time.Millisecond
+			} else if backoff *= 2; backoff > time.Second {
+				backoff = time.Second
+			}
+			s.logOnce(fmt.Sprintf("[server] accept error: %v; retrying in %v", err, backoff), "accept_err", 10*time.Second)
+			time.Sleep(backoff)
 			continue
 		}
+		backoff = 0
 
-		// Connection limiting with semaphore
 		select {
 		case s.connSemaphore <- struct{}{}:
-			// Slot available, handle connection
 			go func() {
 				defer func() { <-s.connSemaphore }()
+				defer func() {
+					if r := recover(); r != nil {
+						log.Printf("[server] panic in connection handler: %v\n%s", r, debug.Stack())
+						conn.Close()
+					}
+				}()
 				s.handleConnection(conn)
 			}()
 		default:
-			// No slots available, reject connection
 			conn.Close()
-			log.Printf("[server] ⚠️  Connection limit reached, rejected new connection")
+			s.logOnce("[server] Connection limit reached, rejecting new connections", "conn_limit", 10*time.Second)
 		}
 	}
 }
 
 func generateSelfSignedCert(certFile, keyFile string) error {
-	if _, err := os.Stat(certFile); err == nil {
-		if _, err := os.Stat(keyFile); err == nil {
-			return nil // Files exist
-		}
+	if _, err := tls.LoadX509KeyPair(certFile, keyFile); err == nil {
+		return nil
 	}
-
-	priv, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
+	if err := httpproxy.WriteSelfSignedCert(certFile, keyFile, []string{"proxvn-tunnel"}); err != nil {
 		return err
 	}
-
-	template := x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject: pkix.Name{
-			Organization: []string{"ProxVN Tunnel"},
-		},
-		NotBefore: time.Now(),
-		NotAfter:  time.Now().Add(365 * 24 * time.Hour),
-
-		KeyUsage:              x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		BasicConstraintsValid: true,
-	}
-
-	derBytes, err := x509.CreateCertificate(rand.Reader, &template, &template, &priv.PublicKey, priv)
-	if err != nil {
-		return err
-	}
-
-	// #nosec G304
-	certOut, err := os.Create(certFile)
-	if err != nil {
-		return err
-	}
-	defer certOut.Close()
-	if err := pem.Encode(certOut, &pem.Block{Type: "CERTIFICATE", Bytes: derBytes}); err != nil {
-		return err
-	}
-
-	// #nosec G304
-	keyOut, err := os.Create(keyFile)
-	if err != nil {
-		return err
-	}
-	defer keyOut.Close()
-	privBytes := x509.MarshalPKCS1PrivateKey(priv)
-	if err := pem.Encode(keyOut, &pem.Block{Type: "RSA PRIVATE KEY", Bytes: privBytes}); err != nil {
-		return err
-	}
-
-	log.Printf("[server] Generated self-signed certificate: %s, %s", certFile, keyFile)
+	log.Printf("[server] Generated control certificate: %s", certFile)
 	return nil
 }
 
@@ -737,8 +444,11 @@ func (s *server) startUDPServer(port int) error {
 func (s *server) handleConnection(conn net.Conn) {
 	// Don't close immediately here, responsibility passed to handlers
 
+	// The TLS handshake and the first message must arrive quickly; this stops
+	// idle/slowloris connections from pinning connection slots.
+	_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
+
 	br := bufio.NewReader(conn)
-	// Peek to see if it's empty or closed
 	if _, err := br.Peek(1); err != nil {
 		if !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
 			_ = err
@@ -752,22 +462,24 @@ func (s *server) handleConnection(conn net.Conn) {
 	var msg tunnel.Message
 	if err := dec.Decode(&msg); err != nil {
 		if !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-			log.Printf("[server] failed to decode handshake: %v", err)
+			s.logOnce(fmt.Sprintf("[server] failed to decode handshake: %v", err), "handshake_decode", 10*time.Second)
 		}
 		conn.Close()
 		return
 	}
+	_ = conn.SetReadDeadline(time.Time{})
 
 	if msg.Type == "register" {
 		// New client session
 		session := &clientSession{
-			server:   s, // Set parent server reference for HTTP response handling
-			conn:     conn,
-			enc:      &jsonWriter{enc: tunnel.NewEncoder(conn)},
-			dec:      &jsonReader{dec: dec}, // Pass the decoder with existing buffer state
-			state:    tunnel.NewStateMachine(),
-			lastSeen: time.Now(),
-			done:     make(chan struct{}),
+			server:      s, // Set parent server reference for HTTP response handling
+			conn:        conn,
+			enc:         &jsonWriter{enc: tunnel.NewEncoder(conn), conn: conn},
+			dec:         &jsonReader{dec: dec}, // Pass the decoder with existing buffer state
+			state:       tunnel.NewStateMachine(),
+			lastSeen:    time.Now(),
+			connectedAt: time.Now(),
+			done:        make(chan struct{}),
 		}
 
 		// Capture client IP (strip port)
@@ -794,154 +506,201 @@ func (s *server) handleConnection(conn net.Conn) {
 	conn.Close()
 }
 
-func (s *server) handleClient(session *clientSession, msg tunnel.Message) error {
-	// Check rate limit for registration
-	if !s.checkRegistrationRateLimit(session.remoteIP) {
-		return fmt.Errorf("rate limit exceeded for registration from %s", session.remoteIP)
-	}
+func (s *server) rejectClient(session *clientSession, reason string) error {
+	_ = session.enc.Encode(tunnel.Message{Type: "error", Error: reason})
+	return fmt.Errorf("registration rejected for %s: %s", session.remoteIP, reason)
+}
 
+func (s *server) handleClient(session *clientSession, msg tunnel.Message) error {
 	if msg.Type != "register" {
 		return fmt.Errorf("expected register message, got: %s", msg.Type)
+	}
+	if s.shutdown.Load() {
+		return s.rejectClient(session, "server is restarting, please retry")
+	}
+	if until, reason, blocked := s.isBlocked(session.remoteIP); blocked {
+		return s.rejectClient(session, fmt.Sprintf("your IP is blocked until %s: %s", until.Format(time.RFC3339), reason))
+	}
+	if !s.checkRegistrationRateLimit(session.remoteIP) {
+		return s.rejectClient(session, "rate limit exceeded, please slow down")
 	}
 
 	_ = session.state.TransitionTo(tunnel.StateConnecting)
 	_ = session.state.TransitionTo(tunnel.StateTLSHandshake)
 	_ = session.state.TransitionTo(tunnel.StateAuthenticating)
 
-	clientID := strings.TrimSpace(msg.ClientID)
+	session.clientVersion = strings.TrimSpace(msg.Version)
+
+	// Optional account authentication (proxvn login <api-key>).
+	if tok := strings.TrimSpace(msg.Token); tok != "" {
+		if s.db == nil {
+			return s.rejectClient(session, "accounts are not enabled on this server")
+		}
+		u, err := s.db.GetUserByAPIKey(tok)
+		if err != nil {
+			return s.rejectClient(session, "invalid API key — run: proxvn login <api-key>")
+		}
+		session.userID = database.NormID(u.ID.String())
+		session.username = u.Username
+	}
+	clientID := sanitizeClientID(msg.ClientID)
+	reqKey := strings.TrimSpace(msg.Key)
 	if clientID == "" {
-		if strings.TrimSpace(msg.Key) != "" {
-			clientID = fmt.Sprintf("client-%s", strings.TrimSpace(msg.Key)[:8])
+		if len(reqKey) >= 8 {
+			clientID = "client-" + reqKey[:8]
 		} else {
-			clientID = "client-unknown"
+			clientID = "client"
 		}
 	}
 
-	// Force disconnect old session of same clientID if exists and newer generation ID is received
+	// Decide whether this is a reconnect of an existing session (same client
+	// ID *and* same key) or a different machine that happens to share the ID
+	// (same hostname). Different machines get a unique ID instead of kicking
+	// each other off.
 	s.clientsMu.Lock()
 	oldSession, exists := s.clients[clientID]
+	isReconnect := exists && oldSession != nil && reqKey != "" && reqKey == oldSession.key
+	if exists && !isReconnect {
+		base := clientID
+		for i := 0; i < 20; i++ {
+			suffix, _ := tunnel.GenerateID()
+			candidate := fmt.Sprintf("%s-%s", base, suffix[:4])
+			if _, taken := s.clients[candidate]; !taken {
+				clientID = candidate
+				break
+			}
+		}
+	}
+	// Claim the ID atomically (inside the same lock) so concurrent
+	// registrations can never end up sharing one map slot.
+	session.clientID = clientID
+	session.protocol = strings.ToLower(strings.TrimSpace(msg.Protocol))
+	switch session.protocol {
+	case "tcp", "udp", "http":
+	default:
+		session.protocol = "tcp"
+	}
+	s.clients[clientID] = session
+
+	perIP, perUser := 0, 0
+	for _, c := range s.clients {
+		if c == session {
+			continue
+		}
+		if isReconnect && c == oldSession {
+			continue
+		}
+		if c.remoteIP == session.remoteIP {
+			perIP++
+		}
+		if session.userID != "" && c.userID == session.userID {
+			perUser++
+		}
+	}
 	s.clientsMu.Unlock()
 
-	if exists && oldSession != nil {
-		if msg.Generation <= oldSession.generation {
-			log.Printf("[server] Rejecting registration from client %s with older/same generation %d <= %d", clientID, msg.Generation, oldSession.generation)
-			return fmt.Errorf("stale generation ID %d", msg.Generation)
+	if session.userID != "" {
+		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit {
+			return s.rejectClient(session, fmt.Sprintf("account limit reached (%d concurrent tunnels)", limit))
 		}
+	} else if s.maxTunnelsPerIP > 0 && perIP >= s.maxTunnelsPerIP && !isLoopbackIP(session.remoteIP) {
+		return s.rejectClient(session, fmt.Sprintf("too many tunnels from your IP (max %d) — log in (proxvn login) for higher limits", s.maxTunnelsPerIP))
+	}
 
-		log.Printf("[server] Client ID %s is reconnecting with newer generation %d (closing old session generation %d)", clientID, msg.Generation, oldSession.generation)
-
+	if isReconnect {
+		if msg.Generation <= oldSession.generation {
+			return s.rejectClient(session, fmt.Sprintf("stale generation %d", msg.Generation))
+		}
+		log.Printf("[server] client %s reconnecting (generation %d -> %d)", clientID, oldSession.generation, msg.Generation)
 		s.unregisterHTTPClient(oldSession)
 		_ = oldSession.state.TransitionTo(tunnel.StateClosed)
-		oldSession.Close()
-
-		if oldSession.publicPort > 0 {
-			_ = s.reservations.ReservePort(oldSession.key, oldSession.publicPort, 5*time.Minute)
-			s.releasePort(oldSession.publicPort)
-		}
-		if oldSession.protocol == "http" && oldSession.subdomain != "" {
-			_ = s.reservations.ReserveSubdomain(oldSession.key, oldSession.subdomain, 5*time.Minute)
-		}
-
-		time.Sleep(50 * time.Millisecond)
+		oldSession.Close() // closes public listener so the port can be re-bound
 	}
 
 	_ = session.state.TransitionTo(tunnel.StateRegistering)
 
-	// Generate key if not provided
-	key := strings.TrimSpace(msg.Key)
+	key := reqKey
 	if key == "" {
 		var err error
-		key, err = tunnel.GenerateID()
-		if err != nil {
+		if key, err = tunnel.GenerateID(); err != nil {
 			return fmt.Errorf("failed to generate key: %w", err)
 		}
 	}
 
-	// Assign public port (try to honor requested port for reconnecting clients)
-	publicPort := s.getNextPublicPort(key, msg.RequestedPort)
-
-	session.clientID = clientID
 	session.key = key
 	session.target = msg.Target
-	session.protocol = strings.ToLower(strings.TrimSpace(msg.Protocol))
-	if session.protocol == "" {
-		session.protocol = "tcp"
-	}
-	session.publicPort = publicPort
 	session.generation = msg.Generation
 
-	// Register client
+	// TCP/UDP tunnels get a public port, bound right here so a port that is
+	// busy on the host is never handed out.
+	if session.protocol == "tcp" || session.protocol == "udp" {
+		port, err := s.allocatePublicPort(session, msg.RequestedPort)
+		if err != nil {
+			log.Printf("[server] port allocation failed for %s: %v", clientID, err)
+			return s.rejectClient(session, "no public ports available right now, please retry later")
+		}
+		session.publicPort = port
+	}
+
 	s.addClient(session)
 
-	// For HTTP protocol, assign subdomain
 	var baseDomain string
 	if session.protocol == "http" {
-		if err := s.registerHTTPClient(session); err != nil {
+		if err := s.registerHTTPClient(session, strings.ToLower(strings.TrimSpace(msg.Subdomain))); err != nil {
 			log.Printf("[server] Failed to register HTTP client: %v", err)
-			return fmt.Errorf("HTTP tunneling unavailable: %w", err)
+			return s.rejectClient(session, "HTTP tunneling unavailable: "+err.Error())
 		}
 		if s.httpProxy != nil {
 			baseDomain = s.httpProxy.GetBaseDomain()
 		}
 	}
 
-	// Generate UDP encryption key
 	udpSecret, err := tunnel.GenerateKey()
 	if err != nil {
 		log.Printf("[server] Failed to generate UDP key: %v", err)
-		// Fallback to plain text if key generation fails (should not happen)
 	} else {
 		session.udpSecret = udpSecret
 	}
 
-	// Send registration response
 	resp := tunnel.Message{
 		Type:       "registered",
 		Key:        key,
 		ClientID:   session.clientID,
-		RemotePort: publicPort,
+		RemotePort: session.publicPort,
 		Protocol:   session.protocol,
 		Version:    tunnel.Version,
-		Subdomain:  session.subdomain, // Include subdomain for HTTP mode
+		Subdomain:  session.subdomain,
 		BaseDomain: baseDomain,
+		Account:    session.username,
 	}
-
 	if udpSecret != nil {
 		resp.UDPSecret = base64.StdEncoding.EncodeToString(udpSecret)
 	}
-
 	if err := session.enc.Encode(resp); err != nil {
 		return fmt.Errorf("failed to send registration response: %w", err)
 	}
 
 	if session.protocol == "http" {
-		logDomain := baseDomain
-		if logDomain == "" {
-			logDomain = "bacsycay.click"
-		}
-		log.Printf("[server] client %s registered, HTTP mode, subdomain: %s.%s, target %s",
-			session.clientID, session.subdomain, logDomain, session.target)
+		log.Printf("[server] client %s (%s) registered HTTP https://%s.%s -> %s",
+			session.clientID, session.remoteIP, session.subdomain, baseDomain, session.target)
 	} else {
-		log.Printf("[server] client %s registered, public port %d, protocol %s, target %s",
-			session.clientID, publicPort, session.protocol, session.target)
+		log.Printf("[server] client %s (%s) registered %s %s:%d -> %s",
+			session.clientID, session.remoteIP, session.protocol, s.publicHost, session.publicPort, session.target)
 	}
 
 	_ = session.state.TransitionTo(tunnel.StateActive)
-	// Start heartbeat checker
 	go s.heartbeatChecker(session)
 
 	atomic.AddInt64(&s.activeConnections, 1)
-	s.logOnce(fmt.Sprintf("[server] active sessions: %d", atomic.LoadInt64(&s.activeConnections)), "active_sessions")
 	defer atomic.AddInt64(&s.activeConnections, -1)
 
-	// Start public listener for TCP / UDP
-	if session.protocol == "tcp" {
+	switch session.protocol {
+	case "tcp":
 		go s.startPublicListener(session)
-	} else if session.protocol == "udp" {
+	case "udp":
 		go s.startPublicUDPListener(session)
 	}
 
-	// Handle control messages
 	return s.controlLoop(session)
 }
 
@@ -985,46 +744,34 @@ func (s *server) controlLoop(session *clientSession) error {
 }
 
 func (s *server) startPublicListener(session *clientSession) {
-	listenAddr := fmt.Sprintf(":%d", session.publicPort)
-	listener, err := net.Listen("tcp", listenAddr)
-	if err != nil {
-		log.Printf("[server] failed to listen on public port %d: %v", session.publicPort, err)
-		return
-	}
-
-	// Store listener safely
 	session.mu.Lock()
-	select {
-	case <-session.done:
-		// Session closed while we were setting up
-		session.mu.Unlock()
-		listener.Close()
-		return
-	default:
-		session.publicListener = listener
-	}
+	listener := session.publicListener
 	session.mu.Unlock()
-
+	if listener == nil {
+		log.Printf("[server] no public listener for client %s", session.clientID)
+		return
+	}
 	defer listener.Close()
-
-	log.Printf("[server] public listener started on port %d for client %s", session.publicPort, session.clientID)
 
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			if errors.Is(err, net.ErrClosed) || strings.Contains(err.Error(), "use of closed network connection") {
+			if errors.Is(err, net.ErrClosed) {
 				return
 			}
-
-			log.Printf("[server] public listener error: %v", err)
-
-			if ne, ok := err.(net.Error); ok && ne.Temporary() {
-				time.Sleep(100 * time.Millisecond)
-				continue
+			select {
+			case <-session.done:
+				return
+			default:
 			}
-			return
+			s.logOnce(fmt.Sprintf("[server] public listener error on %d: %v", session.publicPort, err), "pub_accept", 10*time.Second)
+			time.Sleep(100 * time.Millisecond)
+			continue
 		}
-
+		if tc, ok := conn.(*net.TCPConn); ok {
+			_ = tc.SetNoDelay(true)
+			_ = tc.SetKeepAlivePeriod(30 * time.Second)
+		}
 		go s.handlePublicConnection(session, conn)
 	}
 }
@@ -1035,33 +782,16 @@ func (s *server) startPublicListener(session *clientSession) {
 // client to dial its local backend (udp_open), relays peer→client packets via
 // the UDP control channel, and writes client→peer replies back out this socket.
 func (s *server) startPublicUDPListener(session *clientSession) {
-	listenAddr := fmt.Sprintf(":%d", session.publicPort)
-	udpAddr, err := net.ResolveUDPAddr("udp", listenAddr)
-	if err != nil {
-		log.Printf("[server] invalid UDP public addr %s: %v", listenAddr, err)
-		return
-	}
-	pc, err := net.ListenUDP("udp", udpAddr)
-	if err != nil {
-		log.Printf("[server] failed to listen on public UDP port %d: %v", session.publicPort, err)
+	session.mu.Lock()
+	pc := session.publicUDPConn
+	session.mu.Unlock()
+	if pc == nil {
+		log.Printf("[server] no public UDP socket for client %s", session.clientID)
 		return
 	}
 	_ = pc.SetReadBuffer(4 * 1024 * 1024)
 	_ = pc.SetWriteBuffer(4 * 1024 * 1024)
-
-	session.mu.Lock()
-	select {
-	case <-session.done:
-		session.mu.Unlock()
-		pc.Close()
-		return
-	default:
-		session.publicUDPConn = pc
-	}
-	session.mu.Unlock()
-
 	defer pc.Close()
-	log.Printf("[server] public UDP listener started on port %d for client %s", session.publicPort, session.clientID)
 
 	// extAddr string -> session ID, owned by this goroutine + the GC ticker.
 	peers := make(map[string]string)
@@ -1395,8 +1125,14 @@ func (s *server) readFromUDPRemote(session *udpServerSession) {
 
 	buf := make([]byte, 65535)
 	for {
+		// Outbound UDP sessions are closed after 2 minutes without replies so
+		// abandoned flows never leak sockets/goroutines.
+		_ = session.conn.SetReadDeadline(time.Now().Add(2 * time.Minute))
 		n, err := session.conn.Read(buf)
 		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				return
+			}
 			if !errors.Is(err, net.ErrClosed) {
 				log.Printf("[server] UDP read error for session %s: %v", session.id, err)
 			}
@@ -1439,7 +1175,7 @@ func (s *server) readUDPControl() {
 
 		packet := make([]byte, n)
 		copy(packet, buf[:n])
-		go s.handleUDPControlPacket(packet, addr)
+		s.handleUDPControlPacket(packet, addr)
 	}
 }
 
@@ -1639,17 +1375,17 @@ func (s *server) removeClient(session *clientSession) {
 	if exists && existingSession == session {
 		delete(s.clients, session.clientID)
 
-		// Create port & subdomain reservation instead of releasing immediately
+		// Keep the port / subdomain for this client key for a short window so
+		// a reconnecting client gets the same address back.
 		if session.publicPort > 0 && session.key != "" {
-			_ = s.reservations.ReservePort(session.key, session.publicPort, 5*time.Minute)
-			log.Printf("[server] Reserved port %d for client %s (key: %s) for 5 minutes",
-				session.publicPort, session.clientID, session.key)
+			_ = s.reservations.ReservePort(session.key, session.publicPort, ttlFor(session))
 		}
 		if session.protocol == "http" && session.subdomain != "" && session.key != "" {
-			_ = s.reservations.ReserveSubdomain(session.key, session.subdomain, 5*time.Minute)
-			log.Printf("[server] Reserved subdomain %s for client %s (key: %s) for 5 minutes",
-				session.subdomain, session.clientID, session.key)
+			_ = s.reservations.ReserveSubdomain(session.key, session.subdomain, ttlFor(session))
 		}
+		log.Printf("[server] client %s disconnected (up %s, down %s, %s online)", session.clientID,
+			humanBytes(atomic.LoadUint64(&session.bytesUp)), humanBytes(atomic.LoadUint64(&session.bytesDown)),
+			time.Since(session.connectedAt).Round(time.Second))
 	}
 	s.clientsMu.Unlock()
 
@@ -1659,81 +1395,6 @@ func (s *server) removeClient(session *clientSession) {
 		s.unregisterHTTPClient(session)
 	}
 	session.Close()
-}
-
-// Send dashboard update with real-time tunnel info and metrics
-func (s *server) sendDashboardUpdate(conn *websocket.Conn) error {
-	s.clientsMu.RLock()
-	defer s.clientsMu.RUnlock()
-
-	tunnels := make([]gin.H, 0, len(s.clients))
-	var totalUp, totalDown uint64
-
-	// Get base domain for HTTP tunnels
-	baseDomain := ""
-	if s.httpProxy != nil {
-		baseDomain = s.httpProxy.GetBaseDomain()
-	}
-
-	var activeProxyConnections int64
-	for _, session := range s.clients {
-		host, port, _ := net.SplitHostPort(session.target)
-		if host == "" || host == "localhost" || host == "127.0.0.1" || host == "::1" {
-			host = session.remoteIP
-		}
-		if port == "" {
-			port = session.target
-		}
-
-		// Display subdomain for HTTP tunnels, IP:port for others
-		publicHost := fmt.Sprintf("%s:%d", s.publicHost, session.publicPort)
-		if session.protocol == "http" && session.subdomain != "" {
-			publicHost = fmt.Sprintf("https://%s.%s", session.subdomain, baseDomain)
-		}
-
-		up := atomic.LoadUint64(&session.bytesUp)
-		down := atomic.LoadUint64(&session.bytesDown)
-		totalUp += up
-		totalDown += down
-		activeProxyConnections += atomic.LoadInt64(&session.activeConnections)
-
-		tunnels = append(tunnels, gin.H{
-			"name":        session.clientID,
-			"status":      "active",
-			"protocol":    session.protocol,
-			"local_host":  host,
-			"local_port":  port,
-			"public_port": session.publicPort,
-			"public_host": publicHost,
-			"bytes_up":    up,
-			"bytes_down":  down,
-		})
-	}
-
-	// Send tunnel update
-	if err := conn.WriteJSON(gin.H{
-		"type": "tunnel_update",
-		"data": tunnels,
-	}); err != nil {
-		return err
-	}
-
-	// Send metrics
-	metrics := gin.H{
-		"activeTunnels":          len(s.clients),
-		"activeProxyConnections": activeProxyConnections,
-		"activeBytesUp":          totalUp,
-		"activeBytesDown":        totalDown,
-		"totalConnections":       atomic.LoadUint64(&s.totalConnections),
-		"totalBytesUp":           atomic.LoadUint64(&s.totalBytesUp),
-		"totalBytesDown":         atomic.LoadUint64(&s.totalBytesDown),
-		"uptimeSeconds":          time.Since(s.runtimeStart).Seconds(),
-	}
-
-	return conn.WriteJSON(gin.H{
-		"type": "metrics",
-		"data": metrics,
-	})
 }
 
 func (s *server) logOnce(message, key string, cooldown ...time.Duration) {
@@ -1757,78 +1418,6 @@ func (s *server) logOnce(message, key string, cooldown ...time.Duration) {
 	s.throttleMu.Unlock()
 
 	log.Println(message)
-}
-
-func (s *server) isPortInActiveUse(port int) bool {
-	s.clientsMu.RLock()
-	defer s.clientsMu.RUnlock()
-	for _, sess := range s.clients {
-		if sess.publicPort == port {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *server) getNextPublicPort(clientKey string, requestedPort int) int {
-	s.portMu.Lock()
-	defer s.portMu.Unlock()
-
-	// Check if requested port is reserved by another client
-	if requestedPort > 0 {
-		reservedByOther, err := s.reservations.IsPortReservedByOther(requestedPort, clientKey)
-		if err == nil && reservedByOther {
-			log.Printf("[server] Requested port %d is reserved by another client", requestedPort)
-			requestedPort = 0
-		}
-	}
-
-	// Check if client has a valid reservation
-	if requestedPort > 0 && clientKey != "" {
-		reservedPort, exists, err := s.reservations.GetReservedPort(clientKey)
-		if err == nil && exists && reservedPort == requestedPort {
-			// Check if port is in active use
-			if !s.isPortInActiveUse(requestedPort) {
-				// Find and remove from availablePorts
-				for i, p := range s.availablePorts {
-					if p == requestedPort {
-						s.availablePorts = append(s.availablePorts[:i], s.availablePorts[i+1:]...)
-						break
-					}
-				}
-				s.usedPorts[requestedPort] = true
-				_ = s.reservations.DeleteReservation(clientKey) // consume it
-
-				log.Printf("[server] Assigned reserved port %d to client %s", requestedPort, clientKey)
-				return requestedPort
-			}
-		}
-	}
-
-	// No valid reservation, get next available port
-	if len(s.availablePorts) == 0 {
-		log.Printf("[server] ⚠️  Port pool exhausted!")
-		return publicPortStart // Fallback
-	}
-
-	port := s.availablePorts[0]
-	s.availablePorts = s.availablePorts[1:]
-	s.usedPorts[port] = true
-
-	return port
-}
-
-func (s *server) releasePort(port int) {
-	s.portMu.Lock()
-	defer s.portMu.Unlock()
-
-	if !s.usedPorts[port] {
-		return
-	}
-
-	delete(s.usedPorts, port)
-	s.availablePorts = append(s.availablePorts, port)
-	sort.Ints(s.availablePorts)
 }
 
 func (s *server) getClient(clientID string) *clientSession {
@@ -1941,31 +1530,39 @@ func buildUDPMessage(msgType byte, key, id string, payload []byte) []byte {
 }
 
 func (s *server) Shutdown(db *database.Database) {
-	log.Println("[server] Bắt đầu tắt server an toàn...")
+	if !s.shutdown.CompareAndSwap(false, true) {
+		return
+	}
+	log.Println("[server] graceful shutdown started")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if s.httpProxy != nil {
+		s.httpProxy.Shutdown(ctx)
+	}
 
 	// 1. Close main tunnel listener to stop accepting new tunnels
 	if s.listener != nil {
-		log.Println("[server] Đang đóng TCP listener...")
+		log.Println("[server] closing tunnel listener")
 		s.listener.Close()
 	}
 	if s.udpServer != nil {
-		log.Println("[server] Đang đóng UDP listener...")
+		log.Println("[server] closing UDP listener")
 		s.udpServer.Close()
 	}
 	if s.httpServer != nil {
-		log.Println("[server] Đang đóng HTTP Dashboard server...")
-		s.httpServer.Close()
+		log.Println("[server] closing dashboard listener")
+		_ = s.httpServer.Shutdown(ctx)
 	}
 
 	// 2. Disconnect and persist active clients
 	s.clientsMu.Lock()
-	log.Printf("[server] Đang ngắt kết nối và bảo lưu trạng thái %d client active...", len(s.clients))
+	log.Printf("[server] disconnecting %d clients (addresses reserved for reconnect)", len(s.clients))
 	for _, client := range s.clients {
 		if client.publicPort > 0 && client.key != "" {
-			_ = s.reservations.ReservePort(client.key, client.publicPort, 5*time.Minute)
+			_ = s.reservations.ReservePort(client.key, client.publicPort, ttlFor(client))
 		}
 		if client.protocol == "http" && client.subdomain != "" && client.key != "" {
-			_ = s.reservations.ReserveSubdomain(client.key, client.subdomain, 5*time.Minute)
+			_ = s.reservations.ReserveSubdomain(client.key, client.subdomain, ttlFor(client))
 		}
 		client.Close()
 	}
@@ -1973,13 +1570,14 @@ func (s *server) Shutdown(db *database.Database) {
 
 	// 3. Flush database WAL cache
 	if db != nil {
-		log.Println("[database] Thực hiện SQLite checkpoint...")
-		if _, err := db.GetDB().Exec("PRAGMA wal_checkpoint(PASSIVE);"); err != nil {
-			log.Printf("[database] Lỗi checkpoint WAL: %v", err)
+		log.Println("[database] WAL checkpoint")
+		if _, err := db.GetDB().Exec("PRAGMA wal_checkpoint(TRUNCATE);"); err != nil {
+			log.Printf("[database] WAL checkpoint error: %v", err)
 		}
+		_ = db.Close()
 	}
 
-	log.Println("[server] ✅ Tắt server hoàn tất. Tạm biệt!")
+	log.Println("[server] shutdown complete")
 	os.Exit(0)
 }
 
