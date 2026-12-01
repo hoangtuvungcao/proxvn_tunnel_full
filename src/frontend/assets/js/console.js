@@ -669,7 +669,7 @@
       '<div class="field"><label for="u">' + t(reg ? "username" : "login_id") + '</label><input id="u" name="username" autocomplete="username" required minlength="' + (reg ? 3 : 1) + '" maxlength="' + (reg ? 50 : 254) + '"></div>' +
       (reg ? '<div class="field"><label for="e">' + t("email") + '</label><input id="e" name="email" type="email" autocomplete="email" required maxlength="254"></div>' : "") +
       '<div class="field"><label for="p">' + t("password") + '</label><input id="p" name="password" type="password" autocomplete="' + (reg ? "new-password" : "current-password") + '" required minlength="' + (reg ? 8 : 1) + '"' + (reg ? ' maxlength="72"' : '') + '></div>' +
-      (reg ? '<div class="field"><label for="cap">' + t("captcha_label") + '</label><div class="captcha-row"><img id="cap-img" class="captcha-img" width="180" height="52" alt="' + esc(t("captcha_label")) + '"><button type="button" class="btn btn-ghost btn-sm captcha-refresh" id="cap-refresh">' + esc(t("captcha_refresh")) + '</button></div><input type="hidden" name="captcha_token" id="cap-tok"><input id="cap" name="captcha_answer" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="8" placeholder="' + esc(t("captcha_ph")) + '"></div>' : "") +
+      '<div class="field"><label for="cap">' + t("captcha_label") + '</label><div class="captcha-row"><img id="cap-img" class="captcha-img" width="180" height="52" alt="' + esc(t("captcha_label")) + '"><button type="button" class="btn btn-ghost btn-sm captcha-refresh" id="cap-refresh">' + esc(t("captcha_refresh")) + '</button></div><input type="hidden" name="captcha_token" id="cap-tok"><input id="cap" name="captcha_answer" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="8" placeholder="' + esc(t("captcha_ph")) + '"></div>' +
       '<div class="err" id="err" role="alert"></div><button class="btn btn-primary btn-block" type="submit">' + (reg ? t("signup") : t("signin")) + "</button>" +
       '<p class="auth-switch">' + (reg ? t("have_account") + ' <a href="#/login">' + t("signin") + "</a>" : (pub.allow_registration ? t("no_account") + ' <a href="#/register">' + t("signup") + "</a>" : t("reg_closed"))) + "</p>" +
       (!reg ? '<p class="auth-switch"><a href="#/forgot">' + t("forgot_password") + '</a></p>' : '') +
@@ -679,7 +679,6 @@
     var form = app.querySelector("form");
     form.querySelector("#u").focus();
     function loadCaptcha() {
-      if (!reg) return;
       var img = form.querySelector("#cap-img"), tok = form.querySelector("#cap-tok"), ans = form.querySelector("#cap"), rbtn = form.querySelector("#cap-refresh");
       if (!img || !tok) return;
       if (rbtn) rbtn.disabled = true;
@@ -690,11 +689,9 @@
         if (ans) ans.value = "";
       }).catch(function () {}).then(function () { if (rbtn) rbtn.disabled = false; });
     }
-    if (reg) {
-      loadCaptcha();
-      var capBtn = form.querySelector("#cap-refresh");
-      if (capBtn) capBtn.addEventListener("click", loadCaptcha);
-    }
+    loadCaptcha();
+    var capBtn = form.querySelector("#cap-refresh");
+    if (capBtn) capBtn.addEventListener("click", loadCaptcha);
     var resendButton = form.querySelector("#resend-verification");
     var paintResend = bindVerificationResend(resendButton, form.querySelector("#resend-status"), function () {
       var login = resendButton.dataset.login || form.elements.username.value.trim();
@@ -719,7 +716,11 @@
           startVerificationCooldown(); paintResend();
           return null;
         }
-        return api("POST", "/api/auth/login", { username: d.username, password: d.password });
+        err.className = "notice";
+        err.textContent = t("account_created");
+        btn.disabled = true;
+        setTimeout(function () { location.hash = "#/login"; }, 900);
+        return null;
       }) : api("POST", "/api/auth/login", d);
       p.then(function (r) {
         if (!r) return;
@@ -727,7 +728,7 @@
         me = null;
         var destination = r.role === "admin" ? "#/system" : "#/home";
         if (location.hash === destination) render(); else location.hash = destination;
-      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; if (reg) loadCaptcha(); });
+      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; loadCaptcha(); });
     });
   }
 

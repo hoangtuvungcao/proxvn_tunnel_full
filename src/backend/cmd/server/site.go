@@ -633,7 +633,7 @@ func (s *server) buildRouter(cfg *config.Config, db *database.Database) http.Han
 		s.mail.registerPublic(a)
 		s.mail.registerUnsubscribe(pub)
 		a.GET("/auth/captcha", middleware.RateLimitMiddleware(10, 20), captcha.handleIssue)
-		a.POST("/auth/login", middleware.RateLimitMiddleware(3, 5), middleware.BruteForceProtectionMiddleware(), handlers.Login)
+		a.POST("/auth/login", middleware.RateLimitMiddleware(3, 5), middleware.BruteForceProtectionMiddleware(), captcha.middleware(), handlers.Login)
 		a.POST("/auth/register", middleware.RateLimitMiddleware(1, 3), func(c *gin.Context) {
 			if !serviceSettings().AllowRegistration && !strings.EqualFold(os.Getenv("ALLOW_REGISTRATION"), "true") {
 				c.JSON(http.StatusForbidden, gin.H{"success": false, "error": "Đăng ký tài khoản đang tắt"})
