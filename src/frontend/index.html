@@ -11,10 +11,10 @@
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/">
 <meta name="theme-color" content="#f7f7f7">
-<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
-<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
-<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<link rel="icon" href="/favicon.svg?v=mono20261201-a11y1" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201-a11y1" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201-a11y1">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201-a11y1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="en_US">
@@ -22,7 +22,7 @@
 <meta property="og:title" content="ProxVN – Share your local app with an Internet link">
 <meta property="og:description" content="Install the ProxVN client to share a running web app, service or folder. Learn how it works, what stays online, account limits and when to run your own server.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201-a11y1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -30,10 +30,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ProxVN – Share your local app with an Internet link">
 <meta name="twitter:description" content="Install the ProxVN client to share a running web app, service or folder. Learn how it works, what stays online, account limits and when to run your own server.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201-a11y1">
 <meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
 <script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201-a11y1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Share a local web app, service or folder through a public Internet address with the ProxVN client.", "url": "https://__SITE_DOMAIN__/", "downloadUrl": "https://__SITE_DOMAIN__/download", "softwareVersion": "__VERSION__"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does ProxVN do?", "acceptedAnswer": {"@type": "Answer", "text": "It gives an app or service running on your machine an address other people can reach over the Internet. Install the ProxVN client on that machine, keep your app running, then share the address it prints."}}, {"@type": "Question", "name": "Does my computer need to stay on?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Your machine, your app and the ProxVN client all need to stay running and connected. Closing the client, stopping the app, sleeping the machine or losing Internet access interrupts the link. ProxVN does not upload or host a copy of your app."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "You can try a tunnel without an account when the server permits it. An account lets you associate tunnels with your workspace and reserve available web names, subject to server policy. Check the Console for registration availability and your limits."}}, {"@type": "Question", "name": "Is the public service free?", "acceptedAnswer": {"@type": "Answer", "text": "The official public service is offered without a ProxVN subscription fee. It is shared infrastructure with configurable limits, and availability or speed is not guaranteed. If you run your own server, you pay your hosting provider and any domain costs."}}, {"@type": "Question", "name": "Where should I install the client?", "acceptedAnswer": {"@type": "Answer", "text": "Install it on the machine that can reach your app: Windows, macOS, Linux or Android with Termux. Start your app first, confirm its local address works, then point ProxVN at the same port."}}, {"@type": "Question", "name": "Can I keep the same web address?", "acceptedAnswer": {"@type": "Answer", "text": "Sign in, reserve an available name in the Console and use that name in your client command. Reservations follow the server's limits and inactivity policy. Keeping a name does not keep an offline app reachable."}}, {"@type": "Question", "name": "Is a shared link private?", "acceptedAnswer": {"@type": "Answer", "text": "Treat it as a public address. Anyone who obtains it may try to use the service behind it. Keep your app's authentication enabled, protect shared folders with a password and never publish API keys, passwords or development secrets."}}, {"@type": "Question", "name": "When should I run my own server?", "acceptedAnswer": {"@type": "Answer", "text": "Use your own server when you need to choose the domain, set account rules or operate the service yourself. You will need a publicly reachable server and must maintain it. The server walkthrough covers installation, configuration, backups and upgrades."}}, {"@type": "Question", "name": "Does ProxVN prevent DDoS attacks?", "acceptedAnswer": {"@type": "Answer", "text": "The server has connection, session and request limits to reduce some abuse. These cannot stop a distributed attack that fills the server's Internet connection. A CDN only filters traffic that actually passes through it; direct TCP, UDP and control connections need protection from the hosting or network provider. A public link does not guarantee DDoS protection."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ProxVN", "url": "https://__SITE_DOMAIN__/", "logo": "https://__SITE_DOMAIN__/assets/img/icon-512.png", "sameAs": ["https://github.com/hoangtuvungcao/proxvn_tunnel_full"]}</script>
@@ -45,16 +45,16 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201-a11y1" width="30" height="30" alt="">
       ProxVN
     </a>
     <nav class="nav-links" aria-label="Main"><a href="/" aria-current="page">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/vi/" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#menu"/></svg></button>
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/" hreflang="vi">Tiếng Việt</a></nav>
@@ -74,20 +74,20 @@
           <button class="tab" role="tab" data-tab="win">Windows</button>
           <button class="tab" role="tab" data-tab="android">Android</button>
         </div>
-        <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
-        <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
-        <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
-        <div data-panel="android" hidden><div class="cmd"><span class="p">$</span><code>pkg install curl &amp;&amp; curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
+        <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
+        <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
+        <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
+        <div data-panel="android" hidden><div class="cmd"><span class="p">$</span><code>pkg install curl &amp;&amp; curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
         <p class="install-note">If your web app already runs on port <code>3000</code>, run <code>proxvn http 3000</code>. Or run <code>proxvn</code> for guided setup. Keep your app, the client and your machine running.</p>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="/docs/">Get started <svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#arrow"/></svg></a>
-        <a class="btn btn-ghost" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg> Install for your OS</a>
+        <a class="btn btn-primary" href="/docs/">Get started <svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#arrow"/></svg></a>
+        <a class="btn btn-ghost" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#download"/></svg> Install for your OS</a>
       </div>
       <div class="trust">
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Free public service; limits apply</span>
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Windows · macOS · Linux · Android</span>
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Open source &amp; self-hostable</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#check"/></svg> Free public service; limits apply</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#check"/></svg> Windows · macOS · Linux · Android</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#check"/></svg> Open source &amp; self-hostable</span>
       </div>
     </div>
     <div class="term" data-term>
@@ -111,7 +111,7 @@
 <section id="features">
   <div class="container">
     <div class="section-head"><span class="kicker">What it can do</span><h2>Choose what you want to share</h2><p>A tunnel is the connection that carries visitors' traffic to your running app. New to these terms? See the <a href="/docs/glossary">plain-language glossary</a>.</p></div>
-    <div class="grid grid-3"><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#globe"/></svg></div><h3>Share a web app</h3><p>HTTP is the connection used by web apps. ProxVN gives yours an HTTPS link, so visitors can open it in a browser over an encrypted connection.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#terminal"/></svg></div><h3>Connect to other services</h3><p>TCP carries a continuous connection, as used by remote access and databases. Only publish services you intend to expose, with their own login protection.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#game"/></svg></div><h3>Connect compatible games</h3><p>UDP sends individual packets, which some games and voice tools use. Choose the mode your application requires; each game may need additional configuration.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#folder"/></svg></div><h3>Share a folder</h3><p>Let someone browse or download selected files. WebDAV is an optional way to open that folder as a network drive. Add a password before sharing private files.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#bot"/></svg></div><h3>Connect an AI tool</h3><p>MCP is a standard that lets an AI application call tools. ProxVN's MCP mode can let a compatible application create a link to your local app.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#shield"/></svg></div><h3>Keep control of access</h3><p>Encrypted connections protect traffic in transit, but a public link still needs your app's access controls. Stop the tunnel when sharing is finished.</p></div></div>
+    <div class="grid grid-3"><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#globe"/></svg></div><h3>Share a web app</h3><p>HTTP is the connection used by web apps. ProxVN gives yours an HTTPS link, so visitors can open it in a browser over an encrypted connection.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#terminal"/></svg></div><h3>Connect to other services</h3><p>TCP carries a continuous connection, as used by remote access and databases. Only publish services you intend to expose, with their own login protection.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#game"/></svg></div><h3>Connect compatible games</h3><p>UDP sends individual packets, which some games and voice tools use. Choose the mode your application requires; each game may need additional configuration.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#folder"/></svg></div><h3>Share a folder</h3><p>Let someone browse or download selected files. WebDAV is an optional way to open that folder as a network drive. Add a password before sharing private files.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#bot"/></svg></div><h3>Connect an AI tool</h3><p>MCP is a standard that lets an AI application call tools. ProxVN's MCP mode can let a compatible application create a link to your local app.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#shield"/></svg></div><h3>Keep control of access</h3><p>Encrypted connections protect traffic in transit, but a public link still needs your app's access controls. Stop the tunnel when sharing is finished.</p></div></div>
   </div>
 </section>
 
@@ -121,9 +121,9 @@
   <div class="container">
     <div class="section-head"><span class="kicker">3 steps</span><h2>Start with an app that works on your machine</h2></div>
     <div class="steps">
-      <div class="step"><h3>Install the client</h3><p>Install on the same machine as your app. This example is for Linux/macOS; use the Windows command above or the <a href="/download">installation page</a>.</p><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
-      <div class="step"><h3>Connect your app</h3><p>For a website already working at <code>http://localhost:3000</code>, open another terminal and run:</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
-      <div class="step"><h3>Share the address</h3><p>Copy the address printed by the client. For a chosen name such as <code>myapp</code>, sign in and reserve it first:</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000 --subdomain myapp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Install the client</h3><p>Install on the same machine as your app. This example is for Linux/macOS; use the Windows command above or the <a href="/download">installation page</a>.</p><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Connect your app</h3><p>For a website already working at <code>http://localhost:3000</code>, open another terminal and run:</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Share the address</h3><p>Copy the address printed by the client. For a chosen name such as <code>myapp</code>, sign in and reserve it first:</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000 --subdomain myapp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div></div>
     </div>
     <p>Follow the <a href="/blog/run-client">complete client walkthrough</a> for account setup, other platforms and background use. A reserved name follows the server's rules; it does not keep your app online for you.</p>
   </div>
@@ -132,7 +132,7 @@
 <section>
   <div class="container">
     <div class="section-head"><span class="kicker">Use cases</span><h2>What people use ProxVN for</h2></div>
-    <div class="grid grid-4"><a class="card" href="/docs/webhook"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#webhook"/></svg></div><h3>Receive app notifications</h3><p>Test a webhook: a request another service sends to your app when an event happens.</p></a><a class="card" href="/docs/game-server"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#game"/></svg></div><h3>Play with friends</h3><p>Connect a compatible game server running on your own machine.</p></a><a class="card" href="/docs/file-sharing"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#folder"/></svg></div><h3>Share selected files</h3><p>Publish a folder with a password and stop sharing when you finish.</p></a><a class="card" href="/docs/mcp"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#bot"/></svg></div><h3>Work with an AI tool</h3><p>Give a compatible AI application a way to create a link for testing.</p></a></div>
+    <div class="grid grid-4"><a class="card" href="/docs/webhook"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#webhook"/></svg></div><h3>Receive app notifications</h3><p>Test a webhook: a request another service sends to your app when an event happens.</p></a><a class="card" href="/docs/game-server"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#game"/></svg></div><h3>Play with friends</h3><p>Connect a compatible game server running on your own machine.</p></a><a class="card" href="/docs/file-sharing"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#folder"/></svg></div><h3>Share selected files</h3><p>Publish a folder with a password and stop sharing when you finish.</p></a><a class="card" href="/docs/mcp"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#bot"/></svg></div><h3>Work with an AI tool</h3><p>Give a compatible AI application a way to create a link for testing.</p></a></div>
   </div>
 </section>
 
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201-a11y1" width="28" height="28" alt=""> ProxVN</a>
         <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
       </div>
@@ -198,6 +198,6 @@
     <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201-a11y1" defer></script>
 </body>
 </html>

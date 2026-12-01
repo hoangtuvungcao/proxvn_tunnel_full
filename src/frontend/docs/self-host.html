@@ -11,10 +11,10 @@
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/self-host">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/self-host">
 <meta name="theme-color" content="#f7f7f7">
-<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
-<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
-<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<link rel="icon" href="/favicon.svg?v=mono20261201-a11y1" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201-a11y1" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201-a11y1">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201-a11y1">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="en_US">
@@ -22,7 +22,7 @@
 <meta property="og:title" content="Self-host ProxVN: complete server setup and operations – ProxVN Docs">
 <meta property="og:description" content="A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/docs/self-host">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201-a11y1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -30,10 +30,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Self-host ProxVN: complete server setup and operations – ProxVN Docs">
 <meta name="twitter:description" content="A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201-a11y1">
 <meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
 <script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201-a11y1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "Self-host ProxVN: complete server setup and operations"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Self-host ProxVN: complete server setup and operations", "description": "A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/self-host"}</script>
 </head>
@@ -43,16 +43,16 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201-a11y1" width="30" height="30" alt="">
       ProxVN
     </a>
     <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/vi/docs/self-host" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#menu"/></svg></button>
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/docs/self-host" hreflang="vi">Tiếng Việt</a></nav>
@@ -135,7 +135,7 @@ curl --fail --show-error --head https://example.com/
 curl --fail --show-error --head https://example.com/console/</code></pre>
 <p>Expect an active service and health JSON with <code>status: ok</code> and the installed version. The public HTTPS checks must succeed without <code>-k</code> when the edge/public certificate is ready. A loopback health success alone does not prove DNS, firewall, wildcard routing or browser trust works.</p>
 <p>Open <code>https://example.com/console/</code>. Read the bootstrap credentials only in your private SSH terminal:</p>
-<div class="cmd"><span class="p">$</span><code>sudo cat /var/lib/proxvn/admin-password.txt</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<div class="cmd"><span class="p">$</span><code>sudo cat /var/lib/proxvn/admin-password.txt</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201-a11y1#copy"/></svg>Copy</button></div>
 <p>Sign in and change the password in the account settings. This file records the initial password and is not updated after a password change. Setting <code>ADMIN_PASSWORD</code> later is not a password-reset mechanism: admin seeding happens only when the database has no users. Never post the file, the environment, tokens or screenshots containing credentials in a support ticket.</p>
 
 <h2 id="client">6. Connect a local client to your server and verify the pin</h2>
@@ -345,7 +345,7 @@ docker compose up -d --build proxvn-server</code></pre>
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201-a11y1" width="28" height="28" alt=""> ProxVN</a>
         <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
       </div>
@@ -356,6 +356,6 @@ docker compose up -d --build proxvn-server</code></pre>
     <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201-a11y1" defer></script>
 </body>
 </html>
