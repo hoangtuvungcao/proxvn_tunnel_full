@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -37,8 +38,11 @@ func verifyCertFingerprint(rawCerts [][]byte, expectedFingerprint string) error 
 	fingerprint := sha256.Sum256(cert.Raw)
 	actualFingerprint := hex.EncodeToString(fingerprint[:])
 
+	if err := validateCertPin(expectedFingerprint); err != nil {
+		return err
+	}
 	// Compare with expected
-	if actualFingerprint != expectedFingerprint {
+	if subtle.ConstantTimeCompare([]byte(actualFingerprint), []byte(strings.ToLower(expectedFingerprint))) != 1 {
 		return fmt.Errorf("certificate fingerprint mismatch: expected %s, got %s",
 			expectedFingerprint, actualFingerprint)
 	}
@@ -46,16 +50,18 @@ func verifyCertFingerprint(rawCerts [][]byte, expectedFingerprint string) error 
 	return nil
 }
 
-// builtinPins are the control-certificate fingerprints of official servers.
-// They make the default setup MITM-proof with zero configuration.
-var builtinPins = map[string]string{
-	"tunnel.proxvn.io.vn": "006c9ded5961b33eb8545e5469c58ca5c905e7736577896a5e427221e367ca63",
-	"15.235.254.191":      "006c9ded5961b33eb8545e5469c58ca5c905e7736577896a5e427221e367ca63",
-}
-
 var knownMu sync.Mutex
 
 var errCertChanged = fmt.Errorf("server certificate changed")
+var errInvalidCertPin = fmt.Errorf("invalid server certificate pin")
+
+func validateCertPin(pin string) error {
+	decoded, err := hex.DecodeString(pin)
+	if err != nil || len(decoded) != sha256.Size {
+		return fmt.Errorf("%w: expected 64 hexadecimal characters", errInvalidCertPin)
+	}
+	return nil
+}
 
 func knownServersFile() string {
 	home, err := os.UserHomeDir()
@@ -65,89 +71,137 @@ func knownServersFile() string {
 	return filepath.Join(home, ".proxvn", "known_servers.json")
 }
 
-func loadKnownServers() map[string]string {
+func loadKnownServers() (map[string]string, error) {
 	m := map[string]string{}
 	if f := knownServersFile(); f != "" {
-		if b, err := os.ReadFile(f); err == nil { // #nosec G304 -- user's own file
-			_ = json.Unmarshal(b, &m)
+		b, err := os.ReadFile(f) // #nosec G304 -- user's own file
+		if err == nil {
+			if err := json.Unmarshal(b, &m); err != nil || m == nil {
+				return nil, fmt.Errorf("invalid trusted server store %s", f)
+			}
+		} else if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("read trusted server store: %w", err)
 		}
 	}
-	return m
+	return m, nil
 }
 
 // expectedPin returns the fingerprint the server must present:
-// --cert-pin > built-in pin for official servers > pin remembered on first use.
+// --cert-pin or config cert_pin > pin remembered on first use.
 // An empty result means "first contact": accept and remember (like SSH).
-func (c *client) expectedPin() (pin, source string) {
-	if c.certFingerprint != "" {
-		return c.certFingerprint, "--cert-pin"
-	}
-	host := c.serverAddr
-	if h, _, err := net.SplitHostPort(c.serverAddr); err == nil {
-		host = h
-	}
-	if p, ok := builtinPins[strings.ToLower(host)]; ok {
-		return p, "built-in"
-	}
-	knownMu.Lock()
-	defer knownMu.Unlock()
-	return loadKnownServers()[strings.ToLower(c.serverAddr)], "known_servers"
+func (c *client) expectedPin() (pin, source string, err error) {
+	return c.expectedPinForAddress(c.serverAddr)
 }
 
-func (c *client) rememberPin(fp string) {
-	f := knownServersFile()
-	if f == "" {
-		return
+func (c *client) expectedPinForAddress(address string) (pin, source string, err error) {
+	if c.certFingerprint != "" {
+		return c.certFingerprint, "--cert-pin", nil
 	}
 	knownMu.Lock()
 	defer knownMu.Unlock()
-	m := loadKnownServers()
-	key := strings.ToLower(c.serverAddr)
-	if m[key] != "" {
-		return
+	known, err := loadKnownServers()
+	if err != nil {
+		return "", "known_servers", err
+	}
+	return known[strings.ToLower(address)], "known_servers", nil
+}
+
+func (c *client) rememberPin(fp string) error {
+	return c.rememberPinForAddress(c.serverAddr, fp)
+}
+
+func (c *client) rememberPinForAddress(address, fp string) error {
+	if err := validateCertPin(fp); err != nil {
+		return err
+	}
+	f := knownServersFile()
+	if f == "" {
+		return fmt.Errorf("cannot locate trusted certificate store")
+	}
+	knownMu.Lock()
+	defer knownMu.Unlock()
+	m, err := loadKnownServers()
+	if err != nil {
+		return err
+	}
+	key := strings.ToLower(address)
+	if known := m[key]; known != "" {
+		if !strings.EqualFold(known, fp) {
+			return errCertChanged
+		}
+		return nil
 	}
 	m[key] = fp
-	_ = os.MkdirAll(filepath.Dir(f), 0o700)
-	b, _ := json.MarshalIndent(m, "", "  ")
-	_ = os.WriteFile(f, b, 0o600)
-	log.Printf(T("[client] trusting %s on first use (fingerprint %s…) — saved to %s", "[client] tin cậy %s ở lần kết nối đầu (fingerprint %s…) — đã lưu vào %s"), c.serverAddr, fp[:16], f)
+	if err := writePrivateJSON(f, m); err != nil {
+		return fmt.Errorf("save trusted server certificate: %w", err)
+	}
+	log.Printf(T("[client] trusting %s on first use (fingerprint %s…) — saved to %s", "[client] tin cậy %s ở lần kết nối đầu (fingerprint %s…) — đã lưu vào %s"), address, fp[:16], f)
+	return nil
 }
 
 // buildTLSConfig creates the TLS config for control and data connections.
 // The control certificate is self-signed, so authenticity comes from
-// certificate pinning, which is automatic: built-in pins for official servers
-// and trust-on-first-use for self-hosted ones.
+// certificate pinning: pins from authenticated HTTPS discovery, explicit user
+// pins, or trust-on-first-use for directly configured self-hosted servers.
 func (c *client) buildTLSConfig() *tls.Config {
+	return c.buildTLSConfigForEndpoint(connectionEndpoint{address: c.serverAddr})
+}
+
+func (c *client) buildTLSConfigForEndpoint(endpoint connectionEndpoint) *tls.Config {
+	endpoint.pins = append([]string(nil), endpoint.pins...)
 	config := &tls.Config{
 		MinVersion: tls.VersionTLS12,
-		// #nosec G402 -- verification is done by VerifyPeerCertificate (pinning)
+		// #nosec G402 -- verification is done by VerifyConnection (pinning)
 		InsecureSkipVerify: true,
 	}
-	// Session resumption makes every extra data stream much cheaper. Resumed
-	// sessions come only from full handshakes that already passed the pin check.
+	if host, _, err := net.SplitHostPort(endpoint.address); err == nil {
+		config.ServerName = host
+	}
+	// VerifyConnection runs on resumed sessions too, so changing a stored or
+	// explicit pin cannot be bypassed by an earlier cached TLS session.
 	c.tlsCacheOnce.Do(func() { c.tlsCache = tls.NewLRUClientSessionCache(64) })
 	config.ClientSessionCache = c.tlsCache
 
-	if c.insecureSkipVerify {
+	if c.insecureSkipVerify && len(endpoint.pins) == 0 && c.certFingerprint == "" {
 		return config
 	}
-	config.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-		if len(rawCerts) == 0 {
+	config.VerifyConnection = func(state tls.ConnectionState) error {
+		if len(state.PeerCertificates) == 0 {
 			return fmt.Errorf("server presented no certificate")
 		}
-		sum := sha256.Sum256(rawCerts[0])
+		sum := sha256.Sum256(state.PeerCertificates[0].Raw)
 		got := hex.EncodeToString(sum[:])
-		want, src := c.expectedPin()
-		if want == "" {
-			c.rememberPin(got)
-			return nil
+		pins, src := endpoint.pins, "HTTPS discovery"
+		if c.certFingerprint != "" || len(pins) == 0 {
+			want, source, err := c.expectedPinForAddress(endpoint.address)
+			if err != nil {
+				return err
+			}
+			if want == "" {
+				if strings.EqualFold(endpoint.address, defaultServerAddr) || c.discoveryURL != "" {
+					return fmt.Errorf("%w: no authenticated certificate pins were resolved", errInvalidDiscovery)
+				}
+				return c.rememberPinForAddress(endpoint.address, got)
+			}
+			pins, src = []string{want}, source
 		}
-		if !strings.EqualFold(want, got) {
-			return fmt.Errorf(T("server certificate changed (%s pin %s…, got %s…). This can mean a man-in-the-middle attack. If the server was reinstalled, remove its entry from ~/.proxvn/known_servers.json or pass --cert-pin %s",
-				"chứng chỉ server đã thay đổi (pin %s %s…, nhận %s…). Có thể bị tấn công giả mạo. Nếu server vừa cài lại, xóa dòng tương ứng trong ~/.proxvn/known_servers.json hoặc dùng --cert-pin %s"),
-				src, want[:12], got[:12], got)
+		for _, want := range pins {
+			if err := validateCertPin(want); err != nil {
+				return err
+			}
+			if subtle.ConstantTimeCompare([]byte(strings.ToLower(want)), []byte(got)) == 1 {
+				if endpoint.autoPinned {
+					// Keep the fallback store current: if the website is down
+					// later, the newest authenticated certificate still works.
+					if err := c.storeAuthenticatedPin(endpoint.address, got); err != nil {
+						log.Printf("[client] could not update trusted server store: %v", err)
+					}
+				}
+				return nil
+			}
 		}
-		return nil
+		return fmt.Errorf("%w: "+T("server certificate does not match trusted %s pins (received %s…). Verify the server configuration before changing trusted pins.",
+			"chứng chỉ server không khớp pin %s tin cậy (nhận %s…). Hãy xác minh cấu hình server trước khi thay đổi pin."), errCertChanged, src, got[:12])
 	}
 	return config
 }

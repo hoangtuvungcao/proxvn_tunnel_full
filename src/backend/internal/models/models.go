@@ -14,6 +14,13 @@ type User struct {
 	APIKey    string    `json:"api_key,omitempty" db:"api_key"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
+
+	EmailVerified   bool   `json:"email_verified" db:"email_verified"`
+	Lang            string `json:"lang" db:"lang"`
+	MarketingOptIn  bool   `json:"marketing_opt_in" db:"marketing_opt_in"`
+	DisplayName     string `json:"display_name,omitempty" db:"display_name"`
+	PendingEmail    string `json:"pending_email,omitempty" db:"pending_email"`
+	AvatarAvailable bool   `json:"-" db:"avatar_available"`
 }
 
 type Tunnel struct {

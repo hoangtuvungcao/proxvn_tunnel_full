@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN</title>
+<meta name="description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/client">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/client">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/client">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/client">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN">
+<meta property="og:description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/client">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN">
+<meta name="twitter:description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ", "description": "Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/client"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/docs/client" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/docs/client" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client" aria-current="page">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ</nav>
+
+<h1>Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ</h1>
+<p class="lead">Bạn muốn người khác mở trang web, vào game hoặc xem thư mục từ máy của mình? Hãy cài chương trình ProxVN, gọi là client, trên máy có ứng dụng hoặc thư mục đó. Hướng dẫn này đi từng bước, từ chọn lệnh cài đặt tới kiểm tra địa chỉ gửi cho người khác.</p>
+<p>Khi dùng thông thường, bạn chỉ cài client trên máy của mình và kết nối tới server ProxVN công khai đang có sẵn. Bạn không cần thuê hay cài máy chủ để làm theo hướng dẫn này. Người mở trang web được chia sẻ dùng trình duyệt bình thường. Nếu muốn tự vận hành máy chủ công khai, xem riêng <a href="/vi/docs/self-host">hướng dẫn cài server</a>.</p>
+<p>Giữ máy thức và có kết nối Internet. Cả ứng dụng của bạn lẫn ProxVN đều phải tiếp tục chạy: đóng một trong hai chương trình, tắt máy hoặc để máy ngủ sẽ làm gián đoạn truy cập. Cài ProxVN không tự khởi chạy trang web hay game giúp bạn.</p>
+<div class="callout"><p><b>Vài từ cần biết, giải thích đơn giản</b></p><ul><li><b>Client:</b> Chương trình ProxVN bạn cài và chạy trên máy của mình; lệnh gọi là <code>proxvn</code>.</li><li><b>Server nội bộ (local server):</b> Chương trình web, API hoặc game đang chạy trên máy của bạn. Các phần nâng cao còn gọi nó là ứng dụng hoặc backend; đây không phải máy chủ ProxVN công khai.</li><li><b>Tunnel:</b> Kết nối chuyển yêu cầu của người truy cập qua ProxVN tới ứng dụng đang chạy. Nó không chuyển dự án của bạn lên một máy chủ lưu trữ khác.</li><li><b>localhost / 127.0.0.1:</b> Địa chỉ có nghĩa là “chính máy này” đối với chương trình đang dùng nó; không phải địa chỉ Internet công khai của bạn.</li><li><b>Cổng (port):</b> Con số cho biết cần kết nối tới chương trình nào trên một máy. Nếu trang mở tại <code>http://localhost:3000</code> thì cổng nội bộ là <code>3000</code>.</li><li><b>File cấu hình (config):</b> File lưu các thiết lập như địa chỉ server và cổng, để bạn không phải gõ lại mỗi lần chạy.</li><li><b>API key:</b> Mã riêng cho phép ProxVN gắn tunnel với tài khoản của bạn. Giữ kín như mật khẩu; đây không phải đường link công khai để gửi người khác.</li></ul>
+<p><a href="/vi/docs/glossary">Xem bảng giải thích thuật ngữ bằng lời dễ hiểu và ví dụ</a>.</p></div>
+<div class="callout warn"><p>Dùng client 9.x với server 9.x. Client 8.x không đăng ký được với bản server này. URL công khai không tự thêm đăng nhập cho ứng dụng web của bạn. Chỉ đưa ra Internet dịch vụ và thư mục thực sự muốn chia sẻ.</p></div>
+<nav aria-label="Trong trang này"><p><b>Mục lục:</b> <a href="#install">Cài đặt</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">Tài khoản</a> · <a href="#config">Cấu hình</a> · <a href="#self-host">Server riêng</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">Kết nối lại</a> · <a href="#troubleshooting">Xử lý lỗi</a> · <a href="#update">Cập nhật / gỡ</a></p></nav>
+
+<h2 id="install">1. Cài đúng client cho máy của bạn</h2>
+<p>Trình cài tải đúng file chạy và kiểm tra SHA-256 theo manifest đã công bố trước khi cài. Dùng nguồn HTTPS của server bạn tin cậy. Bạn có thể đọc script trước khi chạy.</p>
+<h3>Linux / macOS</h3>
+<p>Cần curl (hoặc wget để trình cài tải file), kho chứng chỉ CA, sha256sum hoặc shasum và less để đọc script bên dưới. Trên Debian/Ubuntu, cài công cụ bằng lệnh dưới trước. macOS thường đã có curl, shasum và less; không chạy apt-get trên macOS. Nếu chưa có less, đọc /tmp/proxvn-install.sh bằng cat hoặc trình soạn thảo văn bản trước khi chạy sh.</p>
+<pre><code>sudo apt-get update
+sudo apt-get install -y curl ca-certificates coreutils less</code></pre>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh
+proxvn version
+proxvn --help</code></pre>
+<p>Nhấn q để thoát less. Trên Linux/macOS, trình cài dùng ~/.local/bin với tài khoản thông thường và chỉ dùng /usr/local/bin khi chạy bằng root; trình cài không tự gọi sudo. Termux dùng $PREFIX/bin. Đọc đường dẫn được báo sau khi cài. Nếu shell hiện tại chưa tìm được proxvn, chạy bằng đường dẫn đầy đủ hoặc thêm thư mục vào PATH:</p>
+<pre><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
+command -v proxvn
+proxvn version</code></pre>
+<p>Với bản cài Linux/macOS tại ~/.local/bin bằng tài khoản thông thường, thêm dòng export vào ~/.bashrc nếu dùng Bash hoặc ~/.zshrc nếu dùng Zsh. Chọn đúng file khởi động của shell bạn đang dùng.</p>
+<h3>Windows 64-bit · PowerShell</h3>
+<pre><code>$installer = Join-Path $env:TEMP &#x27;proxvn-install.ps1&#x27;
+Invoke-WebRequest -UseBasicParsing &#x27;https://__SITE_DOMAIN__/install.ps1&#x27; -OutFile $installer
+Get-Content -LiteralPath $installer
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer
+&amp; &quot;$env:LOCALAPPDATA\ProxVN\proxvn.exe&quot; version</code></pre>
+<p>Trình cài đặt file tại %LOCALAPPDATA%\ProxVN\proxvn.exe và thêm thư mục này vào PATH của tài khoản. Mở PowerShell mới rồi chạy proxvn version và proxvn --help. Lệnh trên chỉ ghi đè chính sách thực thi cho tiến trình cài đã đọc; không hạ chính sách vĩnh viễn của máy. Chính sách thiết bị do tổ chức quản lý vẫn có thể chặn chạy.</p>
+<pre><code>Get-Command proxvn
+proxvn version
+proxvn --help</code></pre>
+<h3>Android · Termux ARM64</h3>
+<pre><code>pkg update
+pkg install curl coreutils python
+curl -fsSL https://__SITE_DOMAIN__/install.sh -o &quot;$TMPDIR/proxvn-install.sh&quot;
+sh &quot;$TMPDIR/proxvn-install.sh&quot;
+proxvn version
+proxvn http 3000</code></pre>
+<p>Bản Android chỉ dành cho Termux ARM64; đây là file chạy dòng lệnh, không phải APK. Client được cài vào $PREFIX/bin. Giữ Termux và ứng dụng nội bộ hoạt động, đồng thời kiểm tra giới hạn chạy nền/tiết kiệm pin của Android. Điện thoại ngủ hoặc mất mạng sẽ gián đoạn truy cập.</p>
+
+<h2 id="manual">2. Cài và kiểm tra SHA-256 bằng dòng lệnh</h2>
+<div class="table-wrap"><table><thead><tr><th>Nền tảng</th><th>Tên file được dùng trong lệnh</th></tr></thead><tbody>
+<tr><td>Linux x86-64</td><td><code>proxvn-linux-amd64</code></td></tr>
+<tr><td>Linux ARM64</td><td><code>proxvn-linux-arm64</code></td></tr>
+<tr><td>macOS Intel</td><td><code>proxvn-darwin-amd64</code></td></tr>
+<tr><td>macOS Apple Silicon</td><td><code>proxvn-darwin-arm64</code></td></tr>
+<tr><td>Windows x64</td><td><code>proxvn-windows-amd64.exe</code></td></tr>
+<tr><td>Android Termux ARM64</td><td><code>proxvn-android-arm64</code></td></tr>
+</tbody></table></div>
+<p>Trên Unix, uname -s và uname -m cho biết hệ điều hành/kiến trúc: x86_64 tương ứng amd64; aarch64/arm64 tương ứng arm64. Khối sau chỉ cài vào ~/.local/bin khi tìm đúng một mục trong manifest và kiểm tra thành công. Đổi tên file cho macOS/Linux ARM64.</p>
+<pre><code>uname -s
+uname -m</code></pre>
+<pre><code><span class="cm"># Chọn đúng một tên file trong bảng phía trên.</span>
+(
+  set -eu
+  file=proxvn-linux-amd64
+  base=https://__SITE_DOMAIN__
+  download_dir=$(mktemp -d)
+  curl -fL &quot;$base/bin/SHA256SUMS-client.txt&quot; -o &quot;$download_dir/SHA256SUMS-client.txt&quot;
+  curl -fL &quot;$base/bin/client/$file&quot; -o &quot;$download_dir/$file&quot;
+  awk -v n=&quot;$file&quot; &#x27;$2 == n || $2 == &quot;*&quot; n { print }&#x27;     &quot;$download_dir/SHA256SUMS-client.txt&quot; &gt; &quot;$download_dir/SHA256SUMS-one.txt&quot;
+  test &quot;$(wc -l &lt; &quot;$download_dir/SHA256SUMS-one.txt&quot;)&quot; -eq 1
+  if command -v sha256sum &gt;/dev/null 2&gt;&amp;1; then
+    (cd &quot;$download_dir&quot; &amp;&amp; sha256sum -c SHA256SUMS-one.txt)
+  else
+    (cd &quot;$download_dir&quot; &amp;&amp; shasum -a 256 -c SHA256SUMS-one.txt)
+  fi
+  mkdir -p &quot;$HOME/.local/bin&quot;
+  install -m 755 &quot;$download_dir/$file&quot; &quot;$HOME/.local/bin/proxvn&quot;
+  &quot;$HOME/.local/bin/proxvn&quot; version
+)
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code></pre>
+<p>Kết quả checksum cần có tên file đã chọn kèm OK. Nếu không khớp, thiếu mục hoặc tải lỗi thì dừng; không bỏ kiểm tra để cố cài. Checksum giúp phát hiện file hỏng/sai bản; bạn vẫn cần nguồn HTTPS đáng tin cậy. Trên macOS, nếu file đã xác minh bị gắn quarantine, chỉ gỡ thuộc tính trên chính file đó:</p>
+<pre><code>xattr -d com.apple.quarantine &quot;$HOME/.local/bin/proxvn&quot;
+&quot;$HOME/.local/bin/proxvn&quot; version</code></pre>
+<h3>Cài và kiểm tra bằng PowerShell</h3>
+<pre><code>$base = &#x27;https://__SITE_DOMAIN__&#x27;
+$file = &#x27;proxvn-windows-amd64.exe&#x27;
+$dir = Join-Path $env:LOCALAPPDATA &#x27;ProxVN&#x27;
+$download = Join-Path $env:TEMP $file
+$sums = (Invoke-WebRequest -UseBasicParsing &quot;$base/bin/SHA256SUMS-client.txt&quot;).Content
+$entry = @($sums -split &#x27;\r?\n&#x27; | Where-Object { $_ -match (&#x27;\s\*?&#x27; + [regex]::Escape($file) + &#x27;\s*$&#x27;) })
+if ($entry.Count -ne 1 -or $entry[0] -notmatch (&#x27;^(?&lt;hash&gt;[0-9a-fA-F]{64})[ \t]+\*?&#x27; + [regex]::Escape($file) + &#x27;[ \t]*$&#x27;)) {
+  throw &#x27;Mục SHA-256 trong manifest không hợp lệ&#x27;
+}
+$expected = $Matches[&#x27;hash&#x27;]
+Invoke-WebRequest -UseBasicParsing &quot;$base/bin/client/$file&quot; -OutFile $download
+if ((Get-FileHash $download -Algorithm SHA256).Hash -ne $expected) { throw &#x27;SHA-256 không khớp&#x27; }
+New-Item -ItemType Directory -Force $dir | Out-Null
+Move-Item -Force $download (Join-Path $dir &#x27;proxvn.exe&#x27;)
+Unblock-File (Join-Path $dir &#x27;proxvn.exe&#x27;)
+&amp; (Join-Path $dir &#x27;proxvn.exe&#x27;) version</code></pre>
+<p>Các lệnh PowerShell trên chủ động dùng đường dẫn đầy đủ tới chương trình. Để có PATH ổn định, dùng trình cài hoặc thêm %LOCALAPPDATA%\ProxVN trong Environment Variables của Windows rồi mở lại PowerShell. Bản phát hành này không có file riêng cho Windows ARM hoặc 32-bit.</p>
+
+<h2 id="first-http">3. Kiểm tra tunnel HTTP từ đầu tới cuối</h2>
+<p>Dùng ba terminal. Python 3 chỉ để tạo trang thử an toàn; ứng dụng thật có thể là Node, Go, PHP, Python hoặc HTTP server khác. Không mở thư mục nhà hay repo có file .env. HTTPS kết thúc tại server công khai; ví dụ này chuyển tiếp tới HTTP thuần trong máy.</p>
+<pre><code><span class="cm"># Terminal 1: dùng thư mục demo MỚI và rỗng, không dùng thư mục nhà hoặc mã nguồn.</span>
+demo_dir=$(mktemp -d)
+printf &#x27;ProxVN client test\n&#x27; &gt; &quot;$demo_dir/index.html&quot;
+python3 -m http.server 3000 --bind 127.0.0.1 --directory &quot;$demo_dir&quot;</code></pre>
+<p>Terminal 1 trên Windows (cần Python 3 và py launcher):</p>
+<pre><code>$demo = Join-Path $env:TEMP (&#x27;proxvn-demo-&#x27; + [Guid]::NewGuid().ToString(&#x27;N&#x27;))
+New-Item -ItemType Directory $demo | Out-Null
+&#x27;ProxVN client test&#x27; | Set-Content (Join-Path $demo &#x27;index.html&#x27;)
+py -3 -m http.server 3000 --bind 127.0.0.1 --directory $demo</code></pre>
+<p>Terminal 2: xác nhận backend truy cập được trước khi mở tunnel. Trên Windows dùng curl.exe để tránh alias curl của PowerShell.</p>
+<pre><code>curl -i http://127.0.0.1:3000/
+proxvn http 3000 --host 127.0.0.1 --ui=false</code></pre>
+<p>Request nội bộ phải trả HTTP 200 và ProxVN client test. Trong log client, chờ “Tunnel HTTP đang hoạt động” (hoặc thông báo tương đương) rồi chép URL https://&lt;tên-được-cấp&gt;.__HTTP_DOMAIN__ thực tế. Kết nối TLS thành công chưa đủ để chứng minh backend hoạt động.</p>
+<p>Terminal 3, nên thử từ một kết nối Internet khác: thay tên ví dụ bằng URL thực tế được in ra.</p>
+<pre><code>curl -i https://YOUR-ASSIGNED-NAME.__HTTP_DOMAIN__/</code></pre>
+<p>Kết quả phải có cùng HTTP 200 và nội dung như request nội bộ. Giữ terminal 1 và 2 hoạt động. Ctrl+C tại terminal client sẽ dừng chia sẻ; Ctrl+C tại terminal 1 chỉ dừng ứng dụng thử. Lệnh client không tự chạy backend giúp bạn.</p>
+<h3>Chuyển tiếp tới host nội bộ khác</h3>
+<pre><code>proxvn http 8080 --host 192.168.1.50
+proxvn --proto http --host 192.168.1.50 --port 8080 --ui=false</code></pre>
+<p>Hai cách trên cùng trỏ tới một dịch vụ LAN. Port ở vị trí tham số phải là số: dùng http 8080 --host web, không dùng http web:8080. Nếu app nằm trong container, công bố port lên host rồi chạy client gốc trên host, hoặc đặt client trong mạng có thể phân giải/kết nối tới container đó. localhost trong container là chính container ấy. Repo chưa cung cấp image container riêng cho client.</p>
+
+<h2 id="protocols">4. Chọn HTTP, TCP, UDP hoặc chia sẻ thư mục có mật khẩu</h2>
+<div class="table-wrap"><table><thead><tr><th>Nhu cầu</th><th>Lệnh</th><th>Cách truy cập</th></tr></thead><tbody>
+<tr><td>Web / API / webhook</td><td><code>proxvn http 3000</code></td><td>HTTPS URL</td></tr>
+<tr><td>SSH / Minecraft Java / RDP</td><td><code>proxvn tcp 22</code></td><td>Host + port TCP được cấp</td></tr>
+<tr><td>Minecraft Bedrock / UDP app</td><td><code>proxvn udp 19132</code></td><td>Host + port UDP được cấp</td></tr>
+<tr><td>Thư mục qua trình duyệt / WebDAV</td><td><code>proxvn share ./public-files --permissions r</code></td><td>HTTPS + tài khoản/mật khẩu chia sẻ</td></tr>
+</tbody></table></div>
+<h3>TCP: SSH / Remote Desktop</h3>
+<p>Trước hết xác nhận dịch vụ đã lắng nghe. Không cài hoặc công khai SSH/RDP/database chỉ để thử tunnel. Giữ đăng nhập, bản vá và kiểm soát truy cập của chính dịch vụ. Tunnel TCP không tự bổ sung mã hóa cho một giao thức vốn truyền rõ.</p>
+<pre><code>proxvn tcp 22 --host 127.0.0.1 --ui=false</code></pre>
+<p>Đọc host:port được cấp trong kết quả client. Từ máy còn lại, thay 12345 và your-user dưới đây; 12345 là port công khai minh họa, không phải port SSH nội bộ.</p>
+<pre><code>ssh -p 12345 your-user@__TUNNEL_HOST__</code></pre>
+<p>Với máy Windows đã bật RDP, chạy client trên máy đó bằng proxvn tcp 3389. Từ máy Windows khác, dùng port công khai được cấp:</p>
+<pre><code>proxvn tcp 3389 --host 127.0.0.1
+mstsc.exe /v:__TUNNEL_HOST__:12345</code></pre>
+<h3>UDP: thử datagram trước khi mở game</h3>
+<p>Tunnel UDP cần TCP đi ra cổng điều khiển và UDP đi ra cùng cổng server; port công khai được cấp cũng phải truy cập được qua UDP. Thử kết nối TCP hay curl không chứng minh UDP hoạt động. Trên Linux/macOS/Termux có Python 3, terminal 1 chạy dịch vụ echo:</p>
+<pre><code>python3 -u - &lt;&lt;&#x27;PY&#x27;
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.bind((&quot;127.0.0.1&quot;, 9999))
+print(&quot;UDP echo: 127.0.0.1:9999&quot;, flush=True)
+while True:
+    data, peer = s.recvfrom(65535)
+    s.sendto(data, peer)
+PY</code></pre>
+<div class="cmd"><span class="p">$</span><code>proxvn udp 9999 --host 127.0.0.1 --ui=false</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Chạy lệnh kiểm tra tiếp theo từ máy khác, thay 12345 bằng port UDP được in ra. Kết quả cần đúng là proxvn-udp. Trên Windows, thay python3 bằng py -3 trong lệnh một dòng này.</p>
+<pre><code>python3 -c &#x27;import socket,sys; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(5); s.sendto(b&quot;proxvn-udp&quot;,(sys.argv[1],int(sys.argv[2]))); print(s.recvfrom(65535)[0].decode())&#x27; __TUNNEL_HOST__ 12345</code></pre>
+<p>Với game thật, dừng echo demo và chuyển tiếp đúng cổng UDP của game, ví dụ proxvn udp 19132 cho Minecraft Bedrock hoặc proxvn udp 8211 cho server Palworld đã cấu hình. Minecraft Java dùng TCP, thường là 25565. Game có nhiều cổng gameplay/query có thể cần nhiều tunnel và đổi port quảng bá; một lệnh không tự cấu hình toàn bộ game.</p>
+<h3>Chia sẻ an toàn một thư mục riêng</h3>
+<pre><code>mkdir -p &quot;$HOME/proxvn-public&quot;
+proxvn share &quot;$HOME/proxvn-public&quot; --permissions r</code></pre>
+<p>Lệnh tương ứng trên Windows:</p>
+<pre><code>New-Item -ItemType Directory -Force &quot;$env:USERPROFILE\proxvn-public&quot; | Out-Null
+proxvn share &quot;$env:USERPROFILE\proxvn-public&quot; --permissions r</code></pre>
+<p>Đường dẫn phải là thư mục đang tồn tại. Client tự chạy file server chỉ trên loopback, mở tunnel HTTP và in URL trình duyệt, URL /webdav, tài khoản cùng mật khẩu ngẫu nhiên. Tên đăng nhập mặc định là proxvn. Nếu bỏ --permissions thì mặc định là rw, vì vậy hãy ghi rõ r khi chỉ cho tải xuống. rw cho phép tải lên, sửa và xóa. rwx hiện cấp cùng các thao tác ghi WebDAV đã triển khai; bit execute được dành cho tương lai và không chạy chương trình tải lên. Giữ kín mật khẩu và log được in ra. Mật khẩu chia sẻ khác với API key tài khoản.</p>
+<p>Mở URL HTTPS được in trong trình duyệt rồi đăng nhập bằng tài khoản/mật khẩu chia sẻ. Ứng dụng WebDAV dùng cùng thông tin đăng nhập và đúng URL /webdav. Để kiểm tra WebDAV chỉ đọc, curl sẽ hỏi mật khẩu thay vì lưu vào lịch sử shell:</p>
+<pre><code>curl --user proxvn -X PROPFIND -H &quot;Depth: 1&quot; https://YOUR-ASSIGNED-NAME.__HTTP_DOMAIN__/webdav/</code></pre>
+<p>Kết quả cần là phản hồi WebDAV đã xác thực, thường là 207 Multi-Status. Không đưa bí mật vào --pass trong lịch sử lệnh dùng chung. Dùng thư mục riêng chỉ chứa file muốn chia sẻ; dừng client khi hoàn tất.</p>
+
+<h2 id="account">5. Gắn tài khoản và yêu cầu tên miền cố định</h2>
+<p>Tunnel khách chỉ dùng được khi quản trị viên cho phép. Để tunnel thuộc tài khoản, đăng ký/đăng nhập tại /console/ của đúng dịch vụ, xác minh email nếu chính sách yêu cầu, rồi lấy API key tại Tài khoản. Đây là API key, không phải mật khẩu Console hay JWT của trình duyệt.</p>
+<pre><code>proxvn login YOUR_ACCOUNT_API_KEY
+proxvn http 3000 --host 127.0.0.1 --subdomain my-demo --ui=false</code></pre>
+<p>Thay YOUR_ACCOUNT_API_KEY bằng key của bạn và tránh chụp màn hình/lưu lịch sử làm lộ key. login lưu giá trị vào ~/.proxvn/config.json (Windows: %USERPROFILE%\.proxvn\config.json); lệnh này không gọi server và không chứng minh key hợp lệ. Lần đăng ký tunnel tiếp theo mới là bước kiểm tra xác thực thật. Log client cần hiển thị tài khoản. API key thuộc server cấp nó; không gửi key của dịch vụ này tới host không liên quan.</p>
+<p>Tên miền con yêu cầu phải còn trống và được phép. Kiểm tra URL trả về: tên không khả dụng, đã được giữ hoặc quá ngắn có thể bị đổi sang tên khác. Giữ tên được phép trong Console nếu có chức năng này, rồi yêu cầu đúng tên đó với API key tương ứng. --id chỉ đổi nhãn hiển thị, không giữ tên miền. Không có flag chọn tùy ý một port TCP/UDP công khai vĩnh viễn.</p>
+<pre><code>proxvn logout</code></pre>
+<p>logout chỉ xóa token trong cấu hình thư mục nhà. Lệnh này không xóa PROXVN_TOKEN, token ở JSON khác hoặc flag --token; cũng không thu hồi key hay dừng tunnel đang chạy. Dừng các tiến trình đó và tạo lại API key trong Console nếu key bị lộ; key cũ sẽ không còn hợp lệ cho lần xác thực mới.</p>
+
+<h2 id="config">6. File cấu hình, thứ tự ưu tiên và ngôn ngữ</h2>
+<p>Tunnel thông thường lấy mặc định tích hợp, ghi đè bằng file JSON hợp lệ đầu tiên tìm được, rồi ghi đè bằng flag dòng lệnh. Thứ tự tìm: --config chỉ định (chỉ đường dẫn đó); nếu không thì PROXVN_CONFIG, proxvn.json cạnh file chạy, proxvn.json trong thư mục hiện tại, cuối cùng ~/.proxvn/config.json. Mục PROXVN_CONFIG có thể bị bỏ qua khi không đọc được/không hợp lệ. Các file cấu hình không được trộn với nhau.</p>
+<pre><code>{
+  &quot;server&quot;: &quot;__TUNNEL_HOST__:__TUNNEL_PORT__&quot;,
+  &quot;host&quot;: &quot;127.0.0.1&quot;,
+  &quot;port&quot;: 3000,
+  &quot;proto&quot;: &quot;http&quot;,
+  &quot;ui&quot;: false,
+  &quot;lang&quot;: &quot;vi&quot;
+}</code></pre>
+<pre><code>proxvn --config ./client.json
+proxvn --config ./client.json http 8080 --host 127.0.0.1</code></pre>
+<p>Lưu JSON thành client.json trước khi chạy các lệnh này. Lệnh đầu dùng port 3000 trong file; lệnh sau ghi đè thành HTTP port 8080. File proxvn.json cạnh binary có thể che token do login lưu ở cấu hình thư mục nhà. Khi dùng --config và cần tài khoản, thêm token vào chính file riêng tư đó hoặc cấp PROXVN_TOKEN cho tiến trình. Thứ tự token là --token, rồi PROXVN_TOKEN không rỗng, rồi token trong JSON được chọn. Không đưa thông tin đăng nhập vào repo công khai hay file ví dụ được đăng website.</p>
+<p>Trên Unix đặt file chứa thông tin đăng nhập ở chmod 600 và thư mục ở chmod 700. Trên Windows giới hạn ACL file cho tài khoản của bạn. JSON không có comment hoặc dấu phẩy thừa; dùng UTF-8 không BOM, đặc biệt khi tạo JSON bằng Windows PowerShell 5.1.</p>
+<pre><code>proxvn lang vi
+proxvn http 3000 --lang vi --ui=false</code></pre>
+<p>Ngôn ngữ ưu tiên theo --lang, PROXVN_LANG, lang trong file cấu hình được chọn, rồi LC_ALL/LC_MESSAGES/LANG. Cú pháp lệnh và flag không đổi giữa tiếng Anh và tiếng Việt. lang và login luôn ghi vào cấu hình thư mục nhà. Chạy proxvn không tham số chỉ mở trình hỏi khi terminal tương tác và chưa tìm thấy cấu hình; sau khi login tạo file cấu hình, nên dùng lệnh rõ ràng thay vì chờ trình hỏi.</p>
+
+<h2 id="self-host">7. Kết nối server riêng và kiểm tra danh tính</h2>
+<p>Client ProxVN thông thường tìm địa chỉ tunnel chính thức và fingerprint chứng chỉ điều khiển qua <code>https://__SITE_DOMAIN__/api/public/connection</code>. Trước tiên client xác minh chứng chỉ HTTPS của website như thông thường, sau đó đối chiếu chứng chỉ điều khiển tunnel riêng với fingerprint được trả về. Nói đơn giản, HTTPS đáng tin cậy đóng vai trò bảng chỉ đường an toàn; client không phụ thuộc vào IP server cố định hay fingerprint được gắn cứng trong file tải về. Server tự host cũng có thể công bố bảng chỉ đường tương tự tại <code>https://your-site.example/api/public/connection</code>.</p>
+<p>Nếu server tự host đã có HTTPS công khai và bật endpoint tìm thông tin kết nối, hãy để endpoint cung cấp cả host:port tunnel lẫn fingerprint chứng chỉ điều khiển đáng tin cậy. Thay website ví dụ bằng website của bạn. Chứng chỉ HTTPS của website phải được hệ điều hành xác minh bình thường; fingerprint chứng chỉ điều khiển là giá trị riêng do server công bố.</p>
+<pre><code>proxvn http 3000 --host 127.0.0.1 --discovery-url https://your-site.example/api/public/connection --token= --insecure=false --ui=false</code></pre>
+<p>Khi chỉ định --discovery-url, client sử dụng host tunnel do endpoint trả về; không cần thêm --server. Nếu dùng tài khoản, thay --token= rỗng bằng API key do chính server tự host này cấp. Chỉ định --server trực tiếp sẽ tắt discovery mặc định của dịch vụ chính thức; nếu muốn dùng discovery cho server đó, hãy thêm --discovery-url rõ ràng.</p>
+<pre><code>proxvn http 3000 --host 127.0.0.1 --server tunnel.example.com:8882 --cert-pin YOUR_VERIFIED_64_HEX_SHA256 --token= --insecure=false --ui=false</code></pre>
+<p>Thay host/port ví dụ và fingerprint bằng giá trị đã xác minh từ quản trị viên qua kênh tin cậy riêng, chẳng hạn phiên SSH đã xác thực. Cách kết nối trực tiếp này chủ động xóa token kế thừa từ login, PROXVN_TOKEN hoặc JSON đang chọn. --insecure=false đảm bảo cấu hình insecure: true cũ không thể tắt xác minh. Nếu server yêu cầu tài khoản, thay --token= bằng key do chính server này cấp; không dùng lại key của dịch vụ khác. Giữ kín thông tin đăng nhập.</p>
+<p>Có thể đặt server, cert_pin và insecure: false trong JSON riêng. --cert-pin (hoặc cert_pin trong cấu hình) được ưu tiên hơn pin nhận qua HTTPS discovery và pin đã nhớ. Nếu không có pin chỉ định, kết nối mặc định tới dịch vụ chính thức dùng endpoint HTTPS discovery đã xác minh như mô tả phía trên. Nếu đặt --server trực tiếp cho server tự host mà không có --discovery-url hoặc pin tường minh, client dùng cơ chế tin cậy lần đầu: chấp nhận chứng chỉ điều khiển đầu tiên rồi ghi nhớ theo địa chỉ server trong ~/.proxvn/known_servers.json. Kết nối đầu tiên này không tự xác minh danh tính độc lập. Để xác minh chặt hơn ngay lần đầu, dùng HTTPS discovery hoặc tự xác nhận rồi truyền --cert-pin. Giữ --insecure=false: khi kết nối trực tiếp không có pin, đặt thành true sẽ tắt xác minh chứng chỉ.</p>
+<p>Nếu có cảnh báo chứng chỉ không khớp, dừng và xác minh thay đổi với quản trị viên trước khi cập nhật thông tin tin cậy. Với discovery, quản trị viên cập nhật fingerprint hiện tại/kế tiếp do server công bố; client có thể tải lại kết quả discovery đã xác thực. Với --cert-pin tường minh, chỉ đổi pin sau khi xác minh độc lập. Với kết nối trực tiếp dùng tin cậy lần đầu, chỉ sửa mục host:port tương ứng trong known_servers.json sau khi xác minh. Không xóa toàn bộ kho tin cậy hoặc dùng --insecure để chữa lỗi. Xem <a href="/vi/docs/self-host">hướng dẫn cài server</a> về HTTPS discovery, DNS và firewall.</p>
+
+<span id="background"></span>
+<h2 id="linux-service">8. Giữ client Linux chạy bằng systemd</h2>
+<p>Đây là user service cho tài khoản đăng nhập hiện tại, không cần chạy client bằng root. Cài client trước, xác nhận command -v proxvn trỏ đúng file rồi giữ backend thật hoạt động riêng. Dừng client đang chạy foreground trước khi bật service để tránh tunnel trùng. Cấu hình riêng dưới đây là ví dụ HTTP khách hợp lệ; nếu cần service thuộc tài khoản, tự thêm token vào chính file này trước khi khởi động.</p>
+<pre><code>mkdir -p &quot;$HOME/.config/proxvn&quot; &quot;$HOME/.config/systemd/user&quot;
+chmod 700 &quot;$HOME/.config/proxvn&quot;
+cat &gt; &quot;$HOME/.config/proxvn/client.json&quot; &lt;&lt;&#x27;JSON&#x27;
+{
+  &quot;server&quot;: &quot;__TUNNEL_HOST__:__TUNNEL_PORT__&quot;,
+  &quot;host&quot;: &quot;127.0.0.1&quot;,
+  &quot;port&quot;: 3000,
+  &quot;proto&quot;: &quot;http&quot;,
+  &quot;ui&quot;: false,
+  &quot;lang&quot;: &quot;vi&quot;
+}
+JSON
+chmod 600 &quot;$HOME/.config/proxvn/client.json&quot;
+PROXVN_BIN=$(command -v proxvn)
+test -x &quot;$PROXVN_BIN&quot; || exit 1
+cat &gt; &quot;$HOME/.config/systemd/user/proxvn-client.service&quot; &lt;&lt;EOF
+[Unit]
+Description=ProxVN client HTTP tunnel
+
+[Service]
+ExecStart=&quot;$PROXVN_BIN&quot; --config &quot;%h/.config/proxvn/client.json&quot;
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now proxvn-client
+systemctl --user status proxvn-client --no-pager
+journalctl --user -u proxvn-client -n 50 --no-pager</code></pre>
+<p>Service dùng đúng đường dẫn binary đã cài và file cấu hình chỉ định; vì thế token từ proxvn login trước đó không tự được trộn vào. Không dùng ~ trong ExecStart hoặc cấu hình phụ thuộc thư mục làm việc. Lấy URL công khai trong log và thử curl từ mạng khác. Để user service vẫn chạy sau khi đăng xuất, quản trị viên có thể bật lingering:</p>
+<pre><code>sudo loginctl enable-linger &quot;$(id -un)&quot;
+loginctl show-user &quot;$(id -un)&quot; -p Linger</code></pre>
+<p>Sau khi sửa client.json hoặc nâng cấp binary, khởi động lại và xem log. Tắt lingering về sau sẽ ảnh hưởng mọi user service chạy kiểu này của tài khoản; chỉ đổi khi đúng mục đích.</p>
+<pre><code>systemctl --user restart proxvn-client
+journalctl --user -u proxvn-client -n 50 --no-pager
+systemctl --user stop proxvn-client
+systemctl --user disable proxvn-client</code></pre>
+
+<h2 id="windows-startup">9. Tự chạy client Windows khi đăng nhập</h2>
+<p>ProxVN không cài Windows service gốc. Cách sau dùng Task Scheduler của Windows cho chính tài khoản đang đăng nhập trên Windows 10/11. Task chạy khi đăng nhập, không phải trước đăng nhập, và có thể hiện cửa sổ console. Chạy PowerShell có quyền quản lý task; trên máy bị giới hạn cần tuân theo chính sách quản trị viên. Trước tiên dừng tunnel foreground trùng lặp.</p>
+<p>Lệnh tạo file cấu hình riêng UTF-8 không BOM và giới hạn ACL. Nếu dùng tài khoản/tên miền đã giữ, thêm token/subdomain vào chính JSON này bằng trình soạn thảo riêng trước khi tạo task. Backend nội bộ cũng cần cơ chế tự khởi động riêng.</p>
+<pre><code>$dir = Join-Path $env:USERPROFILE &#x27;.proxvn&#x27;
+New-Item -ItemType Directory -Force $dir | Out-Null
+$config = Join-Path $dir &#x27;client-service.json&#x27;
+$json = @&#x27;
+{
+  &quot;server&quot;: &quot;__TUNNEL_HOST__:__TUNNEL_PORT__&quot;,
+  &quot;host&quot;: &quot;127.0.0.1&quot;,
+  &quot;port&quot;: 3000,
+  &quot;proto&quot;: &quot;http&quot;,
+  &quot;ui&quot;: false,
+  &quot;lang&quot;: &quot;vi&quot;
+}
+&#x27;@
+[IO.File]::WriteAllText($config, $json, (New-Object Text.UTF8Encoding($false)))
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+icacls.exe $config /inheritance:r /grant:r &quot;${identity}:F&quot;
+$exe = Join-Path $env:LOCALAPPDATA &#x27;ProxVN\proxvn.exe&#x27;
+if (-not (Test-Path -LiteralPath $exe)) { throw &#x27;Hãy cài ProxVN trước&#x27; }
+$action = New-ScheduledTaskAction -Execute $exe -Argument (&#x27;--config &quot;&#x27; + $config + &#x27;&quot;&#x27;)
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
+$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) `
+  -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) `
+  -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName &#x27;ProxVN client&#x27; -Action $action -Trigger $trigger `
+  -Principal $principal -Settings $settings -Description &#x27;ProxVN HTTP tunnel&#x27; -Force
+Start-ScheduledTask -TaskName &#x27;ProxVN client&#x27;
+Get-ScheduledTask -TaskName &#x27;ProxVN client&#x27; | Select-Object TaskName, State
+Get-ScheduledTaskInfo -TaskName &#x27;ProxVN client&#x27;</code></pre>
+<p>Kiểm tra State là Running và thử endpoint công khai. Tạo task thành công hoặc LastTaskResult không tự chứng minh tunnel đã hoạt động. Nếu tiến trình thoát, dừng task rồi chạy đúng binary/config đó trong PowerShell để xem lỗi; không chạy bản thứ hai khi task còn hoạt động.</p>
+<pre><code>Stop-ScheduledTask -TaskName &#x27;ProxVN client&#x27;
+&amp; &quot;$env:LOCALAPPDATA\ProxVN\proxvn.exe&quot; --config &quot;$env:USERPROFILE\.proxvn\client-service.json&quot;</code></pre>
+<p>Sau khi chẩn đoán, nhấn Ctrl+C rồi dùng Start-ScheduledTask. Để tắt hoặc xóa riêng task này:</p>
+<pre><code>Disable-ScheduledTask -TaskName &#x27;ProxVN client&#x27;
+Stop-ScheduledTask -TaskName &#x27;ProxVN client&#x27;
+Unregister-ScheduledTask -TaskName &#x27;ProxVN client&#x27; -Confirm:$false</code></pre>
+
+<h2 id="reconnect">10. Kết nối lại, trạng thái lưu và độ sẵn sàng thực tế</h2>
+<p>Client thông thường thử lại khi kết nối lỗi tạm thời, giãn thời gian chờ tới khoảng 30 giây. Danh tính tunnel được lưu trong ~/.proxvn/sessions.json theo server, giao thức và đúng đích nội bộ. Giữ nguyên cách viết host, port, giao thức, tài khoản hệ điều hành và thư mục nhà giúp khôi phục cùng reservation. Đổi đích hoặc đổi tài khoản hệ điều hành tạo phiên khác. Server quyết định reservation cũ còn hợp lệ hay không; có file này không bảo đảm địa chỉ công khai vĩnh viễn.</p>
+<p>Lỗi chứng chỉ/pin và phiên bản không tương thích cần xử lý thay vì bỏ xác thực để thử tiếp. Đọc log sau khi đổi mạng, server khởi động lại hoặc nâng cấp. Tiến trình đang chạy có thể vẫn đang reconnect và chưa có dịch vụ công khai. Theo dõi bằng kiểm tra mức ứng dụng từ bên ngoài, không chỉ trạng thái tiến trình. Không chạy đồng thời hai client dùng cùng danh tính đã lưu và cùng đích.</p>
+
+<h2 id="troubleshooting">11. Chẩn đoán theo đúng thứ tự</h2>
+<div class="table-wrap"><table><thead><tr><th>Hiện tượng</th><th>Cách kiểm tra / xử lý</th></tr></thead><tbody>
+<tr><td>Không tìm thấy lệnh / sai phiên bản</td><td><code>command -v proxvn</code> / <code>Get-Command proxvn -All</code>; <code>proxvn version</code>. Kiểm tra PATH trỏ bản cũ hoặc chạy đúng đường dẫn đã xác minh.</td></tr>
+<tr><td>Exec format error</td><td><code>uname -m</code>. Chọn đúng OS/kiến trúc; không chạy file Windows trên Linux.</td></tr>
+<tr><td>Permission denied</td><td><code>chmod +x ./proxvn-linux-amd64</code>. Phân vùng tải về gắn noexec có thể cần chuyển file sang vị trí cho phép thực thi.</td></tr>
+<tr><td>Timeout TLS/điều khiển</td><td>Kiểm tra DNS và TCP đi ra __TUNNEL_HOST__:__TUNNEL_PORT__; kiểm tra --server và firewall server. Website HTTPS hoạt động trên 443 là phép kiểm tra khác.</td></tr>
+<tr><td>Chứng chỉ thay đổi</td><td>Dừng, đối chiếu fingerprint điều khiển đã xác minh rồi cập nhật đúng pin server. Không dùng --insecure.</td></tr>
+<tr><td>API key sai / tắt khách</td><td>Kiểm tra file được chọn, PROXVN_TOKEN và danh tính server. login chỉ lưu tại máy; lấy lại/tạo mới API key từ đúng Console.</td></tr>
+<tr><td>Tunnel online nhưng HTTP lỗi / 502</td><td><code>curl -i http://127.0.0.1:3000/</code>. Kiểm tra --host, port nội bộ, log backend, danh sách Host được phép và mạng container. Tunnel không tự chạy app.</td></tr>
+<tr><td>Tên HTTP khác yêu cầu</td><td>Đọc URL thực tế; kiểm tra tên còn trống, reservation của tài khoản, API key và client khác đang chạy.</td></tr>
+<tr><td>UDP timeout dù TCP online</td><td>Thử UDP echo nội bộ rồi echo công khai. Kiểm tra UDP tới cổng điều khiển và port UDP công khai trên mạng client, firewall VPS và firewall nhà cung cấp.</td></tr>
+<tr><td>Dừng khi đóng terminal</td><td>Dùng systemd/Task Scheduler ở trên và giữ backend/máy hoạt động; lưu URL không có nghĩa là có tiến trình chạy nền.</td></tr>
+<tr><td>Share báo thư mục không tồn tại</td><td>Dùng đường dẫn tuyệt đối tới thư mục đang tồn tại và đặt trong dấu nháy; share nhận thư mục, không nhận đường dẫn một file riêng.</td></tr>
+</tbody></table></div>
+<p>Khi báo lỗi, gửi proxvn version, OS/kiến trúc, lệnh/cấu hình đã bỏ bí mật, thời gian và dòng log liên quan từ --ui=false. Che token, mật khẩu, tên file riêng và trạng thái phiên/kho tin cậy trước khi gửi. <a href="/vi/docs/troubleshooting">Xử lý lỗi thêm</a> · <a href="/vi/docs/cli">Toàn bộ flag CLI</a>.</p>
+
+<h2 id="update">12. Cập nhật hoặc gỡ cài đặt và quản lý thông tin riêng</h2>
+<p>Ghi lại đường dẫn binary và phiên bản, dừng service/task/tiến trình foreground, chạy lại trình cài đã kiểm tra phù hợp rồi khởi động lại, kiểm tra cả phiên bản và truy cập công khai. Windows không thể thay file đang chạy một cách ổn định. Trình cài chỉ cập nhật binary; không tự khởi động lại service hay backend. Giữ server và client ở bản 9.x tương thích.</p>
+<p>Để gỡ trên Unix, dừng/tắt user service nếu đã tạo rồi chỉ xóa binary tại vị trí trình cài đã báo. Ví dụ dưới tương ứng hai vị trí thường dùng; chỉ chạy dòng khớp với command -v proxvn sau khi xác nhận đúng client này.</p>
+<pre><code>command -v proxvn</code></pre>
+<p>Chỉ khi vị trí được báo là ~/.local/bin/proxvn:</p>
+<pre><code>rm -- &quot;$HOME/.local/bin/proxvn&quot;</code></pre>
+<p>Hoặc, chỉ khi đã xác nhận vị trí là /usr/local/bin/proxvn:</p>
+<pre><code>sudo rm -- /usr/local/bin/proxvn</code></pre>
+<p>Trên Termux binary đã cài là $PREFIX/bin/proxvn. Trên Windows dừng/xóa task nếu đã tạo, đóng các client rồi chỉ xóa %LOCALAPPDATA%\ProxVN\proxvn.exe; bỏ mục PATH của người dùng trong Environment Variables khi không còn cần. Giữ ~/.proxvn (Windows: %USERPROFILE%\.proxvn) trừ khi chủ đích bỏ cấu hình tài khoản, pin server đã nhớ và danh tính tunnel. Xóa file tại máy không thu hồi API key phía server; hãy thu hồi/tạo lại key trong Console khi cần. Chỉ gỡ các file service/task/cấu hình bạn đã tạo theo hướng dẫn này.</p>
+<p><a href="/vi/blog/run-client">Làm theo bài thực hành dự án đầu tiên</a> · <a href="/vi/docs/self-host">Triển khai server công khai của riêng bạn</a></p>
+
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/vi/docs/glossary">← Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/cli">Lệnh & tùy chọn →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+</body>
+</html>

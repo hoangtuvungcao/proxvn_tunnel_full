@@ -8,7 +8,7 @@
   var state = {
     path: "/",          // decoded, always starts and ends with "/"
     items: [],
-    canWrite: true,
+    canWrite: false,
     view: store.get("pv-fs-view") === "grid" ? "grid" : "list",
     sort: store.get("pv-fs-sort") || "name",
     dir: store.get("pv-fs-dir") === "desc" ? "desc" : "asc",
@@ -72,7 +72,7 @@
   // ------------------------------------------------------------ network
   function req(method, path, opts) {
     opts = opts || {};
-    return fetch(path, {
+    return PV.request(path, {
       method: method, credentials: "same-origin", headers: opts.headers || {}, body: opts.body
     }).then(function (r) {
       if (r.status === 401) { toast(t("err_auth"), true); setTimeout(function () { location.href = "/login"; }, 900); throw new Error("auth"); }
@@ -87,6 +87,7 @@
 
   function parseListing(xmlText, base) {
     var doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error(t("err_load"));
     var resp = doc.getElementsByTagNameNS("DAV:", "response");
     var out = [];
     var baseNorm = base.replace(/\/$/, "");
@@ -95,16 +96,19 @@
       var hrefEl = r.getElementsByTagNameNS("DAV:", "href")[0];
       if (!hrefEl) continue;
       var href = hrefEl.textContent.trim();
-      try { href = new URL(href, location.origin).pathname; } catch (e) { /* keep */ }
-      if (href.indexOf(DAV) === 0) href = href.slice(DAV.length);
-      var p = href.split("/").map(safeDecode).join("/");
+      try { var url = new URL(href, location.origin); if (url.origin !== location.origin) continue; href = url.pathname; } catch (e) { continue; }
+      if (href !== DAV && href.indexOf(DAV + "/") !== 0) continue;
+      href = href.slice(DAV.length);
+      var segments = href.split("/").map(safeDecode);
+      if (segments.some(function (segment) { return segment && !validName(segment); })) continue;
+      var p = segments.join("/");
       if (p.charAt(0) !== "/") p = "/" + p;
       if (p.replace(/\/$/, "") === baseNorm) continue; // the folder itself
       var isDir = r.getElementsByTagNameNS("DAV:", "collection").length > 0;
       var lenEl = r.getElementsByTagNameNS("DAV:", "getcontentlength")[0];
       var modEl = r.getElementsByTagNameNS("DAV:", "getlastmodified")[0];
       var name = p.replace(/\/$/, "").split("/").pop();
-      if (!name) continue;
+      if (!name || parentOf(p) !== base) continue;
       out.push({
         name: name, dir: isDir,
         path: joinPath(base, name, isDir),
@@ -139,8 +143,9 @@
   function pathFromHash() {
     var h = location.hash.replace(/^#/, "");
     if (!h || h.charAt(0) !== "/") return "/";
-    var p = h.split("/").map(safeDecode).join("/");
-    if (p.indexOf("..") !== -1) return "/";
+    var segments = h.split("/").map(safeDecode);
+    if (segments.some(function (segment) { return segment && !validName(segment); })) return "/";
+    var p = segments.join("/");
     return p.charAt(p.length - 1) === "/" ? p : p + "/";
   }
   function go(path) {
@@ -208,7 +213,7 @@
     if (!items.length) { listing.replaceChildren(emptyBox("search", t("no_match", { q: state.q }))); return; }
 
     var box = el("div.files." + state.view, { role: "list" });
-    box.style.setProperty("--acts-w", (state.canWrite ? 106 : 70) + "px");
+    box.style.setProperty("--acts-w", (state.canWrite ? 136 : 92) + "px");
     if (state.view === "list") box.appendChild(listHead());
     items.forEach(function (it) { box.appendChild(row(it)); });
     listing.replaceChildren(box);
@@ -220,7 +225,7 @@
       if (state.sort === key) { b.appendChild(icon("arrow-up")); b.setAttribute("data-dir", state.dir); }
       return el("span." + cls, null, b);
     }
-    return el("div.head", { "aria-hidden": "true" }, [col("h-name", "name", t("name")), col("h-size", "size", t("size")), col("h-date", "date", t("modified")), el("span.h-act")]);
+    return el("div.head", { role: "presentation" }, [col("h-name", "name", t("name")), col("h-size", "size", t("size")), col("h-date", "date", t("modified")), el("span.h-act")]);
   }
   function setSort(key) {
     if (state.sort === key) state.dir = state.dir === "asc" ? "desc" : "asc";
@@ -272,8 +277,16 @@
   var layers = [];
   function pushLayer(node, onClose) {
     var prev = document.activeElement;
-    var layer = { node: node, close: function () { node.remove(); layers.splice(layers.indexOf(layer), 1); if (onClose) onClose(); if (prev && prev.focus) prev.focus(); } };
+    var closed = false;
+    var layer = { node: node, close: function () {
+      if (closed) return; closed = true;
+      // Stop playback and release network resources before removing a preview.
+      Array.prototype.forEach.call(node.querySelectorAll("video, audio"), function (media) { media.pause(); media.removeAttribute("src"); media.load(); });
+      node.remove(); layers.splice(layers.indexOf(layer), 1); if (!layers.length) document.body.classList.remove("overlay-open");
+      if (onClose) onClose(); if (prev && prev.isConnected && prev.focus) prev.focus();
+    } };
     layers.push(layer);
+    document.body.classList.add("overlay-open");
     document.body.appendChild(node);
     return layer;
   }
@@ -332,7 +345,7 @@
   function trapFocus(box) {
     box.addEventListener("keydown", function (e) {
       if (e.key !== "Tab") return;
-      var f = Array.prototype.filter.call(box.querySelectorAll("button, [href], input, textarea"), function (n) { return !n.disabled && n.offsetParent !== null; });
+      var f = Array.prototype.filter.call(box.querySelectorAll('button, [href], input, textarea, select, audio[controls], video[controls], iframe, [tabindex="0"]'), function (n) { return !n.disabled && n.offsetParent !== null; });
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -340,7 +353,7 @@
   }
 
   // ------------------------------------------------------------ create / rename / delete
-  function validName(n) { return n && n !== "." && n !== ".." && !/[\/\\]/.test(n); }
+  function validName(n) { return n && n !== "." && n !== ".." && !/[\/\\\x00-\x1f\x7f]/.test(n); }
 
   function promptName(mode, it) {
     var title = mode === "folder" ? t("new_folder") : mode === "file" ? t("new_file") : t("rename");
@@ -356,6 +369,7 @@
 
     function fail(msg) { err.replaceChildren(icon("alert"), el("span", { text: msg })); err.hidden = false; ok.classList.remove("busy"); input.focus(); }
     function submit() {
+      if (ok.classList.contains("busy")) return;
       var name = input.value.trim();
       if (!name || (it && name === it.name)) { layer.close(); return; }
       if (!validName(name)) return fail(t("err_name"));
@@ -385,6 +399,8 @@
     });
     go2.focus();
     go2.addEventListener("click", function () {
+      if (go2.disabled) return;
+      go2.disabled = true;
       go2.classList.add("busy");
       req("DELETE", davURL(it.path)).then(function (r) {
         layer.close();
@@ -399,7 +415,8 @@
     function fallback() {
       var ta = el("textarea", { readonly: true }); ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); toast(t("copied")); } catch (e) { toast(s); }
+      var copied = false; try { copied = document.execCommand("copy"); } catch (e) {}
+      toast(copied ? t("copied") : t("copy_failed"), !copied);
       ta.remove();
     }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { toast(t("copied")); }, fallback);
@@ -409,9 +426,11 @@
   // ------------------------------------------------------------ editor
   function openEditor(it) {
     if (it.size > EDIT_LIMIT) { toast(t("err_big"), true); return; }
+    var etag = "";
     req("GET", davURL(it.path), { headers: { "Cache-Control": "no-cache" } }).then(function (r) {
       if (!r.ok) throw new Error(httpError(r));
-      return r.text();
+      etag = r.headers.get("ETag") || "";
+      return PV.readTextLimited(r, EDIT_LIMIT);
     }).then(function (text) {
       var ln = el("div.ln", { "aria-hidden": "true" });
       var ta = el("textarea", { spellcheck: "false", autocapitalize: "off", autocomplete: "off", "aria-label": it.name });
@@ -442,6 +461,10 @@
         foot: [info, el("button.btn.btn-ghost", { type: "button", onclick: function () { layer.tryClose(); } }, t("close")), saveBtn]
       });
       layer.tryClose = function () { if (ta.value === original || confirm(t("unsaved"))) layer.close(); };
+      var beforeUnload = function (event) { if (ta.value !== original) { event.preventDefault(); event.returnValue = ""; } };
+      window.addEventListener("beforeunload", beforeUnload);
+      var closeEditor = layer.close;
+      layer.close = function () { window.removeEventListener("beforeunload", beforeUnload); closeEditor(); };
       sync();
       ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0;
 
@@ -449,9 +472,13 @@
         if (saveBtn.classList.contains("busy")) return;
         saveBtn.classList.add("busy");
         var body = ta.value;
-        req("PUT", davURL(it.path), { body: body, headers: { "Content-Type": "text/plain; charset=utf-8" } }).then(function (r) {
+        var headers = { "Content-Type": "text/plain; charset=utf-8" };
+        if (etag && etag.indexOf("W/") !== 0) headers["If-Match"] = etag;
+        req("PUT", davURL(it.path), { body: body, headers: headers }).then(function (r) {
           saveBtn.classList.remove("busy");
+          if (r.status === 412) { toast(t("err_conflict"), true); return; }
           if (!r.ok) { toast(httpError(r), true); return; }
+          etag = r.headers.get("ETag") || "";
           original = body; sync();
           toast(t("saved"));
           load(state.path, true);
@@ -473,6 +500,7 @@
     var close = el("button.icon-btn", { type: "button", "aria-label": t("close"), title: t("close") }, icon("x"));
     var box = el("div.viewer", { role: "dialog", "aria-modal": "true" }, [el("div.viewer-bar", null, [nm, media.length > 1 ? prev : null, media.length > 1 ? next : null, dl, close]), body]);
     var layer = pushLayer(box, function () { document.removeEventListener("keydown", keys); });
+    trapFocus(box);
     close.addEventListener("click", function () { layer.close(); });
     prev.addEventListener("click", function () { show(idx - 1); });
     next.addEventListener("click", function () { show(idx + 1); });
@@ -501,7 +529,8 @@
       if (k === "image") node = el("img", { src: url, alt: m.name });
       else if (k === "video") node = el("video", { src: url, controls: true, autoplay: true, playsinline: true });
       else if (k === "audio") node = el("audio", { src: url, controls: true, autoplay: true });
-      else if (k === "pdf") node = el("iframe", { src: url, title: m.name });
+      else if (k === "pdf") node = el("iframe", { src: url, title: m.name, sandbox: "", referrerpolicy: "no-referrer" });
+      Array.prototype.forEach.call(body.querySelectorAll("video, audio"), function (media) { media.pause(); media.removeAttribute("src"); media.load(); });
       body.replaceChildren(node || el("p", { text: t("no_preview") }));
     }
     show(idx);
@@ -510,11 +539,12 @@
 
   function openTextViewer(it) {
     if (it.size > EDIT_LIMIT) { download(it); return; }
-    req("GET", davURL(it.path)).then(function (r) { if (!r.ok) throw new Error(httpError(r)); return r.text(); }).then(function (text) {
+    req("GET", davURL(it.path)).then(function (r) { if (!r.ok) throw new Error(httpError(r)); return PV.readTextLimited(r, EDIT_LIMIT); }).then(function (text) {
       var close = el("button.icon-btn", { type: "button", "aria-label": t("close") }, icon("x"));
       var dl = el("a.icon-btn", { href: davURL(it.path), download: it.name, "aria-label": t("download") }, icon("download"));
       var box = el("div.viewer", { role: "dialog", "aria-modal": "true" }, [el("div.viewer-bar", null, [el("span.nm", { text: it.name }), dl, close]), el("div.viewer-body", null, el("pre", { text: text }))]);
       var layer = pushLayer(box);
+      trapFocus(box);
       close.addEventListener("click", function () { layer.close(); });
       close.focus();
     }).catch(function (e) { if (e.message !== "auth") toast(e.message || t("err_generic"), true); });
@@ -553,6 +583,7 @@
     var base = state.path;
     entries.forEach(function (en) {
       var rel = en.rel.replace(/^\/+/, "");
+      if (!rel || rel.split("/").some(function (segment) { return !validName(segment); })) { toast(t("err_name"), true); return; }
       var bar = el("i"), st = el("span.s", { text: "0%" });
       var item = el("div.tray-item", null, [el("div.r", null, [el("span.n", { text: rel, title: rel }), st]), el("div.bar", null, bar)]);
       tray.list.appendChild(item);
@@ -571,7 +602,7 @@
     rel.forEach(function (seg) {
       acc += seg + "/";
       var dir = acc;
-      if (!made[dir]) made[dir] = p.then(function () { return req("MKCOL", davURL(dir)).catch(function () {}); });
+      if (!made[dir]) made[dir] = p.then(function () { return req("MKCOL", davURL(dir)).then(function (response) { if (!response.ok && response.status !== 405) throw new Error(httpError(response)); }); });
       p = made[dir];
     });
     return p;
@@ -583,7 +614,7 @@
       mkdirs(job).then(function () { return put(job); }).then(function () {
         job.bar.className = "ok"; job.bar.style.width = "100%"; job.st.className = "s ok"; job.st.replaceChildren(icon("check"));
       }, function (msg) {
-        failed++; job.bar.className = "err"; job.bar.style.width = "100%"; job.st.className = "s err"; if (msg) job.st.textContent = msg; else job.st.replaceChildren(icon("x"));
+        failed++; job.bar.className = "err"; job.bar.style.width = "100%"; job.st.className = "s err"; if (msg) job.st.textContent = msg.message || msg; else job.st.replaceChildren(icon("x"));
       }).then(function () {
         active--; done++; updateTray();
         if (!active && !queue.length) { load(state.path, true); if (!failed) setTimeout(function () { if (tray && !active && !queue.length) { tray.node.remove(); tray = null; } }, 3500); }
@@ -597,16 +628,23 @@
       var x = new XMLHttpRequest();
       x.open("PUT", davURL(job.dest));
       x.withCredentials = true;
+      x.setRequestHeader("If-None-Match", "*");
+      var stallTimer;
+      function watchProgress() { clearTimeout(stallTimer); stallTimer = setTimeout(function () { x.abort(); }, 120000); }
+      watchProgress();
       x.upload.onprogress = function (e) {
+        watchProgress();
         if (!e.lengthComputable) return;
         var pc = Math.round(e.loaded / e.total * 100);
         job.bar.style.width = pc + "%"; job.st.textContent = pc + "%";
       };
       x.onload = function () {
         if (x.status === 401) { location.href = "/login"; return reject("401"); }
-        if (x.status >= 200 && x.status < 300) resolve(); else reject(x.status === 403 ? t("read_only") : String(x.status));
+        if (x.status >= 200 && x.status < 300) resolve(); else reject(x.status === 403 ? t("read_only") : x.status === 412 ? t("err_exists") : String(x.status));
       };
       x.onerror = function () { reject(t("net_err").split("—")[0].trim()); };
+      x.onabort = function () { reject(t("net_err").split("—")[0].trim()); };
+      x.onloadend = function () { clearTimeout(stallTimer); };
       x.send(job.file);
     });
   }
@@ -660,7 +698,7 @@
   $("newFileBtn").addEventListener("click", function () { promptName("file"); });
   $("refreshBtn").addEventListener("click", function () { load(state.path, true); });
   $("logoutBtn").addEventListener("click", function () {
-    fetch("/api/logout", { method: "POST", credentials: "same-origin" }).catch(function () {}).then(function () { location.replace("/login"); });
+    PV.request("/api/logout", { method: "POST", credentials: "same-origin" }).then(function (response) { if (!response.ok) throw new Error(t("err_generic")); location.replace("/login"); }).catch(function () { toast(t("net_err"), true); });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) {
     b.addEventListener("click", function () { state.view = b.getAttribute("data-view"); store.set("pv-fs-view", state.view); render(); });
@@ -679,14 +717,15 @@
   if (iOS || !("webkitdirectory" in document.createElement("input"))) $("uploadDirBtn").hidden = true;
 
   function applyPerms() {
-    Array.prototype.forEach.call(document.querySelectorAll("[data-w]"), function (n) { if (!state.canWrite) n.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-w]"), function (n) { n.hidden = !state.canWrite || (n.id === "uploadDirBtn" && (iOS || !("webkitdirectory" in document.createElement("input")))); });
     var p = $("perm");
     p.textContent = state.canWrite ? t("read_write") : t("read_only");
     p.className = "perm" + (state.canWrite ? " rw" : "");
     p.hidden = false;
   }
 
-  fetch("/api/info", { credentials: "same-origin" }).then(function (r) {
+  applyPerms();
+  PV.request("/api/info", { credentials: "same-origin" }).then(function (r) {
     if (r.status === 401) { location.replace("/login"); throw new Error("auth"); }
     return r.ok ? r.json() : null;
   }).then(function (info) {

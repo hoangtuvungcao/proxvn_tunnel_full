@@ -31,14 +31,22 @@ func runMCPServer(args []string) {
 	fs := flag.NewFlagSet("mcp", flag.ExitOnError)
 	cfg := loadClientConfig("")
 	server := fs.String("server", cfg.Server, "tunnel server host:port")
+	discoveryURL := fs.String("discovery-url", firstNonEmpty(os.Getenv("PROXVN_DISCOVERY_URL"), cfg.DiscoveryURL), "stable HTTPS connection discovery URL")
 	certPin := fs.String("cert-pin", cfg.CertPin, "server certificate SHA256 pin")
+	fs.StringVar(certPin, "pin", cfg.CertPin, "alias for --cert-pin")
 	_ = fs.Parse(args)
+	manualServer := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "server" {
+			manualServer = true
+		}
+	})
 
 	// stdout carries the protocol; everything else goes to stderr.
 	log.SetOutput(os.Stderr)
 	log.SetPrefix("[proxvn-mcp] ")
 
-	m := &mcpServer{server: *server, certPin: strings.ToLower(strings.TrimSpace(*certPin)), tunnels: map[string]*mcpTunnel{}}
+	m := &mcpServer{server: *server, discoveryURL: strings.TrimSpace(*discoveryURL), disableDefaultDiscovery: manualServer, certPin: strings.ToLower(strings.TrimSpace(*certPin)), tunnels: map[string]*mcpTunnel{}}
 	m.serve(os.Stdin, os.Stdout)
 }
 
@@ -52,13 +60,15 @@ type mcpTunnel struct {
 }
 
 type mcpServer struct {
-	server  string
-	certPin string
-	mu      sync.Mutex
-	tunnels map[string]*mcpTunnel
-	seq     int
-	outMu   sync.Mutex
-	out     *json.Encoder
+	server                  string
+	discoveryURL            string
+	disableDefaultDiscovery bool
+	certPin                 string
+	mu                      sync.Mutex
+	tunnels                 map[string]*mcpTunnel
+	seq                     int
+	outMu                   sync.Mutex
+	out                     *json.Encoder
 }
 
 type rpcRequest struct {
@@ -265,14 +275,16 @@ func (m *mcpServer) start(proto, host string, port int, sub string) (string, boo
 	m.mu.Unlock()
 
 	cl := &client{
-		serverAddr:      m.server,
-		localAddr:       net.JoinHostPort(host, strconv.Itoa(port)),
-		clientID:        fmt.Sprintf("mcp-%s-%s", hostname, id),
-		protocol:        proto,
-		subdomain:       strings.ToLower(strings.TrimSpace(sub)),
-		certFingerprint: m.certPin,
-		state:           tunnel.NewStateMachine(),
-		ctrlQueue:       tunnel.NewControlMessageQueue(),
+		serverAddr:              m.server,
+		discoveryURL:            m.discoveryURL,
+		disableDefaultDiscovery: m.disableDefaultDiscovery,
+		localAddr:               net.JoinHostPort(host, strconv.Itoa(port)),
+		clientID:                fmt.Sprintf("mcp-%s-%s", hostname, id),
+		protocol:                proto,
+		subdomain:               strings.ToLower(strings.TrimSpace(sub)),
+		certFingerprint:         m.certPin,
+		state:                   tunnel.NewStateMachine(),
+		ctrlQueue:               tunnel.NewControlMessageQueue(),
 	}
 	go func() {
 		if err := cl.run(); err != nil {
@@ -349,7 +361,5 @@ func (c *client) publicURL() string {
 
 func stopClient(c *client) {
 	atomic.StoreUint32(&c.exitFlag, 1)
-	if c.control != nil && c.done != nil {
-		c.closeControl()
-	}
+	c.closeControl()
 }

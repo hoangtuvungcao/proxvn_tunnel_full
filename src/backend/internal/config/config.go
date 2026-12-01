@@ -12,6 +12,7 @@ import (
 // Config chứa tất cả cấu hình hệ thống
 type Config struct {
 	Server       ServerConfig
+	SSH          SSHConfig
 	Database     DatabaseConfig
 	Auth         AuthConfig
 	Monitoring   MonitoringConfig
@@ -62,6 +63,36 @@ type ServerConfig struct {
 	// AutoSelfSignedHTTPS generates a self-signed wildcard cert for HTTP_DOMAIN
 	// when no certificate is found (works with Cloudflare SSL mode "Full").
 	AutoSelfSignedHTTPS bool
+}
+
+// SSHConfig configures the zero-install SSH gateway
+// (ssh -p 2222 -R0:localhost:3000 host). Anonymous sessions run under a
+// stricter policy than the native client because they need no download.
+type SSHConfig struct {
+	// Port for the SSH gateway; 0 = no dedicated port.
+	Port int
+	// OnHTTPSPort also accepts SSH on the HTTPS port (ssh -p 443 ...), which
+	// passes firewalls that only allow web traffic. The gateway is enabled
+	// when Port > 0 or OnHTTPSPort is set.
+	OnHTTPSPort bool
+	// Anonymous allows sessions without an API key.
+	Anonymous bool
+	// AnonymousTCP allows anonymous raw TCP tunnels (HTTP is always allowed
+	// when Anonymous is on).
+	AnonymousTCP bool
+	// AnonTTL is the hard lifetime of an anonymous session.
+	AnonTTL time.Duration
+	// AnonMaxPerIP caps concurrent anonymous sessions per IP (IPv6: per /64).
+	AnonMaxPerIP int
+	// AnonMaxTotal caps concurrent anonymous sessions on the whole server.
+	AnonMaxTotal int
+	// AnonBandwidthKBps throttles each anonymous tunnel (both directions shared).
+	AnonBandwidthKBps int
+	// AnonQuotaMB ends an anonymous session after this much traffic.
+	AnonQuotaMB int
+	// AnonWarning shows a click-through warning page to browser visitors of
+	// anonymous HTTP tunnels (anti-phishing).
+	AnonWarning bool
 }
 
 // DatabaseConfig cấu hình database
@@ -148,6 +179,9 @@ type NotificationConfig struct {
 	SMTPUser     string
 	SMTPPassword string
 	SMTPFrom     string
+	// SMTPFromName is the display name ("ProxVN"); SMTPDailyLimit caps mails per 24 h.
+	SMTPFromName   string
+	SMTPDailyLimit int
 
 	WebhookEnabled bool
 	WebhookURL     string
@@ -205,6 +239,18 @@ func Load() (*Config, error) {
 			BinDir:              getEnv("BIN_DIR", ""),
 			DataDir:             getEnv("DATA_DIR", "."),
 			AutoSelfSignedHTTPS: getEnvBool("AUTO_SELF_SIGNED_HTTPS", true),
+		},
+		SSH: SSHConfig{
+			Port:              getEnvInt("SSH_GATEWAY_PORT", 0),
+			OnHTTPSPort:       getEnvBool("SSH_ON_HTTPS", false),
+			Anonymous:         getEnvBool("SSH_ANONYMOUS", true),
+			AnonymousTCP:      getEnvBool("SSH_ANON_TCP", true),
+			AnonTTL:           getEnvDuration("SSH_ANON_TTL", 60*time.Minute),
+			AnonMaxPerIP:      getEnvInt("SSH_ANON_MAX_PER_IP", 2),
+			AnonMaxTotal:      getEnvInt("SSH_ANON_MAX_TOTAL", 300),
+			AnonBandwidthKBps: getEnvInt("SSH_ANON_BANDWIDTH_KBPS", 2048),
+			AnonQuotaMB:       getEnvInt("SSH_ANON_QUOTA_MB", 1024),
+			AnonWarning:       getEnvBool("SSH_ANON_WARNING", true),
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
@@ -274,7 +320,9 @@ func Load() (*Config, error) {
 			SMTPPort:         getEnvInt("SMTP_PORT", 587),
 			SMTPUser:         getEnv("SMTP_USER", ""),
 			SMTPPassword:     getEnv("SMTP_PASSWORD", ""),
-			SMTPFrom:         getEnv("SMTP_FROM", "noreply@proxvn.com"),
+			SMTPFrom:         getEnv("SMTP_FROM", ""), // empty = SMTP_USER
+			SMTPFromName:     getEnv("SMTP_FROM_NAME", "ProxVN"),
+			SMTPDailyLimit:   getEnvInt("SMTP_DAILY_LIMIT", 450),
 			WebhookEnabled:   getEnvBool("WEBHOOK_ENABLED", false),
 			WebhookURL:       getEnv("WEBHOOK_URL", ""),
 			TelegramEnabled:  getEnvBool("TELEGRAM_ENABLED", false),

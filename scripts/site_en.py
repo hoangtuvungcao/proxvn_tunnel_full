@@ -7,38 +7,41 @@ def build_en(m):
 
     # ------------------------------------------------------------------ home
     faq = [
-        ("Is ProxVN really free?", "Yes. The public server is free for personal, educational and development use, with no session time limit and no interstitial warning page in front of your tunnels. Running costs are covered by ads on this website and sponsors — never inside your tunnel."),
-        ("How is ProxVN different from ngrok?", "TCP, UDP and folder sharing are included in the free tier, there is no browser warning page, logged-in users can reserve subdomains for free, and the whole stack is open source so you can self-host it."),
-        ("Is it secure?", "The connection between your machine and the server is encrypted with TLS and the server certificate is pinned automatically, so nobody can impersonate it; UDP traffic is encrypted with AES-GCM. ProxVN does not store the content of your traffic."),
-        ("Does it support WebSockets and large uploads?", "Yes. HTTP tunnels are fully streamed, so WebSockets, Server-Sent Events, long polling and multi-gigabyte uploads/downloads work without being limited by server memory."),
-        ("Which platforms are supported?", "Windows, macOS (Intel and Apple Silicon), Linux (x86-64 and ARM64) and Android (Termux). Each build is a single self-contained binary."),
-        ("Can I run my own server?", "Yes. One command installs the server on an Ubuntu/Debian VPS, including the admin console, user accounts, IP blocking and real-time statistics."),
+        ("What does ProxVN do?", "It gives an app or service running on your machine an address other people can reach over the Internet. Install the ProxVN client on that machine, keep your app running, then share the address it prints."),
+        ("Does my computer need to stay on?", "Yes. Your machine, your app and the ProxVN client all need to stay running and connected. Closing the client, stopping the app, sleeping the machine or losing Internet access interrupts the link. ProxVN does not upload or host a copy of your app."),
+        ("Do I need an account?", "You can try a tunnel without an account when the server permits it. An account lets you associate tunnels with your workspace and reserve available web names, subject to server policy. Check the Console for registration availability and your limits."),
+        ("Is the public service free?", "The official public service is offered without a ProxVN subscription fee. It is shared infrastructure with configurable limits, and availability or speed is not guaranteed. If you run your own server, you pay your hosting provider and any domain costs."),
+        ("Where should I install the client?", "Install it on the machine that can reach your app: Windows, macOS, Linux or Android with Termux. Start your app first, confirm its local address works, then point ProxVN at the same port."),
+        ("Can I keep the same web address?", "Sign in, reserve an available name in the Console and use that name in your client command. Reservations follow the server's limits and inactivity policy. Keeping a name does not keep an offline app reachable."),
+        ("Is a shared link private?", "Treat it as a public address. Anyone who obtains it may try to use the service behind it. Keep your app's authentication enabled, protect shared folders with a password and never publish API keys, passwords or development secrets."),
+        ("When should I run my own server?", "Use your own server when you need to choose the domain, set account rules or operate the service yourself. You will need a publicly reachable server and must maintain it. The server walkthrough covers installation, configuration, backups and upgrades."),
+        ("Does ProxVN prevent DDoS attacks?", "The server has connection, session and request limits to reduce some abuse. These cannot stop a distributed attack that fills the server's Internet connection. A CDN only filters traffic that actually passes through it; direct TCP, UDP and control connections need protection from the hosting or network provider. A public link does not guarantee DDoS protection."),
     ]
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
     app_ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN",
               "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android",
               "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-              "description": "Free and stable ngrok alternative: expose localhost to the Internet over HTTPS, TCP and UDP.",
+              "description": "Share a local web app, service or folder through a public Internet address with the ProxVN client.",
               "url": SITE + "/", "downloadUrl": SITE + "/download", "softwareVersion": V}
     org_ld = {"@context": "https://schema.org", "@type": "Organization", "name": "ProxVN", "url": SITE + "/",
               "logo": SITE + "/assets/img/icon-512.png", "sameAs": ["https://github.com/hoangtuvungcao/proxvn_tunnel_full"]}
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "ProxVN", "url": SITE + "/", "inLanguage": "en"}
 
     features = [
-        ("globe", "Instant HTTPS", "Every tunnel gets <code>https://name.__HTTP_DOMAIN__</code> with a valid certificate. WebSockets, SSE and keep-alive included."),
-        ("terminal", "TCP for anything", "SSH, Remote Desktop, MySQL, PostgreSQL, Redis… Public ports are assigned randomly and never collide with busy ports."),
-        ("game", "UDP for games", "Minecraft Bedrock, Palworld, Counter-Strike. UDP is AES-GCM encrypted and relayed natively — no TCP-over-UDP lag."),
-        ("folder", "Folder sharing", "Send one link to let others browse, download or upload files. Mount it as a network drive via WebDAV."),
-        ("bot", "MCP for AI agents", "<code>proxvn mcp</code> lets Claude Code, Cursor and other agents open tunnels to test webhooks and demos."),
-        ("shield", "Secure by default", "TLS 1.2+ with automatic certificate pinning, rate limiting and abuse blocking. Nothing is ever injected into your traffic."),
+        ("globe", "Share a web app", "HTTP is the connection used by web apps. ProxVN gives yours an HTTPS link, so visitors can open it in a browser over an encrypted connection."),
+        ("terminal", "Connect to other services", "TCP carries a continuous connection, as used by remote access and databases. Only publish services you intend to expose, with their own login protection."),
+        ("game", "Connect compatible games", "UDP sends individual packets, which some games and voice tools use. Choose the mode your application requires; each game may need additional configuration."),
+        ("folder", "Share a folder", "Let someone browse or download selected files. WebDAV is an optional way to open that folder as a network drive. Add a password before sharing private files."),
+        ("bot", "Connect an AI tool", "MCP is a standard that lets an AI application call tools. ProxVN's MCP mode can let a compatible application create a link to your local app."),
+        ("shield", "Keep control of access", "Encrypted connections protect traffic in transit, but a public link still needs your app's access controls. Stop the tunnel when sharing is finished."),
     ]
     feat_html = "".join(f'<div class="card"><div class="ic">{icon(i)}</div><h3>{t}</h3><p>{d}</p></div>' for i, t, d in features)
     use_cases = [
-        ("/docs/webhook", "webhook", "Test webhooks", "Stripe, PayPal, GitHub, Telegram bots — straight to your dev machine."),
-        ("/docs/game-server", "game", "Host a game server", "Play with friends without touching your router."),
-        ("/docs/file-sharing", "folder", "Send large files", "Share a folder behind a password-protected link."),
-        ("/docs/mcp", "bot", "Let AI test for you", "Agents open a public URL for the app they are building."),
+        ("/docs/webhook", "webhook", "Receive app notifications", "Test a webhook: a request another service sends to your app when an event happens."),
+        ("/docs/game-server", "game", "Play with friends", "Connect a compatible game server running on your own machine."),
+        ("/docs/file-sharing", "folder", "Share selected files", "Publish a folder with a password and stop sharing when you finish."),
+        ("/docs/mcp", "bot", "Work with an AI tool", "Give a compatible AI application a way to create a link for testing."),
     ]
     uc_html = "".join(f'<a class="card" href="{h}"><div class="ic">{icon(i)}</div><h3>{t}</h3><p>{d}</p></a>' for h, i, t, d in use_cases)
     faq_html = "".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in faq)
@@ -48,8 +51,8 @@ def build_en(m):
   <div class="container hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span><span data-status>Checking server status…</span></span>
-      <h1>Expose localhost to the Internet <span class="hl">in one command</span></h1>
-      <p class="lead">ProxVN is a <b>free, stable</b> ngrok alternative. HTTPS, TCP, UDP and folder sharing in a single binary — no sign-up, no warning pages, no session limits.</p>
+      <h1>Share an app on your computer <span class="hl">with an Internet link</span></h1>
+      <p class="lead">Run the ProxVN client beside your app, then share the public address it gives you. Useful for showing a website, testing incoming requests, connecting a game or sharing selected files.</p>
       <div class="install" data-tabs data-os>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="linux">Linux</button>
@@ -61,14 +64,14 @@ def build_en(m):
         <div data-panel="mac" hidden>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
         <div data-panel="win" hidden>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}</div>
         <div data-panel="android" hidden>{cmd("pkg install curl && curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-        <p class="install-note">Then run <code>proxvn http 3000</code> — or just <code>proxvn</code> for a guided setup.</p>
+        <p class="install-note">If your web app already runs on port <code>3000</code>, run <code>proxvn http 3000</code>. Or run <code>proxvn</code> for guided setup. Keep your app, the client and your machine running.</p>
       </div>
       <div class="hero-cta">
         <a class="btn btn-primary" href="/docs/">Get started {icon("arrow")}</a>
-        <a class="btn btn-ghost" href="/download">{icon("download")} Download</a>
+        <a class="btn btn-ghost" href="/download">{icon("download")} Install for your OS</a>
       </div>
       <div class="trust">
-        <span>{icon("check")} Free, no time limits</span>
+        <span>{icon("check")} Free public service; limits apply</span>
         <span>{icon("check")} Windows · macOS · Linux · Android</span>
         <span>{icon("check")} Open source &amp; self-hostable</span>
       </div>
@@ -82,18 +85,18 @@ def build_en(m):
   </div>
 </section>
 
-<section class="band" aria-label="Live statistics">
+<section class="band" aria-label="How sharing works">
   <div class="container"><div class="stats">
-    <div class="stat"><b data-stat="tunnels">–</b><span>Tunnels online</span></div>
-    <div class="stat"><b data-stat="by_protocol.http">–</b><span>HTTP tunnels</span></div>
-    <div class="stat"><b data-stat="by_protocol.tcp">–</b><span>TCP tunnels</span></div>
-    <div class="stat"><b data-stat="uptime_seconds">–</b><span>Uptime</span></div>
+    <div class="stat"><b>Your app</b><span>Runs on your machine</span></div>
+    <div class="stat"><b>The client</b><span>Connects your app to ProxVN</span></div>
+    <div class="stat"><b>Public link</b><span>Comes from the relay server</span></div>
+    <div class="stat"><b>Your visitor</b><span>Uses that link to reach your app</span></div>
   </div></div>
 </section>
 
 <section id="features">
   <div class="container">
-    <div class="section-head"><span class="kicker">Features</span><h2>Everything you need to share a local service</h2><p>One tool instead of ngrok, frp and port forwarding. Simple enough for beginners, solid enough for engineering teams.</p></div>
+    <div class="section-head"><span class="kicker">What it can do</span><h2>Choose what you want to share</h2><p>A tunnel is the connection that carries visitors' traffic to your running app. New to these terms? See the <a href="/docs/glossary">plain-language glossary</a>.</p></div>
     <div class="grid grid-3">{feat_html}</div>
   </div>
 </section>
@@ -102,12 +105,13 @@ def build_en(m):
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">3 steps</span><h2>From your laptop to the Internet in a minute</h2></div>
+    <div class="section-head"><span class="kicker">3 steps</span><h2>Start with an app that works on your machine</h2></div>
     <div class="steps">
-      <div class="step"><h3>Install</h3><p>One command on Linux, macOS or Windows — or download the binary.</p>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-      <div class="step"><h3>Start a tunnel</h3><p>Point it at the port your app is running on.</p>{cmd("proxvn http 3000")}</div>
-      <div class="step"><h3>Share the link</h3><p>Send the HTTPS link to anyone. Log in to keep a fixed name.</p>{cmd("proxvn http 3000 --subdomain myapp")}</div>
+      <div class="step"><h3>Install the client</h3><p>Install on the same machine as your app. This example is for Linux/macOS; use the Windows command above or the <a href="/download">installation page</a>.</p>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
+      <div class="step"><h3>Connect your app</h3><p>For a website already working at <code>http://localhost:3000</code>, open another terminal and run:</p>{cmd("proxvn http 3000")}</div>
+      <div class="step"><h3>Share the address</h3><p>Copy the address printed by the client. For a chosen name such as <code>myapp</code>, sign in and reserve it first:</p>{cmd("proxvn http 3000 --subdomain myapp")}</div>
     </div>
+    <p>Follow the <a href="/blog/run-client">complete client walkthrough</a> for account setup, other platforms and background use. A reserved name follows the server's rules; it does not keep your app online for you.</p>
   </div>
 </section>
 
@@ -120,29 +124,39 @@ def build_en(m):
 
 <section>
   <div class="container">
-    <div class="section-head"><span class="kicker">Console</span><h2>Everything visible, in real time</h2><p>A web console for your own tunnels and — for operators — the whole server: live metrics, users, IP blocking, ads and SEO. <a href="/docs/console">Tour the Console →</a></p></div>
-    <div class="showcase">
-      <figure class="shot"><img src="/assets/img/screens/console-system.webp?v={V}" alt="Live system overview" loading="lazy" width="1440" height="900"><figcaption>Live system overview</figcaption></figure>
-      <div class="stack-shots">
-        <figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v={V}" alt="Every tunnel, searchable, one-click disconnect" loading="lazy" width="1440" height="900"><figcaption>Every tunnel, searchable, one-click disconnect</figcaption></figure>
-        <figure class="shot"><img src="/assets/img/screens/console-mobile.webp?v={V}" alt="Works on your phone" loading="lazy" width="390" height="844" style="max-width:220px;margin:0 auto"><figcaption>Works on your phone</figcaption></figure>
-      </div>
+    <div class="section-head"><span class="kicker">Your account</span><h2>Manage what you share</h2><p>The Console is the website where you sign in and manage your own tunnels, names and account key. <a href="/docs/console">Learn how to use it →</a></p></div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Your connections</h3><p>Find the tunnels associated with your account, copy their public addresses and stop a connection when sharing is finished.</p></div>
+      <div class="card"><h3>Your web names</h3><p>Reserve an available name for a web link, view the matching client command and release a name you no longer need. Limits and inactivity rules apply.</p></div>
+      <div class="card"><h3>Your account key</h3><p>Use your private API key to connect the client to your account. An API key is a password for a program: keep it out of screenshots, shared commands and source code.</p></div>
     </div>
   </div>
 </section>
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">Compare</span><h2>ProxVN vs ngrok (free plan)</h2><p>Full breakdown in <a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a>.</p></div>
+    <div class="section-head"><span class="kicker">Choose how to use it</span><h2>Public service or your own server?</h2><p>Both use the same ProxVN client. A server is the Internet-connected machine that relays traffic to it; it does not replace the machine running your app.</p></div>
     <div class="table-wrap"><table>
-      <tr><th></th><th>ProxVN</th><th>ngrok Free</th></tr>
-      <tr><td>Browser warning page</td><td class="yes">None</td><td class="no">Yes</td></tr>
-      <tr><td>Reserved subdomains</td><td class="yes">Yes (free account)</td><td class="no">One random static domain</td></tr>
-      <tr><td>TCP / UDP tunnels</td><td class="yes">Yes / Yes</td><td class="no">Card required / No</td></tr>
-      <tr><td>Folder sharing (WebDAV)</td><td class="yes">Yes</td><td class="no">No</td></tr>
-      <tr><td>MCP server for AI agents</td><td class="yes">Built in</td><td class="no">No</td></tr>
-      <tr><td>Self-host the whole stack</td><td class="yes">Yes, open source</td><td class="no">No</td></tr>
+      <tr><th>Question</th><th>Official public service</th><th>Your own ProxVN server</th></tr>
+      <tr><td>What do I install?</td><td>The client on the machine running your app.</td><td>The client, plus the server on a publicly reachable machine such as a VPS (a rented virtual server).</td></tr>
+      <tr><td>Who runs the relay?</td><td>The public-service operator.</td><td>You maintain the server, updates, backups and access rules.</td></tr>
+      <tr><td>Which address do visitors use?</td><td>A name or public port provided by the service.</td><td>Your configured domain or server address.</td></tr>
+      <tr><td>What does it cost?</td><td>No ProxVN subscription fee; service limits apply.</td><td>ProxVN is open source. Your hosting provider and domain registrar may charge fees.</td></tr>
+      <tr><td>Who sets limits?</td><td>The public-service operator; check your account.</td><td>You configure account policies within your server's capacity.</td></tr>
+      <tr><td>Where do I start?</td><td><a href="/blog/run-client">Follow the client walkthrough</a>.</td><td><a href="/blog/self-host-server">Follow the server walkthrough</a>.</td></tr>
     </table></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="container">
+    <div class="section-head"><span class="kicker">Before you share</span><h2>Service limits and responsibilities</h2><p>The values below come from this server's public policy. They are configurable, may change and are not an availability or performance guarantee. Your account can have different limits; check the Console.</p></div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Active tunnels per account</h3><p data-policy="tunnels_per_account">Check your account</p><p>A tunnel is one active connection published by the client.</p></div>
+      <div class="card"><h3>Reserved web names per account</h3><p data-policy="reserved_names_per_account">Check your account</p><p>Only available names can be reserved.</p></div>
+      <div class="card"><h3>Reserved-name inactivity rule</h3><p><span data-policy="reserved_name_idle_days">Check your account</span></p><p>Unused reservations may expire under the server's policy.</p></div>
+    </div>
+    <div class="callout"><p>Keep your machine, app and client online. Connection quality depends on your network, the relay and the application. Protect private services with a login; do not share passwords or keys. Read the <a href="/terms">terms</a>, <a href="/privacy">privacy notice</a> and <a href="/docs/client">client handbook</a> before publishing sensitive content.</p></div>
   </div>
 </section>
 
@@ -154,11 +168,12 @@ def build_en(m):
   </div>
 </section>
 """
-    page("index.html", "ProxVN – Free ngrok alternative: HTTPS, TCP & UDP tunnels",
-         "Expose localhost to the Internet in one command. ProxVN is a free, stable ngrok alternative with HTTPS, TCP, UDP, WebSockets and folder sharing. No sign-up required.",
+    page("index.html", "ProxVN – Share your local app with an Internet link",
+         "Install the ProxVN client to share a running web app, service or folder. Learn how it works, what stays online, account limits and when to run your own server.",
          body, active="/", jsonld=[app_ld, faq_ld, org_ld, site_ld])
 
     # ------------------------------------------------------------------ docs
+    m.build_client_guide(m)
     docs_page("index", "Quick start", "Install ProxVN and expose localhost to the Internet in a minute: HTTP, TCP, UDP and folder sharing, no sign-up.", f"""
 <h1>Quick start</h1>
 <p class="lead">ProxVN exposes a service running on your machine (web app, API, SSH, game server…) to the Internet through an encrypted tunnel. No router configuration, no static IP, no account needed.</p>
@@ -167,12 +182,12 @@ def build_en(m):
 {cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}
 <p><b>Windows</b> (PowerShell):</p>
 {cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}
-<p>Or grab a binary from the <a href="/download">download page</a>. ProxVN is a <b>single file</b> with no dependencies.</p>
+<p>See the <a href="/download">installation page</a> for prerequisites, Android/Termux, command checks and PATH help.</p>
 <h2 id="run">2. Start your first tunnel</h2>
 <p>If your web app runs on <code>localhost:3000</code>:</p>
 {cmd("proxvn http 3000")}
 <p>You get an HTTPS link like <code>https://abc123.__HTTP_DOMAIN__</code> that works from anywhere.</p>
-<div class="callout ok"><p><b>Don't remember the commands?</b> Run <code>proxvn</code> with no arguments (or double-click it on Windows) and answer a few questions.</p></div>
+<div class="callout ok"><p><b>Don't remember the commands?</b> Run <code>proxvn</code> in a terminal with no arguments. If no config file exists, it asks a few setup questions; otherwise it uses your saved configuration.</p></div>
 <h2 id="modes">3. Modes</h2>
 <div class="table-wrap"><table>
 <tr><th>You want to</th><th>Command</th><th>Result</th></tr>
@@ -181,28 +196,32 @@ def build_en(m):
 <tr><td>SSH, Remote Desktop, databases</td><td><code>proxvn tcp 22</code></td><td><code>__TUNNEL_HOST__:PORT</code></td></tr>
 <tr><td>Game servers</td><td><code>proxvn udp 19132</code></td><td><code>__TUNNEL_HOST__:PORT</code> (UDP)</td></tr>
 <tr><td>Share a folder</td><td><code>proxvn share ./docs</code></td><td>Password-protected web + WebDAV link</td></tr>
+<tr><td>Nothing to install, just <code>ssh</code></td><td><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code></td><td><code>https://xxx.__HTTP_DOMAIN__</code> · <a href="/docs/ssh">details</a></td></tr>
 </table></div>
 <h2 id="next">4. Next steps</h2>
+<p>Need every step and its expected result? Follow the <a href="/docs/client">complete client guide</a>, the <a href="/blog/run-client">client walkthrough</a> or the <a href="/blog/self-host-server">VPS self-hosting walkthrough</a>. The EN/VI button opens the matching translation of each page.</p>
 <ul>
-<li><a href="/docs/account">Create a free account</a> to reserve subdomains and run more tunnels.</li>
+<li><a href="/docs/account">Create a free account</a> to reserve subdomains and manage tunnels with account-specific limits.</li>
 <li><a href="/docs/webhook">Receive webhooks</a> from Stripe, PayPal, GitHub or Telegram locally.</li>
 <li><a href="/docs/mcp">Use ProxVN from Claude Code or Cursor</a> via MCP.</li>
-<li><a href="/docs/self-host">Run your own server</a> with a single command.</li>
+<li><a href="/docs/self-host">Run your own server</a>: DNS, firewall, installation, certificates, clients, backups and upgrades.</li>
 </ul>""")
 
     docs_page("cli", "CLI reference", "Every ProxVN client command, flag and config option: http, tcp, udp, share, login, lang, mcp, background services.", f"""
 <h1>CLI reference</h1>
+<p>This page is a command reference. The <a href="/docs/client">complete client guide</a> walks through installation, localhost checks, account setup, background services and removal.</p>
 <p class="lead">Everything has sensible defaults — most of the time all you need is <code>proxvn http &lt;port&gt;</code>.</p>
+<div class="callout warn"><p><b>Upgrading from 8.x to 9.x:</b> upgrade the server and every client together. All 8.x TCP, HTTP and UDP clients are incompatible with this release. Existing Console sessions must sign in again; changing a password also invalidates that account's sessions.</p></div>
 <h2 id="commands">Commands</h2>
 <div class="table-wrap"><table>
 <tr><th>Command</th><th>Description</th></tr>
-<tr><td><code>proxvn</code></td><td>Interactive setup for first-time users</td></tr>
+<tr><td><code>proxvn</code></td><td>Interactive setup when run in a terminal without an existing config; otherwise use configured defaults</td></tr>
 <tr><td><code>proxvn http &lt;port&gt;</code></td><td>HTTP/HTTPS tunnel — WebSockets, SSE and large uploads supported</td></tr>
 <tr><td><code>proxvn tcp &lt;port&gt;</code></td><td>Raw TCP tunnel (SSH, RDP, MySQL, PostgreSQL, Redis…)</td></tr>
 <tr><td><code>proxvn udp &lt;port&gt;</code></td><td>AES-GCM encrypted UDP tunnel for games and realtime apps</td></tr>
 <tr><td><code>proxvn share &lt;folder&gt;</code></td><td>Share a folder over web + WebDAV with a generated password</td></tr>
 <tr><td><code>proxvn login &lt;api-key&gt;</code></td><td>Link tunnels to your account (key from the Console)</td></tr>
-<tr><td><code>proxvn logout</code></td><td>Remove the saved API key</td></tr>
+<tr><td><code>proxvn logout</code></td><td>Remove the key in <code>~/.proxvn/config.json</code>; environment tokens and keys in other files remain</td></tr>
 <tr><td><code>proxvn lang en|vi</code></td><td>Switch the CLI language</td></tr>
 <tr><td><code>proxvn mcp</code></td><td>Run the MCP server for AI agents</td></tr>
 <tr><td><code>proxvn version</code></td><td>Print the version</td></tr>
@@ -210,18 +229,25 @@ def build_en(m):
 <h2 id="flags">Flags</h2>
 <div class="table-wrap"><table>
 <tr><th>Flag</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>--config</code></td><td>auto-discover</td><td>Read defaults from a specified JSON file</td></tr>
+<tr><td><code>--proto</code></td><td><code>tcp</code></td><td><code>http</code>, <code>tcp</code> or <code>udp</code>; normally selected by the subcommand</td></tr>
+<tr><td><code>--port</code></td><td><code>80</code></td><td>Local port; a positional port also works</td></tr>
+<tr><td><code>--token</code></td><td>environment/config</td><td>Account API key; no token means an anonymous tunnel</td></tr>
 <tr><td><code>--subdomain</code></td><td>random</td><td>Preferred HTTP subdomain (3–32 chars: a-z, 0-9, -)</td></tr>
 <tr><td><code>--host</code></td><td><code>localhost</code></td><td>Forward to another machine on your LAN, e.g. <code>192.168.1.10</code></td></tr>
-<tr><td><code>--server</code></td><td><code>__TUNNEL_HOST__:__TUNNEL_PORT__</code></td><td>Tunnel server address (self-hosting)</td></tr>
+<tr><td><code>--server</code></td><td><code>tunnel.proxvn.io.vn:8882</code></td><td>Tunnel server address; set this for a self-hosted server</td></tr>
 <tr><td><code>--cert-pin</code></td><td>automatic</td><td>Override the server certificate pin. Normally not needed: official servers are pinned in the client and self-hosted servers are remembered on first connect</td></tr>
+<tr><td><code>--insecure</code></td><td><code>false</code></td><td>Disable certificate verification, including pinning; testing only</td></tr>
 <tr><td><code>--id</code></td><td>hostname</td><td>Display name in the Console</td></tr>
 <tr><td><code>--ui=false</code></td><td><code>true</code></td><td>Plain log output instead of the live terminal UI</td></tr>
 <tr><td><code>--lang</code></td><td>auto</td><td><code>en</code> or <code>vi</code> (also <code>PROXVN_LANG</code>)</td></tr>
-<tr><td><code>--permissions</code></td><td><code>rw</code></td><td>Folder sharing: <code>r</code>, <code>rw</code>, <code>rwx</code></td></tr>
+<tr><td><code>--file</code></td><td>off</td><td>Share a directory; equivalent to <code>proxvn share &lt;folder&gt;</code></td></tr>
+<tr><td><code>--permissions</code></td><td><code>rw</code></td><td><code>r</code> reads; <code>rw</code> also writes/deletes; <code>rwx</code> currently has the same file operations and does not execute programs</td></tr>
 <tr><td><code>--user</code>, <code>--pass</code></td><td><code>proxvn</code>, generated</td><td>Credentials for shared folders</td></tr>
 </table></div>
 <h2 id="config">Config file</h2>
-<p>ProxVN reads <code>~/.proxvn/config.json</code> or a <code>proxvn.json</code> next to the binary. Precedence: <b>flags &gt; config file &gt; defaults</b>.</p>
+<p>ProxVN uses the first readable, valid JSON config: an explicit <code>--config</code> path, or otherwise <code>PROXVN_CONFIG</code>, <code>proxvn.json</code> beside the binary, <code>proxvn.json</code> in the working directory, then <code>~/.proxvn/config.json</code>. Files are not merged. An explicit path disables fallback to the other locations.</p>
+<p>Flags override config values, which override built-in defaults. For the API key the order is <code>--token</code> → <code>PROXVN_TOKEN</code> → config <code>token</code>. Language uses <code>--lang</code> → <code>PROXVN_LANG</code> → config <code>lang</code> → <code>LC_ALL</code>/<code>LC_MESSAGES</code>/<code>LANG</code>, falling back to English. Built-in forwarding defaults are <code>localhost:80</code>, TCP and terminal UI enabled.</p>
 {pre('''{
   "server": "__TUNNEL_HOST__:__TUNNEL_PORT__",
   "proto": "http",
@@ -230,6 +256,7 @@ def build_en(m):
   "lang": "en",
   "token": "pvn_xxx (written by proxvn login)"
 }''')}
+<p>Certificate pin order is an explicit/configured <code>cert_pin</code>, then the official server's built-in pin, then the host:port entry in <code>~/.proxvn/known_servers.json</code>. A new self-hosted server is trusted on first use; independently verify its initial SHA-256 fingerprint when authenticity matters.</p>
 <h2 id="background">Run in the background</h2>
 <h3>Linux (systemd)</h3>
 {pre('''# /etc/systemd/system/proxvn-myapp.service
@@ -245,57 +272,76 @@ User=youruser
 
 [Install]
 WantedBy=multi-user.target''')}
-{cmd("sudo systemctl enable --now proxvn-myapp")}
+<p>Replace <code>youruser</code> with the Linux account that installed ProxVN and saved its login. Run <code>command -v proxvn</code> and use that absolute binary path in <code>ExecStart</code>; the installer may choose <code>~/.local/bin</code>. For account tunnels, specify that user's absolute config path with <code>--config</code>. See the <a href="/docs/client#background">complete background-service example</a>.</p>
+{pre('''sudo systemctl daemon-reload
+sudo systemctl enable --now proxvn-myapp
+sudo systemctl status proxvn-myapp --no-pager
+sudo journalctl -u proxvn-myapp -n 50 --no-pager''')}
 <h3>Windows</h3>
 <p>Put a shortcut to <code>proxvn.exe http 3000 --ui=false</code> in <code>shell:startup</code>, or use Task Scheduler with an "At log on" trigger.</p>
 <h3>Docker Compose</h3>
+<p>Prepare the executable on Linux, or a Linux/WSL2 environment with the same architecture as the container. Run these commands in the Compose project directory. The installer selects the matching Linux build and verifies SHA-256 before you copy it into the mounted file. Windows/macOS executables cannot run in a Linux container.</p>
+{pre('''curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+install -m 0755 "$(command -v proxvn)" ./proxvn-linux
+./proxvn-linux version''')}
+<p>Press <code>q</code> to leave <code>less</code> after reading the script. Add this client service to an existing Compose project with a <code>web</code> service listening on port 80 on the same network:</p>
 {pre('''services:
   tunnel:
     image: alpine:3.20
-    command: sh -c "wget -qO /proxvn https://__SITE_DOMAIN__/bin/client/proxvn-linux-amd64 && chmod +x /proxvn && /proxvn http web:80 --ui=false"
+    volumes:
+      - ./proxvn-linux:/usr/local/bin/proxvn:ro
+    command: ["/usr/local/bin/proxvn", "http", "80", "--host", "web", "--ui=false"]
     restart: unless-stopped''')}
+<p>The <code>./proxvn-linux</code> executable must match the container's architecture. The numeric port and <code>--host</code> are separate arguments. The client makes outbound connections; it needs no published container port. See the <a href="/docs/client#install">installation and verification instructions</a> if preparation fails.</p>
 <h2 id="reconnect">Automatic reconnect</h2>
-<p>If the network drops, the client reconnects with backoff (2s → 30s) and <b>keeps the same subdomain / port</b> for 10 minutes, so links you've shared keep working.</p>""")
+<p>If the network drops, the client retries with backoff from 2s to 30s plus jitter (folder sharing: 3s to 30s). Addresses are held for 10 minutes for anonymous tunnels or 24 hours for account tunnels. See <a href="/docs/addresses">addresses and reconnects</a> for the reservation rules.</p>""")
 
-    docs_page("account", "Accounts & reserved names", "Create a free ProxVN account to reserve subdomains, manage tunnels from the Console and get higher limits.", f"""
+    docs_page("account", "Accounts & reserved names", "Create a free ProxVN account to reserve subdomains, manage tunnels, verify email and recover your password.", f"""
 <h1>Accounts &amp; reserved names</h1>
-<p class="lead">ProxVN works without an account. A free account lets you <b>reserve subdomains</b>, see and stop your tunnels from the browser, and raises your limits.</p>
+<p class="lead">ProxVN works without an account. A free account lets you <b>reserve subdomains</b> and see and stop your tunnels from the browser, with account-specific limits shown in the Console.</p>
 <h2 id="signup">1. Sign up</h2>
 <p>Open the <a href="/console/">Console</a>, choose <b>Sign up</b>, and enter a username, email and password.</p>
+<p>Registration can be disabled by the administrator. When SMTP is available, the server sends a verification link valid for 24 hours. If the email-verification policy is enabled, unverified regular accounts cannot sign in or use account features; administrators can still sign in. When the policy is off, an unverified account can still be used. If the message is missing, enter your username or email on the sign-in screen and choose <b>Resend verification email</b>. The button waits 60 seconds between requests. If mail is disabled or unavailable, a new message cannot be sent; you can still open an earlier link and refresh your status in the Console.</p>
 <h2 id="login">2. Log in from your machine</h2>
 <p>In the Console go to <b>Account → API key</b>, copy the command and run it once:</p>
 {cmd("proxvn login pvn_xxxxxxxxxxxxxxxx")}
-<p>The key is stored in <code>~/.proxvn/config.json</code> (mode 600). From then on, every tunnel is linked to your account.</p>
+<p>The key is stored in <code>~/.proxvn/config.json</code> (mode 600) and is used when that is the active config file. A <code>proxvn.json</code> beside the binary/in the working directory or <code>PROXVN_CONFIG</code> can take precedence; files are not merged. <code>PROXVN_TOKEN</code> and <code>--token</code> can also override the saved key. See <a href="/docs/client#config">explicit configuration selection</a>. <code>proxvn logout</code> only removes the key in the user config, not environment tokens or keys in other files.</p>
 <h2 id="reserve">3. Reserve a subdomain</h2>
 <p>In the Console open <b>Subdomains</b> and reserve e.g. <code>myshop</code>. Only your account can use <code>https://myshop.__HTTP_DOMAIN__</code>:</p>
 {cmd("proxvn http 3000 --subdomain myshop")}
 <div class="callout"><p>Each account has a limit on reserved names and concurrent tunnels (shown in the Console). System names such as <code>www</code>, <code>api</code> and <code>admin</code> are reserved.</p></div>
 <h2 id="console">4. Manage from the Console</h2>
-<ul><li>Live view of your tunnels, bandwidth and connections.</li><li>Stop a tunnel remotely.</li><li>Rotate your API key if it leaks (the old one stops working immediately).</li><li>Change your password.</li></ul>""")
+<ul><li>Live view of your tunnels, bandwidth and connections.</li><li>Stop a tunnel remotely.</li><li>Rotate your API key if it leaks (the old one stops working immediately).</li><li>View your email and verification status, request another verification message when mail is available, refresh status after following a link, view your profile and change your password. Password changes invalidate existing Console/API sessions.</li></ul>
+<h2 id="recovery">5. Email and password recovery</h2>
+<p>Choose <a href="/console/#/forgot">Forgot password?</a> on the sign-in screen. When SMTP is available, the server sends a single-use link valid for 30 minutes. The response does not reveal whether an account exists. If SMTP is not configured or mail is temporarily unavailable, the request reports that mail is unavailable; contact the server administrator.</p>
+<p>With SMTP enabled, verified mailboxes can receive security notices for unfamiliar-IP sign-ins, password changes/resets, email changes and API-key changes, according to the administrator's alert settings. Announcements are sent only to verified addresses that opted in; their unsubscribe link turns off announcements without suppressing security mail.</p>
+<h3 id="profile-api">Email and profile API</h3>
+<p>The Console currently shows your email and verification status, can request another link when mail is available, refresh status after verification and change your password. The profile endpoints below require a Console Bearer token. <code>GET /api/profile</code> returns verification status and any pending email address. <code>PUT /api/profile/email</code> accepts <code>email</code> and your current <code>password</code>; working SMTP is required to send its 24-hour confirmation link. The current address remains on the account until you confirm the new one. Open the confirmation link to apply the new email; the link is single-use and expires after 24 hours. Cancel a pending request with <code>DELETE /api/profile/email</code>. The server applies a 60-second resend limit; when SMTP is disabled or unavailable, an email-change or verification request fails and the current address does not change. <code>POST /api/profile/resend-verification</code> requests another message for an unverified account. <code>PUT /api/profile/prefs</code> accepts <code>lang</code> (<code>en</code>/<code>vi</code>) and <code>marketing_opt_in</code>. <code>GET /api/profile/export</code> downloads JSON containing profile data, tunnels and reserved names, but not the password or API key. There is currently no user self-service account-deletion action in the Console or profile API.</p>""")
 
-    docs_page("console", "Console (web dashboard)", "The ProxVN Console: live tunnels, reserved subdomains and API keys for users; system metrics, users, IP blocking, ports, ads and SEO for administrators.", f"""
+    docs_page("console", "Console (account dashboard)", "Use the ProxVN Console to manage your own tunnels, reserve web names and protect the private API key that connects your client to your account.", f"""
 <h1>Console</h1>
-<p class="lead">The Console at <a href="/console/">/console/</a> is a browser dashboard that also works well on phones. What you see depends on your role: users get their own workspace, administrators also get system administration. English/Vietnamese and light/dark themes are built in.</p>
-<figure class="shot"><img src="/assets/img/screens/console-system.webp?v={V}" alt="Console – system overview" loading="lazy" width="1440" height="900"><figcaption>System overview: tunnels, connections, CPU, memory and bandwidth in real time.</figcaption></figure>
+<p class="lead">The <a href="/console/">Console</a> is your account dashboard in a browser. It lets you manage the tunnels connected with your account, reserve available web names and get the private key your client needs. You can choose English or Vietnamese and a light or dark theme.</p>
+<p>The Console does not run your app or the client for you. Keep both running on your machine while sharing. Need help with a term? Open the <a href="/docs/glossary">glossary</a>.</p>
 <h2 id="users">For users</h2>
 <div class="table-wrap"><table>
-<tr><th>Section</th><th>What it does</th></tr>
-<tr><td><b>My tunnels</b></td><td>Tunnels running with your API key: public address (click to copy), traffic, connections and uptime. <b>Stop</b> any of them remotely.</td></tr>
-<tr><td><b>Subdomains</b></td><td>Reserve or release permanent subdomains, with ready-to-copy usage commands.</td></tr>
-<tr><td><b>Account &amp; API key</b></td><td>A <code>proxvn login</code> command with your key, key rotation (the old key stops working immediately), quick commands for every mode, password change.</td></tr>
+<tr><th>What you want to do</th><th>Where to look</th></tr>
+<tr><td><b>Find or stop your shared app</b></td><td><b>My tunnels</b> lists connections started with your account's API key. Copy the public address to share it. Use <b>Stop</b> to end a connection; stop or change the client too if it tries to reconnect.</td></tr>
+<tr><td><b>Choose a web name</b></td><td><b>Subdomains</b> lets you reserve an available name and copy its client command. A subdomain is the name before the main domain, such as <code>myapp</code> in <code>myapp.__HTTP_DOMAIN__</code>. Reservations follow account limits and the server's inactivity policy.</td></tr>
+<tr><td><b>Connect the client to your account</b></td><td><b>Account &amp; API key</b> provides your private key and login command. Run that command privately on your own machine. See <a href="/docs/account">account setup</a> for configuration details.</td></tr>
+<tr><td><b>Protect your account</b></td><td>Use account settings to change your password or replace an exposed API key. Key replacement invalidates the old key; update the client wherever you saved it. Never paste real keys into a support post or a screenshot.</td></tr>
 </table></div>
-<figure class="shot"><img src="/assets/img/screens/console-mine.webp?v={V}" alt="Console – my tunnels" loading="lazy" width="1440" height="900"></figure>
+<h3>Start using your account</h3>
+<ol><li>Open the Console and sign in. If registration is available, create an account first.</li><li>Find your account's client login command and run it on the machine where ProxVN is installed.</li><li>Start your app, then run the matching ProxVN command. Your connection should appear under <b>My tunnels</b>.</li><li>When you finish, stop the client and confirm the public link is no longer serving your app.</li></ol>
+<p>An account does not make a public link private. Keep authentication enabled in your app, and only share files you intend others to access. Tunnels created without your account key are not associated with your account's list.</p>
 <h2 id="admin">For administrators</h2>
-<div class="table-wrap"><table>
-<tr><th>Section</th><th>What it does</th></tr>
-<tr><td><b>System overview</b></td><td>Tunnels per protocol, open connections, host and process CPU/RAM, goroutines, file descriptors, disk, free ports, and 6-hour bandwidth/tunnel charts. Pushed every 2 seconds over WebSocket.</td></tr>
-<tr><td><b>All tunnels</b></td><td>Search, filter by HTTP/TCP/UDP, see owner, IP and client version. <b>Disconnect</b> with an optional <b>IP block</b> from 1 hour to 30 days.</td></tr>
-<tr><td><b>Users</b></td><td>Create, delete, promote/demote admins, reset API keys, see live tunnels per user.</td></tr>
-<tr><td><b>Security &amp; ports</b></td><td>Blocked IPs (add/remove), every user's reserved subdomains (release), port pool usage, exclusions and ports busy on the host.</td></tr>
-<tr><td><b>Ads, SEO &amp; policy</b></td><td>Google AdSense (auto-generated <code>ads.txt</code>), ad slots, Google Analytics, Search Console/Bing verification, sponsor slot (website + CLI), announcement bar, contact/abuse email, donate link; sign-up toggle, per-account tunnel and subdomain limits, idle subdomain expiry. Applies instantly — no restart.</td></tr>
-</table></div>
-<figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v={V}" alt="Console – all tunnels" loading="lazy" width="1440" height="900"></figure>
-<div class="callout"><p>The Console runs under a strict Content Security Policy with no third-party scripts, ads or tracking. Sessions expire after 24 hours.</p></div>""")
+<p>An administrator is a person trusted to operate a ProxVN server. This role has additional permissions for accounts, service policy and abuse handling. A regular user manages their own workspace; using the public service does not require administrator access.</p>
+<p>If you operate your own server, follow the <a href="/docs/self-host">self-hosting handbook</a> for installation and maintenance. Use separate administrator credentials, grant that role only when necessary and keep configuration secrets private.</p>
+<h3 id="readiness">Before sharing</h3>
+<ul><li>Check that the local app works before starting a tunnel.</li><li>Confirm the public address opens the intended service, with the intended login protection.</li><li>Check your account's limits before reserving a name or adding connections.</li><li>Leave passwords, account keys and private configuration out of screenshots and shared logs.</li></ul>
+<div class="callout"><p>Only enter account credentials on the server you intend to use. Sign out on shared devices. If a key or password is exposed, replace it promptly and review your active tunnels.</p></div>""")
 
     docs_page("addresses", "Addresses, ports & reconnects", "How ProxVN assigns subdomains and ports, keeps your address through network drops and server restarts, and frees addresses that are no longer used.", f"""
 <h1>Addresses, ports &amp; reconnects</h1>
@@ -331,8 +377,9 @@ WantedBy=multi-user.target''')}
 <tr><td>Concurrent tunnels</td><td>20 per IP</td><td>10 per account (configurable)</td></tr>
 <tr><td>Reserved subdomains</td><td>—</td><td>3</td></tr>
 <tr><td>Address hold after disconnect</td><td>10 minutes</td><td>24 hours</td></tr>
-<tr><td>Visitor rate on HTTP tunnels</td><td colspan="2">100 requests/second per visitor IP (flood protection)</td></tr>
-</table></div>""")
+<tr><td>HTTP request rate</td><td colspan="2">Per-visitor request and short-burst limits set by the operator</td></tr>
+</table></div>
+<p>These are software defaults; the operator can change them. See the current account limits in the Console. Request limits reduce some application abuse; they do not protect an Internet connection from a bandwidth-saturating DDoS attack. See <a href="/docs/self-host#ports">network exposure and protection</a> when operating your own server.</p>""")
 
     docs_page("webhook", "Test webhooks on localhost", "Receive webhooks from Stripe, PayPal, GitHub, Shopify, Telegram, payOS or VNPay on your local machine with a stable HTTPS URL — no deploy needed.", f"""
 <h1>Test webhooks on localhost</h1>
@@ -389,16 +436,20 @@ app.listen(8000);''')}
 {cmd("proxvn share ./docs")}
 <p>ProxVN generates a random password and prints the link. Read-only sharing:</p>
 {cmd("proxvn share ./docs --permissions r")}
+<h2 id="permissions">Permissions</h2>
+<p>The default <code>rw</code> permits browsing, downloading, uploading, creating directories, deleting, copying and moving files. Choose <code>r</code> when recipients should only browse and download. <code>rwx</code> currently permits the same file operations as <code>rw</code>; it does not run files or shell commands.</p>
 <h2 id="mount">Mount as a network drive</h2>
 {pre('''# Windows
-net use Z: https://xxxx.__HTTP_DOMAIN__/webdav /user:proxvn PASSWORD
+net use Z: https://xxxx.__HTTP_DOMAIN__/webdav /user:proxvn *
 
 # macOS: Finder → Go → Connect to Server
 https://xxxx.__HTTP_DOMAIN__/webdav
 
 # Linux
 sudo apt install davfs2
+sudo mkdir -p /mnt/proxvn
 sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
+<p>Replace <code>xxxx</code> with the actual name printed by the client. On Windows, <code>*</code> prompts for the password; on Linux enter the share's username/password when the mount command asks.</p>
 <h2 id="security">Security</h2>
 <ul><li>Access is always HTTPS and password protected.</li><li>Paths are confined to the shared folder (no path traversal).</li><li>Closing the window stops sharing immediately.</li></ul>""")
 
@@ -411,7 +462,7 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 <tr><td><code>start_tunnel</code></td><td>Open an <code>http</code>/<code>tcp</code>/<code>udp</code> tunnel for a port and return the public URL</td></tr>
 <tr><td><code>list_tunnels</code></td><td>List open tunnels</td></tr>
 <tr><td><code>stop_tunnel</code></td><td>Close a tunnel by id</td></tr>
-<tr><td><code>check_local_port</code></td><td>Check whether the local app is listening</td></tr>
+<tr><td><code>check_local_port</code></td><td>Check a TCP connection to the local app; this does not verify that a UDP service works</td></tr>
 <tr><td><code>server_status</code></td><td>ProxVN server status</td></tr>
 </table></div>
 <h2 id="claude-code">Claude Code</h2>
@@ -422,50 +473,10 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
     "proxvn": { "command": "proxvn", "args": ["mcp"] }
   }
 }''')}
-<p>If you ran <code>proxvn login</code>, tunnels opened by the agent are linked to your account too. For a self-hosted server add <code>"--server", "tunnel.your-domain:8882"</code> to <code>args</code>.</p>
+<p>In 9.x, MCP-created tunnels are anonymous; MCP does not forward the API key saved by <code>proxvn login</code>. Use the regular CLI for account-linked tunnels and reserved names. For a self-hosted server, add <code>"--server", "tunnel.example.com:8882", "--cert-pin", "VERIFIED_SHA256_PIN"</code> after <code>"mcp"</code> in <code>args</code>; see <a href="/docs/self-host#client">how to obtain your server's pin</a>.</p>
 <div class="callout warn"><p>Tunnels are public. Only let agents expose development apps, never services holding real data.</p></div>""")
 
-    docs_page("self-host", "Self-host a ProxVN server", "Install ProxVN Server on an Ubuntu/Debian VPS with one command: Cloudflare-fronted HTTPS, systemd hardening, kernel tuning and automatic port-conflict avoidance.", f"""
-<h1>Self-host a server</h1>
-<p class="lead">Run ProxVN for your company or community. Minimum: 1 vCPU / 1 GB RAM, Ubuntu 22.04+ or Debian 12+, and a domain managed by Cloudflare.</p>
-<h2 id="dns">1. Cloudflare DNS</h2>
-<div class="table-wrap"><table>
-<tr><th>Type</th><th>Name</th><th>Value</th><th>Proxy</th><th>Used for</th></tr>
-<tr><td>A</td><td><code>@</code></td><td>VPS IP</td><td>On (orange)</td><td>Website, Console</td></tr>
-<tr><td>A</td><td><code>*</code></td><td>VPS IP</td><td>On (orange)</td><td>HTTP tunnels <code>*.domain</code></td></tr>
-<tr><td>A</td><td><code>tunnel</code></td><td>VPS IP</td><td><b>Off</b> (grey)</td><td>Client control :8882 + TCP/UDP</td></tr>
-</table></div>
-<p>Under <b>SSL/TLS → Overview</b> choose <b>Full</b>. The server generates its own origin certificate — nothing to create by hand.</p>
-<h2 id="install">2. Install with one command</h2>
-{cmd("curl -fsSL https://__SITE_DOMAIN__/install-server.sh | sudo bash -s -- --domain example.com")}
-<p>The installer:</p>
-<ul>
-<li>Creates a <code>proxvn</code> system user and <code>/opt/proxvn</code>.</li>
-<li>Writes <code>/etc/proxvn/proxvn.env</code> with a random JWT secret and admin password.</li>
-<li><b>Detects ports already used by other services</b> and adds them to <code>PORT_EXCLUDE</code>; at runtime the server also skips any busy port.</li>
-<li>Installs a hardened systemd service with memory/CPU limits and automatic restart.</li>
-<li>Tunes the kernel (BBR, backlogs, UDP buffers, file descriptors) without touching other services.</li>
-<li>If nginx already owns port 80, adds a bridge only for your domain.</li>
-</ul>
-<h2 id="firewall">3. Firewall (if enabled)</h2>
-{pre('''sudo ufw allow 443/tcp
-sudo ufw allow 8882/tcp
-sudo ufw allow 8882/udp
-sudo ufw allow 10000:20000/tcp
-sudo ufw allow 10000:20000/udp''')}
-<h2 id="config">4. Main settings</h2>
-<div class="table-wrap"><table>
-<tr><th>Variable</th><th>Example</th><th>Meaning</th></tr>
-<tr><td><code>HTTP_DOMAIN</code></td><td><code>example.com</code></td><td>HTTP tunnels are <code>https://id.example.com</code></td></tr>
-<tr><td><code>PUBLIC_HOST</code></td><td><code>tunnel.example.com</code></td><td>Address shown for TCP/UDP tunnels</td></tr>
-<tr><td><code>PUBLIC_PORT_START/END</code></td><td><code>10000</code> / <code>20000</code></td><td>Public port range</td></tr>
-<tr><td><code>PORT_EXCLUDE</code></td><td><code>3000,18787</code></td><td>Ports never assigned to tunnels</td></tr>
-<tr><td><code>MAX_TUNNELS_PER_IP</code></td><td><code>20</code></td><td>Limit for anonymous users</td></tr>
-<tr><td><code>DASHBOARD_BIND</code></td><td><code>127.0.0.1</code></td><td>Keep port 8881 private</td></tr>
-</table></div>
-<p>After editing: <code>sudo systemctl restart proxvn</code>. Logs: <code>journalctl -u proxvn -f</code>. Re-running the installer upgrades binaries and keeps your config and data.</p>
-<h2 id="console">5. Sign in to the Console</h2>
-<p>Clients trust your server automatically on first connect and refuse to connect if its certificate ever changes, so no pin needs to be distributed. Open <code>https://example.com/console/</code>. The initial admin password is stored in <code>/var/lib/proxvn/admin-password.txt</code> — change it after your first login.</p>""")
+    m.build_server_guide(m)
 
     docs_page("troubleshooting", "Troubleshooting", "Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.", f"""
 <h1>Troubleshooting</h1>
@@ -474,49 +485,65 @@ sudo ufw allow 10000:20000/udp''')}
 <h2 id="404">"Tunnel offline" (404)</h2>
 <p>No client currently holds that subdomain: the ProxVN window was closed or the client is reconnecting. Start it again.</p>
 <h2 id="connect">Cannot connect to the server</h2>
-<ul><li>Make sure outbound TCP port <code>__TUNNEL_PORT__</code> isn't blocked (some corporate networks block it).</li><li>Run <code>proxvn version</code> and update from the <a href="/download">download page</a>.</li><li>"Server certificate changed": the server was reinstalled or someone is intercepting the connection. If you trust the change, delete the server's line in <code>~/.proxvn/known_servers.json</code>.</li></ul>
+<ul><li>Make sure outbound TCP port <code>__TUNNEL_PORT__</code> isn't blocked (some corporate networks block it).</li><li>Run <code>proxvn version</code> and update using the commands on the <a href="/download">installation page</a>; 9.x requires matching upgraded clients and server.</li><li>"Server certificate changed": stop and verify the new SHA-256 fingerprint with the operator through a trusted channel. For a confirmed self-hosted rotation, update an explicit/configured pin or remove only that host:port entry from <code>~/.proxvn/known_servers.json</code>. Deleting a remembered entry does not override an official built-in pin; use a verified replacement client or an independently verified <code>--cert-pin</code>. Do not bypass the warning with <code>--insecure</code>.</li></ul>
 <h2 id="subdomain">My subdomain changed to a random one</h2>
 <p>The name is in use, reserved by another account, a system name, or shorter than 3 characters. <a href="/docs/account">Reserve it</a> to keep it permanently.</p>
 <h2 id="limit">"Too many tunnels" or "rate limit"</h2>
-<p>To protect the service, each IP can open a limited number of tunnels and cannot re-register too quickly. Log in for higher limits.</p>
+<p>Anonymous tunnels use a per-IP cap (default 20); account tunnels use a separate per-account cap (default 10). The Console shows current account limits, which are not necessarily higher. Registration and visitor rate limits are separate abuse controls.</p>
 <h2 id="vite">Vite / Next.js "Invalid Host header"</h2>
 <p>ProxVN sends <code>Host: localhost:PORT</code> to your app, so most dev servers work as-is. If yours still refuses, set <code>server.allowedHosts: true</code> (Vite) or read <code>X-Forwarded-Host</code> for the public hostname.</p>""")
 
     # ------------------------------------------------------------------ download
-    rows = [("Windows", "x86-64", "client/proxvn-windows-amd64.exe"), ("macOS", "Apple Silicon (M1–M4)", "client/proxvn-darwin-arm64"),
-            ("macOS", "Intel", "client/proxvn-darwin-amd64"), ("Linux", "x86-64", "client/proxvn-linux-amd64"),
-            ("Linux", "ARM64 (Raspberry Pi 4/5, Graviton, Ampere)", "client/proxvn-linux-arm64"), ("Android", "ARM64 (Termux)", "client/proxvn-android-arm64")]
-    srows = [("Linux", "x86-64", "server/proxvn-server-linux-amd64"), ("Linux", "ARM64", "server/proxvn-server-linux-arm64"),
-             ("Windows", "x86-64", "server/proxvn-server-windows-amd64.exe")]
-    tr = lambda rs: "".join(f'<tr><td>{o}</td><td>{a}</td><td><a class="btn btn-ghost btn-sm" href="/bin/{f}" rel="nofollow">{icon("download")} Download</a></td></tr>' for o, a, f in rs)
-    bc, bc_ld = breadcrumb([("Download", None)])
-    page("download.html", "Download ProxVN – Windows, macOS, Linux, Android", "Download the ProxVN client and server for Windows, macOS, Linux and Android. A single binary, installed in one command.", f"""<div class="container" style="padding:40px 16px 64px;max-width:900px">
-{bc}<h1>Download ProxVN</h1>
-<p class="lead">Every build is a single self-contained binary. The quickest way is the installer:</p>
+    bc, bc_ld = breadcrumb([("Install", None)])
+    page("download.html", "Install ProxVN – Windows, macOS, Linux, Android", "Install ProxVN with the command for your operating system, verify the client and connect your running app. Separate instructions for your own server.", f"""<div class="container prose" style="padding:40px 16px 64px;max-width:900px">
+{bc}<h1>Install ProxVN</h1>
+<p class="lead">Choose your operating system and run its installation command in a terminal. Install the client on the machine that can reach your app. You do not need to install a server to use the official public service.</p>
+<h2 id="client-install">1. Install the client</h2>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
-  <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux / macOS</button><button class="tab" data-tab="win">Windows</button></div>
-  <div data-panel="linux">{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-  <div data-panel="win" hidden>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}</div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="linux">Linux</button><button class="tab" role="tab" data-tab="mac">macOS</button><button class="tab" role="tab" data-tab="win">Windows</button><button class="tab" role="tab" data-tab="android">Android / Termux</button></div>
+  <div data-panel="linux"><p>For Linux x86-64 or ARM64. You need <code>curl</code>, trusted HTTPS certificates and <code>sha256sum</code> (or <code>shasum</code>). On Ubuntu/Debian, install prerequisites if missing:</p>{pre("sudo apt-get update\nsudo apt-get install -y curl ca-certificates coreutils")}
+  {cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}<p>For a normal user, the installer uses <code>~/.local/bin</code>. When run as root, it uses <code>/usr/local/bin</code>. Read the destination it prints.</p></div>
+  <div data-panel="mac" hidden><p>For Intel and Apple Silicon Macs. The installer uses the system's <code>curl</code> and <code>shasum</code> to install the correct build:</p>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}<p>In your normal user account it installs into <code>~/.local/bin</code>. Read the reported directory and follow the PATH check below.</p></div>
+  <div data-panel="win" hidden><p>For Windows x86-64. Open PowerShell in your own user account and run:</p>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}<p>The installer saves <code>proxvn.exe</code> in <code>%LOCALAPPDATA%\\ProxVN</code> and adds that directory to your user PATH. Open a new PowerShell window before the next step. An organization-managed device may require administrator assistance if scripts are blocked.</p></div>
+  <div data-panel="android" hidden><p>For Android ARM64 with Termux. Run these commands inside Termux, without sudo:</p>{pre("pkg update\npkg install curl coreutils\ncurl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}<p>The client is installed into Termux's <code>$PREFIX/bin</code>. Android battery-saving or background restrictions may interrupt a running tunnel.</p></div>
 </div>
-<h2>Client</h2>
-<div class="table-wrap"><table><tr><th>OS</th><th>Architecture</th><th></th></tr>{tr(rows)}</table></div>
-<p class="muted" style="margin-top:12px">Verify downloads with <a href="/bin/SHA256SUMS-client.txt" rel="nofollow">SHA256SUMS-client.txt</a>. On Linux/macOS run <code>chmod +x</code> on the file.</p>
+<p>The installer detects the supported operating system and processor and checks the client file against a SHA-256 checksum from the same HTTPS source before installing it. A checksum detects a mismatched file; it is not an independent publisher signature. To read the script first and understand each step, use the <a href="/docs/client#install">client handbook</a>.</p>
+<h2 id="verify">2. Check the installed command</h2>
+{cmd("proxvn version")}
+<p>You should see the installed version. If the command is not found on Linux/macOS and the reported destination was <code>~/.local/bin</code>, add it to this terminal's PATH and check again:</p>
+{pre('export PATH="$HOME/.local/bin:$PATH"\ncommand -v proxvn\nproxvn version')}
+<p>PATH is the list of directories your terminal searches for commands. To keep the setting, add that export line to the startup file for your shell. On Windows, reopen PowerShell; if needed, run the installed command directly:</p>
+{cmd('& "$env:LOCALAPPDATA\\ProxVN\\proxvn.exe" version', "PS>")}
+<p>If another version still runs, use <code>command -v proxvn</code> on Linux/macOS or <code>Get-Command proxvn -All</code> in PowerShell to find the older installation.</p>
+<h2 id="first-link">3. Connect a running app</h2>
+<p>Start your app first. If it works in a browser at <code>http://localhost:3000</code>, leave it running, open another terminal and run:</p>
+{cmd("proxvn http 3000")}
+<p>Copy the public HTTPS address printed by ProxVN and test it from another device or mobile data. Replace <code>3000</code> with your app's actual port. Keep the app, client and machine online; press <code>Ctrl+C</code> in the client terminal to stop sharing.</p>
+<p>A fresh official client uses <code>tunnel.proxvn.io.vn:8882</code> by default. Installing from another website does not automatically change that built-in server. Existing configuration and command-line options can select a different server; follow the <a href="/docs/client#self-host">private-server client instructions</a> if that is your intention.</p>
+<h2 id="account">4. Attach your account when needed</h2>
+<p>You can try a guest tunnel when server policy allows it. To manage a tunnel in your account or request a reserved web name, sign in to the <a href="/console/">Console</a>, copy your private API key and replace the placeholder below on your own machine:</p>
+{cmd("proxvn login YOUR_PRIVATE_API_KEY")}
+<p>Never publish your real key. The login command saves it locally; it does not test it against the server. Stop and restart your tunnel, then confirm it appears in the Console under <b>My tunnels</b>. If another configuration file or environment token is selected, follow the <a href="/docs/client#config">configuration precedence guide</a>. Complete email verification if the server requests it.</p>
+<p>Continue with the <a href="/blog/run-client">step-by-step client walkthrough</a> or the <a href="/docs/client">full client handbook</a> for other modes, persistent setup, updates and troubleshooting. To update the client, stop it and rerun the installer for your operating system, then check <code>proxvn version</code> again.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
-<h2 style="margin-top:40px">Server (self-host)</h2>
-<p>We recommend the <a href="/docs/self-host">automatic installer</a>. Manual downloads:</p>
-<div class="table-wrap"><table><tr><th>OS</th><th>Architecture</th><th></th></tr>{tr(srows)}</table></div>
-<p class="muted" style="margin-top:12px"><a href="/bin/SHA256SUMS-server.txt" rel="nofollow">SHA256SUMS-server.txt</a></p>
+<h2 id="server-install" style="margin-top:40px">Your own server: a separate installation</h2>
+<p>Only do this if you want to operate the relay yourself. You need an Ubuntu/Debian server with systemd, sudo access, a domain you control and correctly configured DNS and firewall rules. Hosting and domain costs are yours. Read the <a href="/blog/self-host-server">complete server walkthrough</a> before running the installer on that server, including installing curl, CA certificates and less to read the script.</p>
+<p>Replace <code>example.com</code> with your own domain. This installs and configures server software; it is not the client installation command:</p>
+{pre("curl -fsSL https://proxvn.io.vn/install-server.sh -o /tmp/proxvn-install-server.sh\nless /tmp/proxvn-install-server.sh\nsudo bash /tmp/proxvn-install-server.sh --domain example.com --source https://proxvn.io.vn")}
+<p>Press <code>q</code> to leave <code>less</code>. The server installer verifies its downloaded bundle using SHA-256 before replacing installed files. Follow the <a href="/docs/self-host">server handbook</a> for certificates, connecting clients, backups and safe upgrades.</p>
 </div>""", active="/download", jsonld=[bc_ld])
 
     # ------------------------------------------------------------------ blog
+    guides = m.guide_posts()
     posts = [
         ("proxvn-vs-ngrok", "ProxVN vs ngrok: which free tunnel should you use?", "A practical comparison of ProxVN and ngrok's free plan: warning pages, TCP/UDP, reserved names, limits and self-hosting.", "2026-11-30"),
         ("public-localhost-ra-internet", "5 ways to expose localhost to the Internet (and which to pick)", "Port forwarding, a VPS reverse proxy, Cloudflare Tunnel, ngrok and ProxVN: pros and cons of each way to put a local app online.", "2026-11-30"),
     ]
-    cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in posts)
+    all_posts = [(g["slug"], g["title"], g["desc"], "2026-12-01") for g in guides] + posts
+    cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in all_posts)
     bc, bc_ld = breadcrumb([("Blog", None)])
     page("blog/index.html", "ProxVN Blog – Tunnels, webhooks and self-hosting", "Articles about tunnels, webhook testing, game servers, self-hosting and web development tips from the ProxVN team.",
-         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">Practical notes on tunnels, webhooks, self-hosting and shipping apps.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
+         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">End-to-end walkthroughs for installing the client, publishing localhost and hosting your own VPS server. Copy the commands, check each result and use the VI button for the matching Vietnamese guide.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
          active="/blog/", jsonld=[bc_ld])
 
     def post(slug, title, desc, date, content):
@@ -563,6 +590,9 @@ sudo ufw allow 10000:20000/udp''')}
 <h2>Which one?</h2>
 <ul><li><b>Demos, webhooks, collaboration:</b> ProxVN or ngrok.</li><li><b>Long-running with your own domain:</b> Cloudflare Tunnel or <a href="/docs/self-host">self-hosted ProxVN</a>.</li><li><b>Production for real users:</b> deploy to a VPS or cloud.</li></ul>""")
 
+    for guide in guides:
+        post(guide["slug"], guide["title"], guide["desc"], "2026-12-01", guide["content"])
+
     # ------------------------------------------------------------------ legal
     wrap = lambda bc, inner: f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}{inner}</article></div>'
     bc, bc_ld = breadcrumb([("About", None)])
@@ -572,25 +602,27 @@ sudo ufw allow 10000:20000/udp''')}
 <h2>How it's funded</h2>
 <p>The public server is supported by ads on this website (never inside your tunnels), sponsors and community donations. Reliability comes first: limits exist only to keep the service fair and stable for everyone.</p>
 <h2 id="abuse">Report abuse</h2>
-<p>Phishing, malware distribution, illegal content and attacks on other systems are strictly prohibited. If you find a <code>*.__HTTP_DOMAIN__</code> link that violates these rules, email the link and a short description to <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. Reports are handled within 24 hours: the tunnel is blocked and the source IP banned.</p>
+<p>Phishing, malware distribution, illegal content and attacks on other systems are strictly prohibited. If you find a <code>*.__HTTP_DOMAIN__</code> link that violates these rules, email the link and a short description to <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. The operator reviews reports and may disable the connection or restrict access. Review times vary; sending a report does not automatically block a link.</p>
 <h2>Contact</h2>
 <p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Source: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Privacy", None)])
     page("privacy.html", "Privacy Policy – ProxVN", "ProxVN privacy policy: what data we collect, cookies, advertising and your rights.", wrap(bc, """
 <h1>Privacy Policy</h1>
-<p class="meta">Last updated: November 30, 2026</p>
+<p class="meta">Last updated: December 1, 2026</p>
 <h2>1. Data we collect</h2>
 <ul><li><b>When you use a tunnel:</b> connecting IP address, connection time, protocol, assigned subdomain/port and total traffic volume. We use this to operate the service, prevent abuse and produce statistics. We do <b>not</b> store the content of your traffic.</li>
-<li><b>When you create an account:</b> username, email and password (stored as a bcrypt hash).</li>
-<li><b>When you visit this website:</b> standard server access logs.</li></ul>
+<li><b>When you create or use an account:</b> username, email, bcrypt password hash, API key, role, email-verification status, language/news preferences, sign-in IP history and optional profile details you choose to provide (display name and avatar). Avatars are kept with the account and served through authenticated account routes; uploaded images are decoded and re-encoded by the server. We do not ask for a date of birth, phone number, home address or government ID for a standard account. Verification/reset links use single-use tokens whose hashes are stored in the database. When you request an email change, the current address stays on the account until the new address is verified; the pending address is stored until it is confirmed or cancelled.</li>
+<li><b>When you visit this website:</b> hosting/network infrastructure may record access logs according to its configuration. Fonts use the device's installed system fonts; the site does not load Google Fonts.</li></ul>
 <h2>2. Cookies and advertising</h2>
-<p>This website may show ads from Google AdSense and use Google Analytics. These third parties, including Google, use cookies to serve ads based on your prior visits to this or other websites. You can opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a> or <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>.</p>
-<p>The Console only uses your browser's local storage for your login session; it contains no ads or third-party tracking.</p>
+<p>When enabled and configured by the administrator, public pages load Google AdSense and/or Google Analytics. Those services may use cookies and process visit data under their own policies. You can manage personalised ads at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a> or <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>. Applicable consent-management requirements must be configured by the operator; the application's readiness report does not certify them.</p>
+<p>The site and Console use browser local storage for preferences; the Console also stores its login session there. The Console contains no ads or third-party tracking scripts.</p>
+<p>When SMTP is configured, the mail provider processes recipient addresses and message contents for verification, recovery and enabled security alerts. Security notices may include the sign-in IP and browser user agent. Announcements require a verified address and opt-in; use their unsubscribe link to stop announcements.</p>
 <h2>3. Retention and sharing</h2>
-<p>Connection logs are kept for at most 30 days. We do not sell personal data. Data is only disclosed to competent authorities where required by law.</p>
-<h2>4. Your rights</h2>
-<p>You can ask to access, correct or delete your account and related data by contacting <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a>.</p>"""), jsonld=[bc_ld])
+<p>The application does not enforce a universal 30-day log-retention period: infrastructure logs follow operator settings. Account sign-in IPs unused for over 180 days are pruned when that account next signs in. Account data persists until removed, and automatic database backups default to seven days when enabled. Hosting, network and configured mail/analytics/advertising providers process data needed for those services. We do not sell personal data; legally required disclosures may also be made.</p>
+<h2>4. Your choices and rights</h2>
+<p>In the Console, you can currently view your email and verification status, request another verification message, refresh verification status and change your password. Other profile actions require an authenticated profile API Bearer token: <code>PUT /api/profile/display-name</code> sets the display name; <code>POST/GET/DELETE /api/profile/avatar</code> uploads, views or removes the avatar; <code>PUT /api/profile/prefs</code> changes language and optional announcements; <code>PUT /api/profile/email</code> requests an email change (effective only after confirmation at the new address), while <code>DELETE /api/profile/email</code> only cancels a pending request; and <code>GET /api/profile/export</code> downloads the account-data export. There is currently no self-service account-deletion route or action in the Console or profile API. Contact <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">the service operator</a> to request account deletion or ask about access, correction or other rights available under laws that apply to you. Infrastructure logs and database backups follow their configured retention periods.</p>
+<p>This notice describes the application's current behavior; it is not a legal determination or a guarantee of compliance. Privacy obligations depend on who operates the service, where users are located, and how data and third-party services are used. A public-service operator or self-host operator must publish its own accurate legal identity and contact details, purposes and lawful basis, processor and transfer information, retention periods, and process for handling rights requests, as applicable.</p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Terms", None)])
     page("terms.html", "Terms of Service – ProxVN", "ProxVN terms of service and acceptable use policy.", wrap(bc, """

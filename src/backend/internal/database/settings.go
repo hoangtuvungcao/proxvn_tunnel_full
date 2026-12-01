@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -58,19 +59,27 @@ func (d *Database) StartMaintenance(backupDir string, every time.Duration, reten
 	if retentionDays <= 0 {
 		retentionDays = 7
 	}
-	run := func() {
-		if _, err := d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);"); err != nil {
-			log.Printf("[database] checkpoint: %v", err)
+	run := func(ctx context.Context) {
+		if _, err := d.db.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE);"); err != nil {
+			if ctx.Err() == nil {
+				log.Printf("[database] checkpoint: %v", err)
+			}
+			return
 		}
-		_, _ = d.db.Exec("PRAGMA optimize;")
-		_, _ = d.db.Exec("DELETE FROM reservations WHERE expires_at < CURRENT_TIMESTAMP")
+		_, _ = d.db.ExecContext(ctx, "PRAGMA optimize;")
+		_, _ = d.db.ExecContext(ctx, "DELETE FROM reservations WHERE expires_at < CURRENT_TIMESTAMP")
+		if ctx.Err() != nil {
+			return
+		}
 		if err := os.MkdirAll(backupDir, 0o750); err != nil {
 			log.Printf("[database] backup dir: %v", err)
 			return
 		}
 		name := filepath.Join(backupDir, "proxvn-"+time.Now().Format("20060102-150405")+".db")
-		if _, err := d.db.Exec("VACUUM INTO ?", name); err != nil {
-			log.Printf("[database] backup failed: %v", err)
+		if _, err := d.db.ExecContext(ctx, "VACUUM INTO ?", name); err != nil {
+			if ctx.Err() == nil {
+				log.Printf("[database] backup failed: %v", err)
+			}
 			return
 		}
 		// Retention
@@ -95,13 +104,24 @@ func (d *Database) StartMaintenance(backupDir string, every time.Duration, reten
 		}
 		log.Printf("[database] maintenance done, backup %s", filepath.Base(name))
 	}
-	go func() {
-		time.Sleep(2 * time.Minute)
-		run()
+	d.startBackground(func(ctx context.Context) {
+		delay := time.NewTimer(2 * time.Minute)
+		defer delay.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-delay.C:
+		}
+		run(ctx)
 		t := time.NewTicker(every)
 		defer t.Stop()
-		for range t.C {
-			run()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				run(ctx)
+			}
 		}
-	}()
+	})
 }

@@ -3,10 +3,11 @@ package main
 import (
 	"bytes"
 	"crypto/tls"
-	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -18,6 +19,9 @@ import (
 // request leaked idle connections). Only used by servers older than v8.
 var legacyHTTPClient = &http.Client{
 	Timeout: 30 * time.Second,
+	// A reverse proxy returns redirects to the visitor; following them here
+	// can unexpectedly contact another host with a visitor's request.
+	CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
 	Transport: &http.Transport{
 		// Local dev servers often use self-signed certs; the hop is loopback.
 		// #nosec G402
@@ -40,8 +44,15 @@ func (c *client) handleHTTPRequest(msg tunnel.Message) {
 		scheme = "https"
 	}
 
-	// Build HTTP request
-	req, err := http.NewRequest(msg.Method, fmt.Sprintf("%s://%s%s", scheme, c.localAddr, msg.Path), bytes.NewReader(msg.Body))
+	// Parse only an origin-form request target. Concatenating raw input after
+	// host:port would let a target such as @other-host replace the destination.
+	path, err := url.ParseRequestURI(msg.Path)
+	if err != nil || path.IsAbs() || path.Host != "" || (!strings.HasPrefix(msg.Path, "/") && msg.Path != "*") {
+		c.sendHTTPError(msg.ID, http.StatusBadGateway, "invalid local request target")
+		return
+	}
+	target := &url.URL{Scheme: scheme, Host: c.localAddr, Path: path.Path, RawPath: path.RawPath, RawQuery: path.RawQuery}
+	req, err := http.NewRequest(msg.Method, target.String(), bytes.NewReader(msg.Body))
 	if err != nil {
 		c.sendHTTPError(msg.ID, http.StatusBadGateway, err.Error())
 		return
@@ -55,8 +66,13 @@ func (c *client) handleHTTPRequest(msg tunnel.Message) {
 	// CRITICAL: Rewrite Host header to local address to ensure correct VirtualHost matching
 	// Otherwise Apache/Nginx might serve default content if they don't recognize the public subdomain
 	// Force "localhost" if targeting local loopback to match browser behavior
-	if strings.Contains(c.localAddr, "127.0.0.1") || strings.Contains(c.localAddr, "::1") || strings.Contains(c.localAddr, "localhost") {
+	host, port, _ := net.SplitHostPort(c.localAddr)
+	ip := net.ParseIP(host)
+	if strings.EqualFold(host, "localhost") || (ip != nil && ip.IsLoopback()) {
 		req.Host = "localhost"
+		if port != "80" && port != "443" {
+			req.Host = net.JoinHostPort("localhost", port)
+		}
 	} else {
 		req.Host = c.localAddr
 	}
@@ -69,15 +85,20 @@ func (c *client) handleHTTPRequest(msg tunnel.Message) {
 	// 3. No MITM risk since traffic doesn't leave the machine
 	resp, err := legacyHTTPClient.Do(req)
 	if err != nil {
-		//c.sendHTTPError(msg.ID, http.StatusBadGateway, fmt.Sprintf("Failed to connect to local server: %v", err))
+		c.sendHTTPError(msg.ID, http.StatusBadGateway, "failed to connect to local service")
 		return
 	}
 	defer resp.Body.Close()
 
 	// Read response body
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	const maxResponseBody = 32 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBody+1))
 	if err != nil {
-		//c.sendHTTPError(msg.ID, http.StatusInternalServerError, "Failed to read response")
+		c.sendHTTPError(msg.ID, http.StatusBadGateway, "failed to read local response")
+		return
+	}
+	if len(body) > maxResponseBody {
+		c.sendHTTPError(msg.ID, http.StatusBadGateway, "local response exceeds legacy protocol limit")
 		return
 	}
 

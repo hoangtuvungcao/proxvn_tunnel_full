@@ -3,37 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tự dựng server ProxVN trên VPS – Tài liệu ProxVN</title>
-<meta name="description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
+<title>Tự host ProxVN: cài server và vận hành đầy đủ – Tài liệu ProxVN</title>
+<meta name="description" content="Hướng dẫn Ubuntu/Debian và Docker từng lệnh: DNS, TLS, tin cậy client, firewall, SMTP, sao lưu, nâng cấp và khôi phục.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/self-host">
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/self-host">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/self-host">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/self-host">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="Tự dựng server ProxVN trên VPS – Tài liệu ProxVN">
-<meta property="og:description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
+<meta property="og:title" content="Tự host ProxVN: cài server và vận hành đầy đủ – Tài liệu ProxVN">
+<meta property="og:description" content="Hướng dẫn Ubuntu/Debian và Docker từng lệnh: DNS, TLS, tin cậy client, firewall, SMTP, sao lưu, nâng cấp và khôi phục.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/self-host">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tự dựng server ProxVN trên VPS – Tài liệu ProxVN">
-<meta name="twitter:description" content="Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Tự dựng server ProxVN trên VPS"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Tự dựng server ProxVN trên VPS", "description": "Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/self-host"}</script>
+<meta name="twitter:title" content="Tự host ProxVN: cài server và vận hành đầy đủ – Tài liệu ProxVN">
+<meta name="twitter:description" content="Hướng dẫn Ubuntu/Debian và Docker từng lệnh: DNS, TLS, tin cậy client, firewall, SMTP, sao lưu, nâng cấp và khôi phục.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Tự host ProxVN: cài server và vận hành đầy đủ"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Tự host ProxVN: cài server và vận hành đầy đủ", "description": "Hướng dẫn Ubuntu/Debian và Docker từng lệnh: DNS, TLS, tin cậy client, firewall, SMTP, sao lưu, nâng cấp và khôi phục.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/self-host"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Bỏ qua tới nội dung</a>
@@ -41,65 +43,298 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/vi/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/docs/self-host" hreflang="en" title="English" data-lang-switch>EN</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/docs/self-host" hreflang="en">English</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/docs/self-host" hreflang="en">English</a></nav>
 </header>
 <main id="main">
 <div class="container docs">
-<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/cli">Lệnh & tùy chọn CLI</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Console (trang quản lý)</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host" aria-current="page">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host" aria-current="page">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
 <article class="prose">
-<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Tự dựng server ProxVN trên VPS</nav>
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Tự host ProxVN: cài server và vận hành đầy đủ</nav>
 
-<h1>Tự dựng server trên VPS</h1>
-<p class="lead">Chạy ProxVN cho riêng công ty hoặc cộng đồng của bạn. Yêu cầu tối thiểu: VPS 1 vCPU / 1 GB RAM, Ubuntu 22.04+ hoặc Debian 12+, và một tên miền quản lý trên Cloudflare.</p>
-<h2 id="dns">1. DNS trên Cloudflare</h2>
-<div class="table-wrap"><table>
-<tr><th>Loại</th><th>Tên</th><th>Giá trị</th><th>Proxy</th><th>Dùng cho</th></tr>
-<tr><td>A</td><td><code>@</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Website, Console</td></tr>
-<tr><td>A</td><td><code>*</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Tunnel HTTP <code>*.domain</code></td></tr>
-<tr><td>A</td><td><code>tunnel</code></td><td>IP VPS</td><td><b>Tắt</b> (mây xám)</td><td>Client kết nối :8882 + TCP/UDP</td></tr>
-</table></div>
-<p>Trong <b>SSL/TLS → Overview</b>, chọn chế độ <b>Full</b>. Server tự tạo chứng chỉ origin, bạn không cần tạo chứng chỉ thủ công.</p>
-<h2 id="cai">2. Cài server bằng một lệnh</h2>
-<div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install-server.sh | sudo bash -s -- --domain example.com</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
-<p>Script sẽ:</p>
-<ul>
-<li>Tạo user hệ thống <code>proxvn</code> và thư mục <code>/opt/proxvn</code>.</li>
-<li>Tạo cấu hình <code>/etc/proxvn/proxvn.env</code> với JWT secret và mật khẩu admin ngẫu nhiên.</li>
-<li><b>Tự liệt kê các port đang được dịch vụ khác dùng</b> và ghi vào <code>PORT_EXCLUDE</code>. Ngoài ra lúc chạy, server luôn kiểm tra và bỏ qua port bận.</li>
-<li>Cài service systemd có giới hạn RAM/CPU, tự khởi động lại và sandbox bảo mật.</li>
-<li>Tinh chỉnh kernel (BBR, backlog, buffer UDP, file descriptors) mà không đụng tới cấu hình của dịch vụ khác.</li>
-</ul>
-<h2 id="mo-port">3. Mở firewall (nếu có)</h2>
-<pre><code>sudo ufw allow 443/tcp
+<h1>Tự host ProxVN: cài server và vận hành đầy đủ</h1>
+<p class="lead">Tự chạy server ProxVN 9.x công khai để nối người truy cập tới ứng dụng local của người dùng, kèm website và trang quản lý Console riêng. Tài liệu đi từ cài đặt tới vận hành, sao lưu và khôi phục.</p>
+<p><b>Bạn có cần tự host không?</b> Nếu chỉ muốn chia sẻ ứng dụng, thử webhook hoặc chơi cùng bạn bè, hãy bắt đầu bằng <a href="/vi/blog/run-client">hướng dẫn client</a>; bạn có thể dùng server ProxVN công khai mà không thuê VPS. Tự host khi cần server/domain của riêng mình và sẵn sàng quản lý tài khoản, cập nhật, bảo mật, sao lưu. <b>VPS</b> là máy tính kết nối Internet bạn thuê từ nhà cung cấp hosting; tiền thuê máy/domain tách riêng với phần mềm ProxVN. <b>Client</b> chạy trên máy chứa ứng dụng của bạn. Xem <a href="/vi/docs/glossary">bảng thuật ngữ dễ hiểu</a> khi gặp từ mới.</p>
+<div class="callout"><b>Giá trị minh họa:</b> domain, IP và tên user SSH dùng để cài bên dưới đều là chỗ giữ mẫu cho hệ thống của bạn. Thay <code>example.com</code>, <code>tunnel.example.com</code>, IP tài liệu <code>203.0.113.10</code> và user SSH bằng giá trị của bạn trước khi chạy lệnh. Lệnh ghi <b>VPS</b> chạy trên máy chủ đã thuê; lệnh ghi <b>máy local</b> chạy trên máy chứa ứng dụng. Chọn systemd hoặc Docker cho một server, không chạy cả hai trên cùng các cổng.</div>
+<nav aria-label="Trong trang này"><p><a href="#prepare">Chuẩn bị</a> · <a href="#dns">DNS / TLS</a> · <a href="#install">Cài đặt</a> · <a href="#ports">Cổng mạng</a> · <a href="#verify">Kiểm tra</a> · <a href="#client">Client</a> · <a href="#config">Cấu hình</a> · <a href="#smtp">SMTP</a> · <a href="#backup">Sao lưu / khôi phục</a> · <a href="#upgrade">Nâng cấp</a> · <a href="#docker">Docker</a> · <a href="#troubleshoot">Xử lý lỗi</a></p></nav>
+
+<h2 id="prepare">1. Chuẩn bị VPS và kiểm tra dịch vụ đang có</h2>
+<p>Installer tự động hỗ trợ Ubuntu/Debian dùng systemd trên amd64 hoặc arm64, cần quyền root qua sudo. Chuẩn bị VPS truy cập được từ Internet, domain bạn quản lý và giữ một phiên SSH đang mở. Có thể bắt đầu thử với 1 GiB RAM, nhưng phải đo lưu lượng, số luồng đồng thời, dung lượng đĩa và nhu cầu sao lưu; đây là gợi ý khởi đầu, không phải cam kết tải.</p>
+<p><b>VPS:</b></p>
+<pre><code>sudo apt-get update
+sudo apt-get install -y curl ca-certificates openssl iproute2 dnsutils sqlite3 less
+uname -m
+free -h
+df -h / /var
+sudo ss -lntup
+timedatectl status</code></pre>
+<p>Cổng 443 phải dành được cho ProxVN. Installer dừng nếu chương trình khác chiếm 443; nó không tự di chuyển reverse proxy HTTPS hay chia sẻ listener đó. Với nginx có sẵn trên cổng 80, installer có thể tạo cầu HTTP riêng cho domain vào <code>127.0.0.1:8880</code>. Kiểm tra cấu hình nginx được tạo để tránh trùng quy tắc của bạn. Dùng IP/VPS riêng hoặc tự thiết kế và kiểm thử proxy phía trước nếu website khác đang cần cổng 443.</p>
+
+<h2 id="dns">2. DNS và hai loại chứng chỉ TLS riêng biệt</h2>
+<p><b>DNS</b> là sổ địa chỉ của Internet: nó nối tên như <code>example.com</code> với IP máy chủ. Trong bảng này, <code>A</code> là địa chỉ IPv4, <code>@</code> là domain chính, <code>*</code> áp dụng cho tên như <code>demo.example.com</code>. <b>HTTPS/TLS</b> mã hóa kết nối; <b>chứng chỉ</b> được tin cậy giúp trình duyệt kiểm tra danh tính website. Ở đây <b>origin</b> là VPS của bạn, còn <b>edge</b> là cổng công khai của Cloudflare đứng phía trước.</p>
+<p>Với phương án HTTPS đơn giản, đặt website và wildcard tunnel HTTP sau Cloudflare, còn hostname điều khiển tunnel trỏ thẳng vào VPS. Tạo các bản ghi sau và thay IP minh họa:</p>
+<div class="table-wrap"><table><thead><tr><th>Bản ghi</th><th>Giá trị</th><th>Proxy Cloudflare</th></tr></thead><tbody><tr><td><code>A @</code></td><td><code>203.0.113.10</code></td><td>Proxied trong phương án dùng Cloudflare này</td></tr><tr><td><code>A *</code></td><td><code>203.0.113.10</code></td><td>Proxied cho tên tunnel HTTPS</td></tr><tr><td><code>A tunnel</code></td><td><code>203.0.113.10</code></td><td><b>DNS only</b></td></tr></tbody></table></div>
+<p>Giữ <code>tunnel</code> ở DNS only: client cần kết nối TCP/UDP trực tiếp cổng 8882 và các cổng tunnel TCP/UDP công khai. Không để bản ghi AAAA cũ trỏ tới máy IPv6 khác hoặc không truy cập được. Kiểm tra sau khi DNS cập nhật; bản ghi website Proxied thường trả IP Cloudflare, còn bản ghi tunnel DNS only phải trả về origin của bạn.</p>
+<pre><code>dig +short example.com A
+dig +short check-dns.example.com A
+dig +short tunnel.example.com A
+dig +short tunnel.example.com AAAA</code></pre>
+<p>Trong Cloudflare chọn SSL/TLS <b>Full</b> khi dùng chứng chỉ origin tự ký do installer tạo, và đợi chứng chỉ edge bao phủ domain cùng wildcard. Full mã hóa kết nối edge–origin nhưng không xác thực chứng chỉ origin. Muốn xác thực origin, dùng <b>Full (strict)</b> với chứng chỉ Cloudflare Origin CA hoặc CA công khai hợp lệ cho cả <code>example.com</code> và <code>*.example.com</code>. Chứng chỉ Cloudflare Origin CA dành cho origin nằm sau proxy; trình duyệt không tin cậy chứng chỉ đó khi truy cập thẳng origin.</p>
+<p>Nếu để bản ghi website ở DNS only thay vì qua proxy Cloudflare, bạn phải tự cấp và cài chứng chỉ CA công khai. ProxVN không tự thực hiện quy trình cấp chứng chỉ ACME. Chứng chỉ HTTPS tự ký mặc định sẽ làm trình duyệt báo không tin cậy; bỏ qua cảnh báo đó chưa phải cấu hình production hoàn chỉnh.</p>
+<p>Có <b>hai cặp chứng chỉ</b>: <code>wildcard.crt/key</code> cho HTTPS trình duyệt cổng 443 và <code>server.crt/key</code> cho kết nối client tới server cổng 8882. <b>Pin chứng chỉ điều khiển</b> là mã băm công khai mà client đối chiếu với chứng chỉ server để nhận ra đúng máy chủ mong đợi. Lấy mã này qua kênh đáng tin; có thể chia sẻ mã, còn khóa riêng tương ứng phải giữ bí mật. Gia hạn chứng chỉ website độc lập với việc đổi danh tính kết nối client–server này. <a href="/vi/docs/glossary">Bảng thuật ngữ</a> giải thích các khái niệm cùng nhau.</p>
+
+<h2 id="install">3. Cài server chạy bằng systemd</h2>
+<p><b>VPS:</b> tải và đọc installer rồi chạy với domain và nguồn tải chỉ định rõ. Nguồn upstream bên dưới được ghi cố định có chủ đích, kể cả khi bạn đọc trang này trên bản website tự host.</p>
+<pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
+less install-server.sh
+sudo bash install-server.sh \
+  --domain example.com \
+  --public-host tunnel.example.com \
+  --ports 10000-20000 \
+  --source https://proxvn.io.vn</code></pre>
+<p>Installer tải vào thư mục tạm server, gói website và các client, kiểm tra SHA-256 theo manifest từ nguồn HTTPS rồi mới cài. Hash phát hiện file lệch/hỏng; độ tin cậy vẫn phụ thuộc nguồn tải. Nó tạo user dịch vụ <code>proxvn</code>, cấu hình riêng và dữ liệu bền vững, sinh thông tin đăng nhập ban đầu cùng JWT secret, ghi unit systemd có giới hạn quyền rồi khởi động dịch vụ.</p>
+<div class="table-wrap"><table><thead><tr><th>Tùy chọn</th><th>Tác dụng</th></tr></thead><tbody><tr><td><code>--domain example.com</code></td><td>Bắt buộc ở lần đầu; domain website và gốc tunnel HTTP.</td></tr><tr><td><code>--public-host tunnel.example.com</code></td><td>Hostname công bố cho client và người truy cập TCP/UDP; mặc định tunnel.DOMAIN.</td></tr><tr><td><code>--ports 10000-20000</code></td><td>Dải cấp cổng bao gồm hai đầu, nằm trong 1024–65535.</td></tr><tr><td><code>--no-tune</code></td><td>Bỏ qua chỉnh kernel/sysctl và journald. Giới hạn systemd vẫn được cài.</td></tr><tr><td><code>--no-swap</code></td><td>Không tạo swap file; độc lập với --no-tune.</td></tr><tr><td><code>--no-nginx</code></td><td>Không tạo cầu HTTP nginx tùy chọn.</td></tr><tr><td><code>--no-clients</code></td><td>Bỏ qua tải client; cần tự cung cấp binary để liên kết tải trên website hoạt động.</td></tr><tr><td><code>--from-dir /path/to/bundle</code></td><td>Dùng bundle local đáng tin có proxvn-server chạy được, frontend/ và tùy chọn bin/. Chế độ này không tải từ --source.</td></tr></tbody></table></div>
+<p>Mặc định script ghi thông số mạng vào <code>/etc/sysctl.d/90-proxvn.conf</code>, chọn BBR nếu có (không thì cubic), tăng hàng đợi/buffer/giới hạn file, chỉnh dải cổng tạm nếu trùng dải công khai, và giới hạn dung lượng journald. Nếu chưa có swap hoạt động và chưa tồn tại <code>/swapfile</code>, nó thử tạo swap 512–2048 MiB. Với máy dùng chung, hãy đọc trước các thay đổi toàn máy; dùng cờ bỏ qua nếu bạn tự quản lý tuning.</p>
+<p>Unit đặt <code>MemoryMax</code> bằng 40% RAM máy với tối thiểu 512 MiB, <code>MemoryHigh</code> bằng 85% mức đó, <code>GOMEMLIMIT</code> bằng 75% MemoryMax, cùng <code>LimitNOFILE=1048576</code>. Đây là chính sách tài nguyên, không phải cam kết ứng dụng không bao giờ hết RAM.</p>
+<div class="callout"><b>Thứ tự cấu hình:</b> cờ installer dùng để tạo file môi trường lần đầu. Khi chạy lại, <code>/etc/proxvn/proxvn.env</code> hiện có được giữ nguyên, nên đổi <code>--domain</code> hay <code>--ports</code> không tự chuyển cấu hình. Hãy sửa file đã lưu rồi restart. Không tạo trước một file env thiếu trường, và đừng cho rằng <code>HTTP_DOMAIN=... curl ... | sudo bash</code> cấu hình được dịch vụ; biến đó chỉ áp cho tiến trình curl, còn installer tự sinh file cấu hình.</div>
+
+<h2 id="ports">4. Mở đúng cổng firewall</h2>
+<div class="table-wrap"><table><thead><tr><th>Cổng / giao thức</th><th>Mục đích và phạm vi mở</th></tr></thead><tbody><tr><td><code>443/tcp</code></td><td>HTTPS công khai cho website, Console và tunnel HTTP. Installer cần cổng này còn trống.</td></tr><tr><td><code>80/tcp</code></td><td>Cổng HTTP thường nếu bật. Nginx có sẵn có thể chuyển riêng domain đã chọn vào cổng loopback 8880.</td></tr><tr><td><code>8882/tcp</code></td><td>Kết nối TLS điều khiển và kết nối dữ liệu TCP/HTTP từ client; dùng hostname DNS only.</td></tr><tr><td><code>8882/udp</code></td><td>Kênh UDP điều khiển/dữ liệu công khai dành cho client UDP.</td></tr><tr><td><code>10000–20000/tcp</code><br><code>10000–20000/udp</code></td><td>Dải cấp cổng tunnel công khai mặc định. Chỉ mở đúng dải đã cấu hình và loại trừ cổng của dịch vụ khác.</td></tr><tr><td><code>127.0.0.1:8881/tcp</code></td><td>API, dashboard, health và metrics nội bộ. Giữ bind loopback; Console đã truy cập được qua HTTPS 443.</td></tr><tr><td><code>127.0.0.1:8880/tcp</code></td><td>Cầu HTTP nội bộ tùy chọn khi dịch vụ khác đã dùng cổng 80. Không mở công khai.</td></tr></tbody></table></div>
+<p>Áp dụng quy tắc cho phép tương ứng ở cả firewall/security group nhà cung cấp và firewall hệ điều hành. Giữ cổng SSH thực tế được cho phép và giữ phiên hiện tại mở. Không reset hay bật firewall mù quáng trên máy từ xa. Nếu UFW đã là firewall đang dùng, kiểm tra trước rồi chỉ thêm quy tắc đúng với listener bạn chọn:</p>
+<pre><code>sudo ufw status verbose
+sudo ufw allow 443/tcp
+sudo ufw allow 80/tcp
 sudo ufw allow 8882/tcp
 sudo ufw allow 8882/udp
 sudo ufw allow 10000:20000/tcp
-sudo ufw allow 10000:20000/udp</code></pre>
-<h2 id="cau-hinh">4. Cấu hình chính</h2>
-<div class="table-wrap"><table>
-<tr><th>Biến</th><th>Ví dụ</th><th>Ý nghĩa</th></tr>
-<tr><td><code>HTTP_DOMAIN</code></td><td><code>example.com</code></td><td>Tunnel HTTP có dạng <code>https://id.example.com</code></td></tr>
-<tr><td><code>PUBLIC_HOST</code></td><td><code>tunnel.example.com</code></td><td>Địa chỉ hiển thị cho tunnel TCP/UDP</td></tr>
-<tr><td><code>PUBLIC_PORT_START/END</code></td><td><code>10000</code> / <code>20000</code></td><td>Dải port công khai</td></tr>
-<tr><td><code>PORT_EXCLUDE</code></td><td><code>3000,18787</code></td><td>Port không bao giờ cấp cho tunnel</td></tr>
-<tr><td><code>MAX_TUNNELS_PER_IP</code></td><td><code>20</code></td><td>Giới hạn tunnel cho khách chưa đăng nhập</td></tr>
-<tr><td><code>DASHBOARD_BIND</code></td><td><code>127.0.0.1</code></td><td>Không mở cổng 8881 ra ngoài</td></tr>
-</table></div>
-<p>Sau khi sửa file cấu hình: <code>sudo systemctl restart proxvn</code>. Xem log: <code>journalctl -u proxvn -f</code>.</p>
-<h2 id="console">5. Đăng nhập Console</h2>
-<p>Client tự tin cậy server của bạn ở lần kết nối đầu và từ chối kết nối nếu chứng chỉ thay đổi, nên không cần phát mã pin cho người dùng. Mở <code>https://example.com/console/</code>. Mật khẩu admin ban đầu được lưu ở <code>/var/lib/proxvn/admin-password.txt</code>; hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên.</p>
+sudo ufw allow 10000:20000/udp
+<span class="cm"># only with a dedicated SSH gateway port (SSH_GATEWAY_PORT=2222):</span>
+sudo ufw allow 2222/tcp</code></pre>
+<p>Installer phát hiện cổng đã được bind trong dải công khai khi tạo cấu hình lần đầu và lưu vào <code>PORT_EXCLUDE</code>. Bộ cấp phát khi chạy cũng kiểm tra lại cổng bận. Chủ động loại cổng mà dịch vụ khác có thể cần sau này, ví dụ <code>PORT_EXCLUDE=18787,25000-25100</code>. Cơ chế tránh cổng bận không làm 443 hay 8882 dùng chung được.</p>
+<p><b>Giới hạn bảo vệ DDoS.</b> Giới hạn request/phiên trong ứng dụng giảm được một phần lạm dụng, nhưng không chặn được tấn công phân tán làm nghẽn đường truyền VPS. DDoS là nhiều nguồn cùng gây quá tải dịch vụ. Lọc qua CDN như Cloudflare chỉ áp dụng cho lưu lượng thực sự đi qua proxy đó: ở đây là website và tunnel HTTP(S) đã bật proxy. Tunnel TCP/UDP trực tiếp và kết nối điều khiển client cần biện pháp ở tầng mạng từ nhà cung cấp VPS hoặc mạng phía trên. Hỏi nhà cung cấp về phạm vi bảo vệ này. Giữ đường truy cập SSH và điều khiển client cần thiết, kiểm thử thay đổi trước khi siết giới hạn hoặc quy tắc firewall.</p>
+
+<h2 id="verify">5. Kiểm tra khởi động, HTTPS và quyền quản trị</h2>
+<p><b>VPS:</b></p>
+<pre><code>sudo systemctl is-active proxvn
+sudo systemctl status proxvn --no-pager
+curl --fail --show-error http://127.0.0.1:8881/health
+sudo journalctl -u proxvn -n 80 --no-pager
+sudo ss -lntup | grep -E &#x27;:(80|443|8880|8881|8882)\b&#x27;
+curl --fail --show-error --head https://example.com/
+curl --fail --show-error --head https://example.com/console/</code></pre>
+<p>Kết quả cần có dịch vụ active và JSON health chứa <code>status: ok</code> cùng phiên bản đã cài. Kiểm tra HTTPS công khai phải thành công không cần <code>-k</code> khi chứng chỉ edge/công khai đã sẵn sàng. Health loopback thành công chưa chứng minh DNS, firewall, định tuyến wildcard hay độ tin cậy trình duyệt hoạt động.</p>
+<p>Mở <code>https://example.com/console/</code>. Chỉ đọc thông tin đăng nhập ban đầu trong terminal SSH riêng:</p>
+<div class="cmd"><span class="p">$</span><code>sudo cat /var/lib/proxvn/admin-password.txt</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Đăng nhập rồi đổi mật khẩu trong mục tài khoản. File này ghi mật khẩu ban đầu, không cập nhật theo lần đổi mật khẩu. Sửa <code>ADMIN_PASSWORD</code> về sau không phải cách reset: việc tạo admin chỉ chạy khi database chưa có user. Không đăng file này, file env, token hoặc ảnh chứa thông tin đăng nhập lên yêu cầu hỗ trợ.</p>
+
+<h2 id="client">6. Kết nối client local tới server của bạn và kiểm tra pin</h2>
+<h3 id="discovery">Khuyến nghị: client tự lấy pin chứng chỉ từ website của bạn</h3>
+<p>Khi <code>https://example.com</code> có chứng chỉ được tin cậy công khai (proxy Cloudflare như phần trên, hoặc chứng chỉ của bạn), không cần phát gì cho người dùng. Client 9.x chạy với <code>--server tunnel.example.com:8882</code> mà không có <code>--cert-pin</code> sẽ hỏi <code>/api/public/connection</code> ở <code>https://tunnel.example.com</code> rồi <code>https://example.com</code> qua HTTPS đã xác minh và dùng pin được công bố, chỉ khi địa chỉ tunnel công bố trùng đúng server bạn đã nhập. Khi đó thay <code>server.crt</code> hay chuyển DNS sang VPS mới không cần tải client mới và không phải sửa pin trên máy người dùng. Nếu không vào được website, client dùng chứng chỉ đã tin gần nhất.</p>
+<pre><code>proxvn --server tunnel.example.com:8882 http 3000</code></pre>
+<p>Nếu hostname tunnel không phải <code>tunnel.</code> + domain website, hoặc muốn client đi theo cả khi đổi hostname tunnel, hãy dùng URL discovery; khi đó client lấy cả địa chỉ lẫn pin từ website:</p>
+<pre><code>proxvn --discovery-url https://example.com/api/public/connection http 3000</code></pre>
+<p>Để khỏi gõ lại, thêm <code>"discovery_url": "https://example.com/api/public/connection"</code> vào <code>~/.proxvn/config.json</code> (không kèm <code>server</code> hay <code>cert_pin</code>), hoặc đặt biến <code>PROXVN_DISCOVERY_URL</code>. Giá trị trả về lấy từ Console → Cài đặt kết nối, nơi cũng hiển thị URL này. Khi chuyển server: công bố pin của server mới làm <b>pin kế tiếp</b>, đổi DNS hoặc tunnel host, kiểm tra client kết nối lại, rồi nâng pin mới lên hiện tại và xóa pin cũ. Client gặp chứng chỉ lạ sẽ tải lại discovery một lần trước khi báo lỗi, và không bao giờ tự tin chứng chỉ đó.</p>
+<p>Chỉ dùng pin thủ công bên dưới khi website không có chứng chỉ tin cậy công khai (ví dụ site DNS only dùng chứng chỉ tự ký mặc định), hoặc hệ thống nội bộ/không có Internet.</p>
+<h3 id="manual-pin">Dự phòng: phát pin thủ công</h3>
+<p><b>VPS:</b> tính SHA-256 trên byte DER của chứng chỉ điều khiển và gửi riêng hash công khai này cho người dùng qua kênh đáng tin:</p>
+<pre><code>sudo openssl x509 -in /var/lib/proxvn/server.crt -outform DER \
+  | sha256sum | awk &#x27;{print $1}&#x27;</code></pre>
+<p>Kết quả là 64 ký tự hex không có dấu hai chấm. Đây là hash của <code>server.crt</code>, không phải chứng chỉ website. Sao lưu cả <code>server.crt</code> và khóa riêng; thay cặp này bất ngờ sẽ đổi danh tính client đã ghi nhớ.</p>
+<p><b>Máy local:</b> cài client 9.x từ nguồn tải HTTPS chính thức rồi dán hash đã đối chiếu. Các ví dụ bên dưới dùng biến shell PIN; giá trị này công khai, không phải mật khẩu.</p>
+<pre><code>curl -fsSLo install-proxvn.sh https://proxvn.io.vn/install.sh
+PROXVN_BASE=https://proxvn.io.vn sh install-proxvn.sh
+PIN=PASTE_THE_VERIFIED_64_HEX_CHARACTER_HASH</code></pre>
+<pre><code>proxvn version
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; http 3000
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; tcp 22
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; udp 19132</code></pre>
+<p>Chạy mỗi tunnel trong một terminal và bảo đảm dịch vụ đích đang nghe đúng cổng local. Các ví dụ khách này ghi rõ <code>--token=</code> để không gửi nhầm token tài khoản/môi trường đã lưu sang server mới, và <code>--insecure=false</code> để cấu hình cũ <code>insecure: true</code> không bỏ qua pin. Trên Windows PowerShell dùng <code>$pin = "..."</code> và <code>proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin $pin http 3000</code>. Xem bài <a href="/vi/blog/run-client">hướng dẫn chạy client</a> và <a href="/vi/docs/cli">tham chiếu CLI</a> để thử ứng dụng từng bước và dùng nền tảng khác.</p>
+<p>Nếu không chỉ định pin, server tự host mới được tin cậy ở lần đầu và ghi nhớ theo host:port trong <code>~/.proxvn/known_servers.json</code>. Cách đó không xác thực độc lập được kết nối đầu. Không xử lý cảnh báo đổi chứng chỉ bằng <code>--insecure</code>; hãy xác nhận việc xoay chứng chỉ với người quản trị rồi cập nhật pin cấu hình/chỉ định hoặc chỉ bản ghi host tương ứng đã ghi nhớ.</p>
+<h3>Dùng tài khoản trên đúng server</h3>
+<p>Tạo/đăng nhập tài khoản ở <code>https://example.com/console/</code>, chép API key của chính tài khoản đó trong mục Tài khoản rồi lưu ở máy local. Lệnh login chỉ ghi token, không liên hệ hoặc chọn server. Không gắn <code>--server</code> vào login. Vẫn chỉ định server tự host ở lệnh mở tunnel và không dùng nhầm key tài khoản của server chính thức tại đây.</p>
+<pre><code>proxvn login YOUR_OWN_SERVER_API_KEY
+proxvn --server tunnel.example.com:8882 --insecure=false --cert-pin &quot;$PIN&quot; http 3000 --subdomain myapp</code></pre>
+<p>Lệnh có tài khoản cố ý bỏ <code>--token=</code> để dùng API key của chính server bạn đã lưu. Kiểm tra biến <code>PROXVN_TOKEN</code> đang kế thừa hoặc token trong JSON được chọn/local: chúng có thể lấn giá trị ở cấu hình user mà login vừa cập nhật. Bỏ token môi trường không liên quan hoặc chọn đúng cấu hình riêng cho server trước khi kết nối. Xem <a href="/vi/docs/client#config">thứ tự ưu tiên cấu hình client</a>.</p>
+<p>Đăng ký tên ở Console của bạn nếu cần giữ quyền sở hữu lâu dài. Để khỏi lặp cờ, dùng trình soạn thảo thêm <code>server</code> và <code>cert_pin</code> vào <code>~/.proxvn/config.json</code> hiện có, giữ nguyên token cùng thiết lập khác; không ghi đè file bằng mẫu. Nếu dùng nhiều server, tách các file <code>--config /duong/dan/own-server.json</code> với token đúng cho từng server.</p>
+<pre><code>{
+  &quot;server&quot;: &quot;tunnel.example.com:8882&quot;,
+  &quot;cert_pin&quot;: &quot;PASTE_THE_VERIFIED_64_HEX_CHARACTER_HASH&quot;,
+  &quot;insecure&quot;: false,
+  &quot;token&quot;: &quot;YOUR_OWN_SERVER_API_KEY&quot;,
+  &quot;lang&quot;: &quot;en&quot;
+}</code></pre>
+
+<h2 id="config">7. File, cấu hình và thay chứng chỉ HTTPS</h2>
+<div class="table-wrap"><table><thead><tr><th>Đường dẫn</th><th>Nội dung</th></tr></thead><tbody><tr><td><code>/opt/proxvn/proxvn-server</code></td><td>File chạy đã cài.</td></tr><tr><td><code>/opt/proxvn/frontend/</code></td><td>Website đã sinh, tài liệu và Console.</td></tr><tr><td><code>/opt/proxvn/bin/</code></td><td>Binary tải xuống; bảo đảm cùng major version với server.</td></tr><tr><td><code>/etc/proxvn/proxvn.env</code></td><td>Cấu hình dịch vụ gồm cả bí mật; root:proxvn, quyền 0640.</td></tr><tr><td><code>/var/lib/proxvn/</code></td><td>Database, file phụ SQLite nếu có, khóa điều khiển/HTTPS, thông tin ban đầu, jwt.secret sinh tự động nếu dùng và backups/.</td></tr><tr><td><code>/etc/systemd/system/proxvn.service</code></td><td>Unit dịch vụ, tham số chạy, sandbox và giới hạn tài nguyên.</td></tr></tbody></table></div>
+<pre><code>sudoedit /etc/proxvn/proxvn.env
+sudo systemctl restart proxvn
+sudo systemctl is-active proxvn
+curl --fail --show-error http://127.0.0.1:8881/health</code></pre>
+<p>Đây là các trường không bí mật liên quan, không phải mẫu để ghi đè toàn bộ file env. Giữ JWT secret và các giá trị admin/SMTP hiện có. Giữ <code>HTTP_PLAIN_ADDR=127.0.0.1:8880</code> nếu đang dùng cầu nginx, không chép mù quáng <code>:80</code>. Dùng đường dẫn tuyệt đối; EnvironmentFile của systemd không phải shell script và không mở rộng <code>$HOME</code> hay biến khác trong giá trị.</p>
+<pre><code>HTTP_DOMAIN=example.com
+SITE_DOMAIN=example.com
+PUBLIC_HOST=tunnel.example.com
+TUNNEL_HOST=tunnel.example.com
+HTTP_PORT=443
+HTTP_PLAIN_ADDR=:80
+DASHBOARD_BIND=127.0.0.1
+PUBLIC_PORT_START=10000
+PUBLIC_PORT_END=20000
+PORT_EXCLUDE=18787
+DATA_DIR=/var/lib/proxvn
+DB_PATH=/var/lib/proxvn/proxvn.db
+FRONTEND_DIR=/opt/proxvn/frontend
+BIN_DIR=/opt/proxvn/bin
+AUTO_BACKUP=true
+BACKUP_INTERVAL=24h
+BACKUP_RETENTION_DAYS=7
+SSH_ON_HTTPS=true
+SSH_GATEWAY_PORT=0
+SSH_ANONYMOUS=true</code></pre>
+<h3 id="ssh">Tunnel SSH không cần client</h3>
+<p>SSH gateway cho phép người dùng đưa ứng dụng ra ngoài bằng lệnh <code>ssh</code> có sẵn trên máy (<a href="/vi/docs/ssh">hướng dẫn người dùng</a>). <code>SSH_ON_HTTPS=true</code> nhận SSH ngay trên cổng 443 cạnh HTTPS, nên không cần mở thêm cổng firewall và người dùng ở mạng chặn chặt vẫn kết nối được. Người dùng phải kết nối tới tên <code>tunnel</code> để DNS only, vì proxy CDN chỉ chuyển lưu lượng web. Bản cài mới bật sẵn; với server đang chạy, thêm các dòng sau rồi khởi động lại:</p>
+<pre><code><span class="cm"># SSH tunnels: ssh -p 443 -R0:localhost:3000 tunnel.example.com</span>
+<span class="cm"># Accept SSH on the HTTPS port (no extra firewall rule needed).</span>
+SSH_ON_HTTPS=true
+<span class="cm"># Optional dedicated port, e.g. 2222 (then also: ufw allow 2222/tcp). 0 = none.</span>
+SSH_GATEWAY_PORT=0
+<span class="cm"># false = an API key is required.</span>
+SSH_ANONYMOUS=true
+SSH_ANON_TCP=true
+<span class="cm"># Limits for anonymous tunnels only.</span>
+SSH_ANON_TTL=60m
+SSH_ANON_MAX_PER_IP=2
+SSH_ANON_MAX_TOTAL=300
+SSH_ANON_BANDWIDTH_KBPS=2048
+SSH_ANON_QUOTA_MB=1024
+<span class="cm"># Safety page for browser visitors of anonymous tunnels.</span>
+SSH_ANON_WARNING=true</code></pre>
+<p>Tunnel ẩn danh chạy với giới hạn chặt ở trên, chỉ dùng tên ngẫu nhiên và hiện trang cảnh báo cho người xem bằng trình duyệt; tunnel có API key không bị các giới hạn này. Server chỉ nhận <code>-R</code> (không shell, không chạy lệnh, không sftp, không <code>-L</code> khác), và nhập sai API key nhiều lần sẽ chặn IP nguồn 30 phút. Nếu bị lạm dụng, đặt <code>SSH_ANONYMOUS=false</code>: người dùng có tài khoản vẫn dùng bình thường. Khóa host được tạo một lần tại <code>/var/lib/proxvn/ssh_host_ed25519_key</code>; giữ nó trong bản sao lưu để người dùng không gặp cảnh báo đổi khóa. Dấu vân tay hiện trong Console → Hệ thống và trên <a href="/vi/docs/ssh#verify">trang SSH</a>.</p>
+<p>Để cài chứng chỉ HTTPS đã được cấp cho cả domain gốc và wildcard, đưa file lên VPS rồi chép vào thư mục dữ liệu mà dịch vụ đọc được. Thay cả hai đường dẫn nguồn bên dưới. Với Cloudflare Origin CA, trước tiên tạo/tải chứng chỉ cho hai tên trong Cloudflare, rồi chỉ chuyển sang Full (strict) sau khi các file đã hoạt động.</p>
+<pre><code>sudo install -o proxvn -g proxvn -m 0644 /path/to/fullchain.pem /var/lib/proxvn/wildcard.crt
+sudo install -o proxvn -g proxvn -m 0600 /path/to/privkey.pem /var/lib/proxvn/wildcard.key
+sudo systemctl restart proxvn
+sudo journalctl -u proxvn -n 40 --no-pager
+curl --fail --show-error --head https://example.com/</code></pre>
+<p>Hoặc đặt cả <code>HTTPS_CERT_FILE</code> và <code>HTTPS_KEY_FILE</code> thành đường dẫn tuyệt đối dịch vụ đọc được. Sandbox systemd không đọc file trong thư mục home của bạn. Bộ nạp HTTPS kiểm tra thay đổi chứng chỉ, nhưng quy trình gia hạn phải cung cấp cặp file khớp và đọc được; xác minh kết quả công khai sau mỗi lần gia hạn. Không đổi <code>TLS_CERT_FILE/TLS_KEY_FILE</code> trừ khi chủ động xoay chứng chỉ điều khiển riêng.</p>
+
+<h2 id="smtp">8. SMTP và email tài khoản tùy chọn</h2>
+<p>SMTP tắt mặc định. Thêm cấu hình relay của bạn vào file môi trường riêng; mọi giá trị bên dưới đều minh họa. Dùng mật khẩu SMTP hoặc mật khẩu ứng dụng của relay, không dùng API key website không liên quan SMTP. Cổng 465 dùng TLS ngay từ đầu; các cổng relay được hỗ trợ khác yêu cầu STARTTLS.</p>
+<pre><code>SMTP_ENABLED=true
+SMTP_HOST=smtp.example.net
+SMTP_PORT=587
+SMTP_USER=operator@example.com
+SMTP_PASSWORD=REPLACE_WITH_RELAY_PASSWORD
+SMTP_FROM=operator@example.com
+SMTP_FROM_NAME=ProxVN
+SMTP_DAILY_LIMIT=450</code></pre>
+<pre><code>sudo systemctl restart proxvn
+sudo systemctl is-active proxvn
+sudo journalctl -u proxvn -n 40 --no-pager</code></pre>
+<p>Trong Console → Thiết lập website → Email & bảo mật, kiểm tra trạng thái SMTP và gửi một thư thử tới địa chỉ của bạn. SMTP chấp nhận thư chưa chứng minh thư đã vào Inbox: kiểm tra Inbox/Spam. Chỉ bật bắt buộc xác minh sau khi luồng liên kết hoạt động; đây là chính sách lưu riêng và chỉ có hiệu lực khi SMTP bật. Không công khai file env đã điền. Giới hạn gửi mỗi ngày trong ứng dụng độc lập với quota nhà cung cấp.</p>
+
+<h2 id="backup">9. Sao lưu nhất quán và khôi phục</h2>
+<p>Bảo trì tự động tạo snapshot SQLite nhất quán bằng VACUUM INTO trong <code>/var/lib/proxvn/backups/</code>, mặc định mỗi 24 giờ và giữ bảy ngày. Chỉ các file đó chưa gồm môi trường, JWT/khóa điều khiển hay bản website. Để sao lưu phục vụ nâng cấp/rollback, dừng dịch vụ rồi lưu toàn bộ dữ liệu cùng bản ứng dụng tương ứng. Không chép riêng <code>proxvn.db</code> đang chạy khi có thể còn ghi trong WAL.</p>
+<p><b>VPS:</b> khối lệnh này khởi động lại dịch vụ khi thoát, kể cả khi tạo archive lỗi. Việc dừng làm gián đoạn ngắn các tunnel đang hoạt động.</p>
+<pre><code>backup_dir=&quot;/var/backups/proxvn/manual-$(date -u +%Y%m%dT%H%M%SZ)&quot;
+sudo install -d -m 0700 &quot;$backup_dir&quot;
+(
+  set -eu
+  trap &#x27;sudo systemctl start proxvn&#x27; EXIT
+  sudo systemctl stop proxvn
+  sudo tar -C / -czf &quot;$backup_dir/proxvn-host.tar.gz&quot; \
+    opt/proxvn etc/proxvn var/lib/proxvn \
+    etc/systemd/system/proxvn.service
+  sudo chmod 0600 &quot;$backup_dir/proxvn-host.tar.gz&quot;
+  sudo tar -tzf &quot;$backup_dir/proxvn-host.tar.gz&quot; &gt;/dev/null
+)
+sudo systemctl is-active proxvn
+sudo sha256sum &quot;$backup_dir/proxvn-host.tar.gz&quot;</code></pre>
+<p>Lưu đường dẫn archive và hash được in ra, rồi chép archive tới nơi sao lưu riêng/ngoài VPS. Archive chứa bí mật dùng được; giới hạn truy cập và mã hóa khi lưu nơi khác. Sao lưu riêng các đường dẫn chứng chỉ/khóa tùy chỉnh ngoài cây dữ liệu và systemd override nếu có. Thử khôi phục trên máy khác trước khi cần dùng thật.</p>
+<h3>Khôi phục snapshot đầy đủ tương ứng</h3>
+<p>Với bản cài systemd dùng đường dẫn chuẩn, đặt <code>archive</code> thành đúng file sao lưu đáng tin. Khối lệnh dừng ngay khi lỗi, kiểm tra archive tồn tại, đọc được toàn bộ và có đủ các mục ứng dụng/cấu hình/database/unit bắt buộc trước khi dừng dịch vụ hoặc chuyển dữ liệu. Nó tạo thư mục khôi phục riêng mới và từ chối tái sử dụng thư mục đã có. Dữ liệu hiện tại được chuyển sang chỗ riêng để không trộn WAL/SHM cũ với database phục hồi. Khối này khôi phục đồng thời ứng dụng, cấu hình và dữ liệu; không dùng cho Docker. Hẹn thời gian ngừng và bảo đảm đủ đĩa chứa cả hai bản. Nếu bước sau đó thất bại, dừng lại kiểm tra lỗi và thư mục khôi phục đã giữ; không chạy lại mù quáng.</p>
+<pre><code>(
+  set -eu
+  archive=/var/backups/proxvn/manual-YYYYMMDDTHHMMSSZ/proxvn-host.tar.gz
+  sudo test -f &quot;$archive&quot;
+  sudo test -s &quot;$archive&quot;
+  sudo tar -tzf &quot;$archive&quot; &gt;/dev/null
+  sudo tar -tzf &quot;$archive&quot; \
+    opt/proxvn/proxvn-server etc/proxvn/proxvn.env \
+    var/lib/proxvn/proxvn.db etc/systemd/system/proxvn.service
+  for current_path in /opt/proxvn /etc/proxvn /var/lib/proxvn \
+    /etc/systemd/system/proxvn.service; do
+    sudo test -e &quot;$current_path&quot;
+  done
+  rollback=&quot;/var/backups/proxvn/before-restore-$(date -u +%Y%m%dT%H%M%SZ)-$$&quot;
+  sudo mkdir -m 0700 &quot;$rollback&quot;
+  sudo systemctl stop proxvn
+  sudo mv -T -- /opt/proxvn &quot;$rollback/application&quot;
+  sudo mv -T -- /etc/proxvn &quot;$rollback/config&quot;
+  sudo mv -T -- /var/lib/proxvn &quot;$rollback/data&quot;
+  sudo mv -T -- /etc/systemd/system/proxvn.service &quot;$rollback/proxvn.service&quot;
+  sudo tar -C / -xzf &quot;$archive&quot;
+  sudo systemctl daemon-reload
+  sudo systemctl start proxvn
+  curl --fail --show-error http://127.0.0.1:8881/health
+)</code></pre>
+<p>Nếu chỉ khôi phục một snapshot database tự động, dừng dịch vụ trước, giữ bản toàn bộ thư mục dữ liệu hiện tại, rồi phục hồi snapshot thành <code>proxvn.db</code> với owner <code>proxvn:proxvn</code>, quyền 0600. Không để file phụ của database khác bên cạnh. Giữ chứng chỉ điều khiển và danh tính JWT hiện có trừ khi chủ động phục hồi chúng. Không chạy binary cũ trên database đã được schema mới nâng cấp.</p>
+
+<h2 id="upgrade">10. Nâng cấp bản triển khai 9.x an toàn</h2>
+<ol><li>Tạo snapshot toàn bộ khi dừng dịch vụ như trên. Đọc ghi chú phát hành và thử trước nếu server phục vụ lưu lượng quan trọng.</li><li>Giữ môi trường, database, chứng chỉ/khóa điều khiển và JWT secret. Installer giữ file môi trường/dữ liệu có sẵn và thay binary, frontend/gói tải cùng unit sinh tự động.</li><li>Chạy lại installer với nguồn chính thức chỉ định rõ, sau đó kiểm tra lại health, HTTPS, đăng nhập tài khoản và lưu lượng HTTP/TCP/UDP thật từ mạng khác.</li></ol>
+<pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
+sudo bash install-server.sh --source https://proxvn.io.vn
+sudo systemctl is-active proxvn
+curl --fail --show-error http://127.0.0.1:8881/health
+sudo journalctl -u proxvn -n 80 --no-pager</code></pre>
+<p>Ở bản bảo mật này, nâng cấp <b>toàn bộ</b> client HTTP/TCP/UDP và server lên cùng dòng 9.x. Peer 8.x hoặc không có version bị từ chối; minor/patch trong 9.x tương thích. Phiên Console cũ cần đăng nhập lại. Migration database 7 từ chối email trùng sau khi bỏ khoảng trắng đầu/cuối và không phân biệt hoa thường, không tự gộp tài khoản; xử lý xung đột với chủ tài khoản nếu được báo. Đồng bộ đồng hồ client/server lệch không quá 30 giây để xác thực UDP. Khi rollback phải phục hồi cả ứng dụng và snapshot database trước nâng cấp tương ứng.</p>
+
+<h2 id="docker">11. Phương án Docker Compose trên Linux</h2>
+<p>Dùng cách này thay cho installer systemd. Cài Docker Engine và plugin Compose đúng bản Linux trước. Compose cung cấp dùng <code>network_mode: host</code>: cần cùng các cổng host còn trống và quy tắc firewall như server native. Container chạy UID/GID 1000 và cần thư mục <code>./data</code> bền vững ghi được. Image server biên dịch Go bên trong Docker; còn bộ client tải xuống đầy đủ từ <code>build-all.sh</code> cần thêm bản Go ghi trong <code>src/backend/go.mod</code>, Python 3, tar và sha256sum trên máy build.</p>
+<p><b>VPS / máy build Linux:</b> dùng checkout mới, sửa domain và dải cổng công khai trong <code>.env</code> trước khi chạy. Để <code>ADMIN_PASSWORD</code> trống để sinh mật khẩu ban đầu riêng; không commit file đã điền.</p>
+<pre><code>git clone https://github.com/hoangtuvungcao/proxvn_tunnel_full.git
+cd proxvn_tunnel_full
+cp .env.server.example .env
+chmod 600 .env
+nano .env
+bash build-all.sh
+mkdir -p bin
+sudo install -d -o 1000 -g 1000 -m 0700 data
+docker compose up -d --build proxvn-server
+docker compose ps
+docker compose logs --tail=80 proxvn-server
+curl --fail --show-error http://127.0.0.1:8881/health</code></pre>
+<p><code>build-all.sh</code> sinh website song ngữ, gói server/client và manifest checksum. Nếu bỏ bước này và chỉ build image server, server/Console đóng gói có thể chạy, nhưng cần tự điền <code>./bin</code> được bind mount để liên kết tải client hoạt động. Compose đọc <code>.env</code> qua <code>env_file</code> và ghi đè rõ nơi lưu thành <code>DATA_DIR=/data</code>, <code>DB_PATH=/data/proxvn.db</code>, website <code>/app/frontend</code>, gói tải <code>/app/bin</code>. Không thay bằng đường dẫn dữ liệu tương đối khác.</p>
+<pre><code>docker compose exec proxvn-server cat /data/admin-password.txt
+docker compose exec proxvn-server id
+docker compose restart proxvn-server
+docker compose logs -f proxvn-server</code></pre>
+<p>Lệnh xem mật khẩu ban đầu chỉ dùng trong terminal riêng. Với <code>data/</code> đã có, kiểm tra owner trước khi đổi; không chown mù quáng file không liên quan hoặc ghi đè database hợp lệ. Sau khi đổi môi trường, tạo lại dịch vụ bằng <code>docker compose up -d --force-recreate proxvn-server</code>; restart đơn thuần không nạp lại môi trường container đã đổi của Compose.</p>
+<h3>Sao lưu Docker và chuyển dữ liệu bản cũ</h3>
+<p>Dừng container và lưu <code>data/</code>, <code>.env</code> riêng, file Compose cùng đúng định danh release/image trước khi tạo lại. Giữ WAL/SHM SQLite đi cùng thư mục dữ liệu đã dừng. Bản cũ có thể lưu trong <code>/app/data</code> bên trong container thay vì bind mount: lấy dữ liệu từ container đã dừng trước khi xóa, kiểm tra database/khóa rồi chuyển vào <code>data/</code> host đã được sao lưu riêng với UID/GID 1000. Chưa xóa container cũ khi chưa xác minh bản lấy ra.</p>
+<pre><code>docker compose stop proxvn-server
+<span class="cm"># Chỉ khi đã kiểm tra và xác nhận dữ liệu cũ nằm trong /app/data:</span>
+docker cp proxvn-server:/app/data ./data-container-backup-UNIQUE_NAME
+<span class="cm"># Sau khi xác minh/chuyển đúng dữ liệu host và giữ một bản sao lưu:</span>
+docker compose up -d --build proxvn-server</code></pre>
+<p>Nếu bật giám sát tùy chọn, đặt <code>GRAFANA_PASSWORD</code> riêng ít nhất 16 ký tự trong <code>.env</code> rồi chạy <code>docker compose --profile monitoring up -d</code>. Prometheus 9090 và Grafana 3000 bind loopback. Truy cập qua SSH tunnel, không mở firewall công khai:</p>
+<pre><code>ssh -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 ubuntu@203.0.113.10</code></pre>
+
+<h2 id="troubleshoot">12. Xử lý lỗi theo từng lớp</h2>
+<div class="table-wrap"><table><thead><tr><th>Hiện tượng</th><th>Kiểm tra và xử lý</th></tr></thead><tbody><tr><td>Installer dừng ở cổng 443</td><td>Chạy <code>sudo ss -lntp 'sport = :443'</code>; xác định chủ cổng và bố trí listener/IP riêng. Không kill tiến trình website chưa rõ.</td></tr><tr><td>Dịch vụ không active</td><td>Đọc <code>journalctl -u proxvn -n 100</code>, kiểm tra cú pháp env, owner dữ liệu và cổng 443/8882 còn trống. Xem <code>systemctl show proxvn -p MemoryMax -p MemoryCurrent -p NRestarts</code> để kiểm tra RAM/restart.</td></tr><tr><td>Health được nhưng website lỗi</td><td>Kiểm tra DNS, firewall nhà cung cấp/host, chế độ chứng chỉ Cloudflare và chứng chỉ origin. Thử hostname HTTPS thật, không tắt xác thực.</td></tr><tr><td>Client timeout</td><td>Kiểm tra bản ghi tunnel DNS only, <code>8882/tcp</code>, <code>--server</code> đã chọn và listener server. Client HTTP/TCP không đi qua hostname website Proxied.</td></tr><tr><td>Chứng chỉ đã đổi</td><td>Dừng và xác minh độc lập pin chứng chỉ điều khiển. Phục hồi cặp chứng chỉ/khóa đúng từ bản sao lưu hoặc phối hợp xoay có chủ đích; không dùng --insecure.</td></tr><tr><td>Tunnel mở nhưng HTTP trả 502</td><td>Trên máy client chạy <code>curl http://127.0.0.1:3000</code>, kiểm tra cổng/host ứng dụng và <code>--host</code>; mở tunnel không tự chạy ứng dụng local.</td></tr><tr><td>UDP không có lưu lượng</td><td>Kiểm tra hai đầu đều 9.x, 8882/udp và cổng UDP công khai được cấp đã mở, đích local thực sự dùng UDP và đồng hồ lệch dưới 30 giây.</td></tr><tr><td>Hết cổng công khai</td><td>Xem các cổng đã cấp, PORT_EXCLUDE và listener đang bận. Chỉ mở rộng dải cấu hình sau khi cập nhật cả hai firewall và kiểm tra dịch vụ khác.</td></tr></tbody></table></div>
+<p>Để cài mới theo từng bước, xem <a href="/vi/blog/self-host-server">bài thực hành tự host đầy đủ</a>. Phía máy local có <a href="/vi/blog/run-client">bài thực hành chạy client</a>. Trước khi nhờ hỗ trợ, lấy version, log đã che bí mật, listener và kết quả DNS; xóa mật khẩu, key, token email và liên kết riêng.</p>
+
 <div class="ad-slot" data-ad="docs_bottom"></div>
 <div class="sponsor" style="margin-top:24px"></div>
 <div class="pager"><a href="/vi/docs/mcp">← MCP cho AI agent</a><a href="/vi/docs/troubleshooting">Xử lý sự cố →</a></div>
@@ -110,17 +345,17 @@ sudo ufw allow 10000:20000/udp</code></pre>
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
       </div>
-      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
-      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
       <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

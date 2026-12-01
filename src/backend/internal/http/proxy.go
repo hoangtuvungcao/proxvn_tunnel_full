@@ -47,6 +47,10 @@ type tunnelRoute struct {
 	transport *http.Transport
 	proxy     *httputil.ReverseProxy
 	requests  atomic.Uint64
+	active    chan struct{}
+	warn      bool // anonymous tunnel: show the abuse interstitial to browsers
+	// passthrough: TLS for this subdomain is relayed raw to the owner (tls@).
+	passthrough bool
 }
 
 // HTTPProxyServer terminates HTTPS for *.HTTP_DOMAIN and the site domain.
@@ -67,10 +71,20 @@ type HTTPProxyServer struct {
 
 	// RealIP extracts the visitor IP (Cloudflare aware). Set by the server.
 	RealIP func(r *http.Request) string
-	// AllowVisitor is an optional per-visitor rate limiter for tunnel traffic.
+	// AllowVisitor is an optional per-visitor rate limiter for all front-door traffic.
 	AllowVisitor func(ip string) bool
+	// Demux enables protocol detection on the HTTPS port (SSH and TLS
+	// passthrough tunnels). SSHHandoff receives SSH connections (nil = drop).
+	// Both must be set before Start.
+	Demux      bool
+	SSHHandoff func(net.Conn)
 
-	bufPool httputil.BufferPool
+	passthroughCount int // guarded by mu
+
+	bufPool     httputil.BufferPool
+	warnKey     []byte // HMAC key for interstitial tokens/cookies (per process)
+	requests    *admissionGuard
+	connections *connectionGuard
 }
 
 // HTTPRequest / HTTPResponse are kept for the legacy JSON request path used
@@ -112,15 +126,22 @@ func NewHTTPProxyServer(certs *CertReloader, baseDomain, siteDomain string, http
 			reserved[s] = struct{}{}
 		}
 	}
+	warnKey := make([]byte, 32)
+	if _, err := rand.Read(warnKey); err != nil {
+		panic("crypto/rand unavailable: " + err.Error())
+	}
 	return &HTTPProxyServer{
-		subdomains: make(map[string]*tunnelRoute),
-		certs:      certs,
-		baseDomain: baseDomain,
-		siteDomain: siteDomain,
-		httpPort:   httpPort,
-		site:       site,
-		reserved:   reserved,
-		bufPool:    newBufferPool(32 * 1024),
+		warnKey:     warnKey,
+		subdomains:  make(map[string]*tunnelRoute),
+		certs:       certs,
+		baseDomain:  baseDomain,
+		siteDomain:  siteDomain,
+		httpPort:    httpPort,
+		site:        site,
+		reserved:    reserved,
+		bufPool:     newBufferPool(32 * 1024),
+		requests:    newAdmissionGuard(maxFrontDoorRequests, maxVisitorRequests),
+		connections: newConnectionGuard(maxFrontDoorConnections, maxPeerConnections),
 	}
 }
 
@@ -159,7 +180,11 @@ func (p *HTTPProxyServer) RegisterClient(subdomain string, client ClientSession)
 	if _, exists := p.subdomains[subdomain]; exists {
 		return fmt.Errorf("subdomain %s already registered", subdomain)
 	}
-	p.subdomains[subdomain] = p.newRoute(client)
+	route := p.newRoute(client)
+	p.subdomains[subdomain] = route
+	if route.passthrough {
+		p.passthroughCount++
+	}
 	log.Printf("[http] Registered subdomain: %s.%s for client %s", subdomain, p.baseDomain, client.GetID())
 	return nil
 }
@@ -170,6 +195,9 @@ func (p *HTTPProxyServer) UnregisterClient(subdomain string, client ClientSessio
 	route, exists := p.subdomains[subdomain]
 	if exists && (client == nil || route.client == client) {
 		delete(p.subdomains, subdomain)
+		if route.passthrough {
+			p.passthroughCount--
+		}
 	}
 	p.mu.Unlock()
 	if exists && (client == nil || route.client == client) {
@@ -200,13 +228,15 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 	}
 
 	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
 		return client.OpenStream(ctx)
 	}
 	tr := &http.Transport{
 		DialContext:           dial,
 		MaxIdleConns:          64,
 		MaxIdleConnsPerHost:   16,
-		MaxConnsPerHost:       0,
+		MaxConnsPerHost:       maxTunnelRequests,
 		IdleConnTimeout:       60 * time.Second,
 		ResponseHeaderTimeout: 3 * time.Minute,
 		ExpectContinueTimeout: 1 * time.Second,
@@ -215,34 +245,50 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 		WriteBufferSize:       32 * 1024,
 		ReadBufferSize:        32 * 1024,
 	}
-	if useTLS {
-		tr.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-			raw, err := client.OpenStream(ctx)
-			if err != nil {
-				return nil, err
-			}
-			// Local HTTPS dev servers almost always use self-signed certs and
-			// the hop is the user's own machine.
-			// #nosec G402
-			tc := tls.Client(raw, &tls.Config{InsecureSkipVerify: true, ServerName: host})
-			if err := tc.HandshakeContext(ctx); err != nil {
-				raw.Close()
-				return nil, err
-			}
-			return tc, nil
+	// The TLS dialer is used for https URLs only: ports 443/8443, or any
+	// target when the owner chose x:localtls (decided per request in Rewrite).
+	tr.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		// Transport.TLSHandshakeTimeout does not apply when DialTLSContext
+		// is supplied. Bound both stream setup and a silent local TLS peer.
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		raw, err := client.OpenStream(ctx)
+		if err != nil {
+			return nil, err
 		}
+		// Local HTTPS dev servers almost always use self-signed certs and
+		// the hop is the user's own machine.
+		serverName := host
+		if o, _ := ctx.Value(optionsKey{}).(*TunnelOptions); o != nil && o.LocalSNI != "" {
+			serverName = o.LocalSNI
+		}
+		// #nosec G402
+		tc := tls.Client(raw, &tls.Config{InsecureSkipVerify: true, ServerName: serverName})
+		if err := tc.HandshakeContext(ctx); err != nil {
+			raw.Close()
+			return nil, err
+		}
+		return tc, nil
 	}
 
-	route := &tunnelRoute{client: client, transport: tr}
+	route := &tunnelRoute{client: client, transport: tr, active: make(chan struct{}, maxTunnelRequests)}
+	if aw, ok := client.(AbuseWarner); ok && aw.AbuseWarning() {
+		route.warn = true
+	}
+	if tp, ok := client.(TLSPassthrough); ok && tp.TLSPassthrough() {
+		route.passthrough = true
+	}
 	route.proxy = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
+			opts := optionsFrom(pr.In)
 			pr.Out.URL.Scheme = scheme
+			if opts != nil && opts.LocalTLS {
+				pr.Out.URL.Scheme = "https"
+			}
 			pr.Out.URL.Host = target
 			pr.Out.Host = hostHeader
-			ip := ""
-			if p.RealIP != nil {
-				ip = p.RealIP(pr.In)
-			}
+			ip := pr.In.Header.Get(RealIPHeader)
+			stripIdentityHeaders(pr.Out.Header)
 			if ip != "" {
 				pr.Out.Header.Set("X-Forwarded-For", ip)
 				pr.Out.Header.Set("X-Real-IP", ip)
@@ -251,6 +297,19 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 			pr.Out.Header.Set("X-Forwarded-Proto", "https")
 			// Internal routing headers must not leak to user apps.
 			pr.Out.Header.Del(RealIPHeader)
+			pr.Out.Header.Del(skipHeader)
+			stripAckCookie(pr.Out.Header)
+			opts.applyRequestRules(pr.Out, ip)
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			if o, _ := resp.Request.Context().Value(optionsKey{}).(*TunnelOptions); o != nil && o.CORS && resp.Header.Get("Access-Control-Allow-Origin") == "" {
+				writeCORSHeaders(resp.Header, resp.Request)
+			}
+			if route.warn {
+				// Anonymous content must never be indexed under our domain.
+				resp.Header.Set("X-Robots-Tag", "noindex, nofollow")
+			}
+			return nil
 		},
 		Transport:     tr,
 		FlushInterval: -1, // stream immediately (SSE, long polling, chunked)
@@ -280,6 +339,12 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 
 // Start serves HTTPS on the configured port (blocking).
 func (p *HTTPProxyServer) Start() error {
+	return p.StartReady(nil)
+}
+
+// StartReady reports readiness only once the configured HTTPS socket is bound.
+// The caller can combine it with the tunnel listener before confirming updates.
+func (p *HTTPProxyServer) StartReady(ready func()) error {
 	p.httpServer = &http.Server{
 		Addr:              fmt.Sprintf(":%d", p.httpPort),
 		Handler:           http.HandlerFunc(p.handleRequest),
@@ -293,13 +358,30 @@ func (p *HTTPProxyServer) Start() error {
 		ErrorLog: log.New(&filteredWriter{}, "[https] ", 0),
 	}
 	log.Printf("[http] HTTPS proxy on :%d — tunnels *.%s, site %s", p.httpPort, p.baseDomain, p.siteDomain)
-	return p.httpServer.ListenAndServeTLS("", "")
+	listener, err := net.Listen("tcp", p.httpServer.Addr)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	if ready != nil {
+		ready()
+	}
+	var ln net.Listener = &limitedListener{Listener: listener, guard: p.connections}
+	if p.Demux {
+		ln = newDemuxListener(ln, p)
+	}
+	return p.httpServer.ServeTLS(ln, "", "")
 }
 
 // StartPlainHTTP serves plain HTTP on addr (blocking). Requests that already
 // arrived over HTTPS at Cloudflare (Flexible SSL) are served; direct
 // plaintext visitors are redirected to HTTPS.
 func (p *HTTPProxyServer) StartPlainHTTP(addr string) error {
+	return p.StartPlainHTTPReady(addr, nil)
+}
+
+// StartPlainHTTPReady reports readiness after the configured HTTP socket binds.
+func (p *HTTPProxyServer) StartPlainHTTPReady(addr string, ready func()) error {
 	p.plainServer = &http.Server{
 		Addr:              addr,
 		Handler:           http.HandlerFunc(p.handlePlainHTTP),
@@ -309,22 +391,38 @@ func (p *HTTPProxyServer) StartPlainHTTP(addr string) error {
 		ErrorLog:          log.New(&filteredWriter{}, "[http] ", 0),
 	}
 	log.Printf("[http] Plain HTTP listener on %s (Cloudflare Flexible / redirect)", addr)
-	return p.plainServer.ListenAndServe()
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	if ready != nil {
+		ready()
+	}
+	return p.plainServer.Serve(&limitedListener{Listener: listener, guard: p.connections})
 }
 
 func (p *HTTPProxyServer) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
-	edgeHTTPS := r.Header.Get("X-Forwarded-Proto") == "https" ||
-		strings.Contains(r.Header.Get("CF-Visitor"), "https")
+	peer := forwardingPeer(r)
+	trustedProxy := peer != nil && (peer.IsLoopback() || IsCloudflareIP(peer))
+	edgeHTTPS := trustedProxy && (strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https") ||
+		strings.Contains(r.Header.Get("CF-Visitor"), `"scheme":"https"`))
 	if edgeHTTPS {
 		p.handleRequest(w, r)
 		return
 	}
+	release, status := p.admitRequest(p.visitorIP(r))
+	if status != 0 {
+		rejectRequest(w, status)
+		return
+	}
+	defer release()
 	host := r.Host
 	if host == "" {
 		host = p.siteDomain
 	}
 	// #nosec G710 -- host is only used to build an https URL on the same host
-	http.Redirect(w, r, "https://"+stripPort(host)+r.RequestURI, http.StatusMovedPermanently)
+	http.Redirect(w, r, "https://"+stripPort(host)+r.URL.RequestURI(), http.StatusMovedPermanently)
 }
 
 // Shutdown gracefully stops the listeners.
@@ -347,24 +445,30 @@ func (p *HTTPProxyServer) Stop() error {
 
 func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) {
 	// Compute the trusted visitor IP once and hand it to downstream handlers.
-	ip := ""
-	if p.RealIP != nil {
-		ip = p.RealIP(r)
-	}
-	r.Header.Del(RealIPHeader)
+	ip := p.visitorIP(r)
+	stripIdentityHeaders(r.Header)
 	if ip != "" {
 		r.Header.Set(RealIPHeader, ip)
+		r.Header.Set("X-Real-IP", ip)
+		r.Header.Set("X-Forwarded-For", ip)
 	}
+	release, status := p.admitRequest(ip)
+	if status != 0 {
+		rejectRequest(w, status)
+		return
+	}
+	defer release()
 
 	host := strings.ToLower(stripPort(r.Host))
 
 	// www → apex (canonical URL for SEO).
 	if host == "www."+p.siteDomain {
-		http.Redirect(w, r, "https://"+p.siteDomain+r.URL.RequestURI(), http.StatusMovedPermanently)
+		http.Redirect(w, r, "https://"+p.siteDomain+r.URL.RequestURI(), http.StatusMovedPermanently) // #nosec G710 -- host comes only from operator configuration; request contributes path/query only.
 		return
 	}
 	if host == p.siteDomain || host == p.baseDomain || host == "" || net.ParseIP(host) != nil {
 		if p.site != nil {
+			defer limitAPIBodyRead(w, r, 10*time.Second)()
 			p.site.ServeHTTP(w, r)
 			return
 		}
@@ -390,14 +494,42 @@ func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if p.AllowVisitor != nil && ip != "" && !p.AllowVisitor(ip) {
-		w.Header().Set("Retry-After", "5")
-		WriteErrorPageL(w, r, http.StatusTooManyRequests, Msg{"Too many requests", "Quá nhiều yêu cầu"}, Msg{"You are sending requests too quickly. Please retry in a few seconds.", "Bạn gửi yêu cầu quá nhanh, vui lòng thử lại sau vài giây."}, p.siteDomain)
+	select {
+	case route.active <- struct{}{}:
+		defer func() { <-route.active }()
+	default:
+		rejectRequest(w, http.StatusServiceUnavailable)
 		return
 	}
 
-	route.requests.Add(1)
-	route.proxy.ServeHTTP(w, r)
+	p.serveTunnel(w, r, subdomain, ip, route)
+}
+
+func (p *HTTPProxyServer) visitorIP(r *http.Request) string {
+	if p.RealIP != nil {
+		if ip := net.ParseIP(p.RealIP(r)); ip != nil {
+			return ip.String()
+		}
+	}
+	if ip := ClientIP(r); ip != "" {
+		return ip
+	}
+	// Preserve a non-loopback identity for malformed local proxy headers.
+	// Leaving it empty would make downstream frameworks fall back to the
+	// local bridge's RemoteAddr and potentially grant local-only privileges.
+	return net.IPv4zero.String()
+}
+
+func (p *HTTPProxyServer) admitRequest(ip string) (func(), int) {
+	release, status := p.requests.acquire(ip)
+	if status != 0 {
+		return nil, status
+	}
+	if p.AllowVisitor != nil && !p.AllowVisitor(ip) {
+		release()
+		return nil, http.StatusTooManyRequests
+	}
+	return release, 0
 }
 
 // extractSubdomain returns the single label in front of baseDomain.

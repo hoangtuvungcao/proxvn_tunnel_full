@@ -10,10 +10,11 @@
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/mcp">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/mcp">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/mcp">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
@@ -21,17 +22,18 @@
 <meta property="og:title" content="MCP server cho AI agent (Claude Code, Cursor) – Tài liệu ProxVN">
 <meta property="og:description" content="Kết nối ProxVN với Claude Code, Cursor, Codex qua Model Context Protocol để AI tự mở tunnel, nhận webhook và kiểm thử ứng dụng local.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/mcp">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MCP server cho AI agent (Claude Code, Cursor) – Tài liệu ProxVN">
 <meta name="twitter:description" content="Kết nối ProxVN với Claude Code, Cursor, Codex qua Model Context Protocol để AI tự mở tunnel, nhận webhook và kiểm thử ứng dụng local.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "MCP server cho AI agent (Claude Code, Cursor)"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "MCP server cho AI agent (Claude Code, Cursor)", "description": "Kết nối ProxVN với Claude Code, Cursor, Codex qua Model Context Protocol để AI tự mở tunnel, nhận webhook và kiểm thử ứng dụng local.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/mcp"}</script>
 </head>
@@ -41,23 +43,23 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/vi/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/docs/mcp" hreflang="en" title="English" data-lang-switch>EN</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/docs/mcp" hreflang="en">English</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/docs/mcp" hreflang="en">English</a></nav>
 </header>
 <main id="main">
 <div class="container docs">
-<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/cli">Lệnh & tùy chọn CLI</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Console (trang quản lý)</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp" aria-current="page">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp" aria-current="page">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
 <article class="prose">
 <nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / MCP server cho AI agent (Claude Code, Cursor)</nav>
 
@@ -69,18 +71,18 @@
 <tr><td><code>start_tunnel</code></td><td>Mở tunnel <code>http</code>/<code>tcp</code>/<code>udp</code> cho một port, trả về URL công khai</td></tr>
 <tr><td><code>list_tunnels</code></td><td>Liệt kê tunnel đang mở</td></tr>
 <tr><td><code>stop_tunnel</code></td><td>Đóng tunnel theo id</td></tr>
-<tr><td><code>check_local_port</code></td><td>Kiểm tra ứng dụng local đã chạy chưa</td></tr>
+<tr><td><code>check_local_port</code></td><td>Kiểm tra kết nối TCP tới ứng dụng local; không chứng minh dịch vụ UDP đang hoạt động</td></tr>
 <tr><td><code>server_status</code></td><td>Trạng thái server ProxVN</td></tr>
 </table></div>
 <h2 id="claude-code">Claude Code</h2>
-<div class="cmd"><span class="p">$</span><code>claude mcp add proxvn -- proxvn mcp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
+<div class="cmd"><span class="p">$</span><code>claude mcp add proxvn -- proxvn mcp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
 <h2 id="json">Cursor / Claude Desktop / client khác</h2>
 <pre><code>{
   &quot;mcpServers&quot;: {
     &quot;proxvn&quot;: { &quot;command&quot;: &quot;proxvn&quot;, &quot;args&quot;: [&quot;mcp&quot;] }
   }
 }</code></pre>
-<p>Nếu đã chạy <code>proxvn login</code>, các tunnel do agent mở cũng gắn với tài khoản của bạn. Khi dùng server riêng, thêm <code>"--server", "tunnel.domain-cua-ban:8882"</code> vào <code>args</code>.</p>
+<p>Ở bản 9.x, tunnel tạo bằng MCP chạy ẩn danh; MCP chưa chuyển tiếp API key từ <code>proxvn login</code>. Dùng CLI thông thường nếu cần tunnel gắn tài khoản/tên miền đã giữ. Khi dùng server riêng, thêm <code>"--server", "tunnel.example.com:8882", "--cert-pin", "PIN_SHA256_DA_XAC_MINH"</code> sau <code>"mcp"</code> trong <code>args</code>; xem <a href="/vi/docs/self-host#client">cách lấy pin server riêng</a>.</p>
 <div class="callout warn"><p>Tunnel mở ra là công khai. Chỉ cho agent mở tunnel tới ứng dụng dev, không mở dịch vụ chứa dữ liệu thật.</p></div>
 <div class="ad-slot" data-ad="docs_bottom"></div>
 <div class="sponsor" style="margin-top:24px"></div>
@@ -92,17 +94,17 @@
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
       </div>
-      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
-      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
       <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

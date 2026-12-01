@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/binary"
@@ -23,6 +24,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -31,6 +33,7 @@ import (
 	"proxvn/backend/internal/config"
 	"proxvn/backend/internal/database"
 	httpproxy "proxvn/backend/internal/http"
+	"proxvn/backend/internal/models"
 	"proxvn/backend/internal/pool"
 	"proxvn/backend/internal/tunnel"
 
@@ -49,8 +52,9 @@ const (
 	backendIdleRetries = 3
 
 	// Performance limits
-	maxConnections = 10000
-	bufferSize     = 32768 // 32KB buffers
+	maxConnections      = 10000
+	bufferSize          = 32768 // 32KB buffers
+	maxThrottledLogKeys = 4096
 )
 
 const (
@@ -65,10 +69,11 @@ const (
 const debugServerUDP = false
 
 type server struct {
-	listenPort int
-	publicHost string // Public host/IP advertised to clients for TCP/UDP tunnels
-	clients    map[string]*clientSession
-	clientsMu  sync.RWMutex
+	listenPort     int
+	publicHost     string // Public host/IP advertised to clients for TCP/UDP tunnels
+	clients        map[string]*clientSession
+	clientsMu      sync.RWMutex
+	registrationMu sync.Mutex // serialize registration, validation, and publication
 
 	// Public port pool for TCP/UDP tunnels (random, skips host-busy ports)
 	ports *portPool
@@ -77,6 +82,7 @@ type server struct {
 	// Reservation store for reconnecting clients (SQLite or Memory)
 	reservations ReservationStore
 	listener     net.Listener
+	lifecycleMu  sync.Mutex // listener publication must not race graceful shutdown
 
 	udpServer   *net.UDPConn
 	udpMu       sync.Mutex
@@ -85,8 +91,10 @@ type server struct {
 	// Needed so the server can push inbound (public→client) UDP packets even
 	// before the client has sent any data for a given session.
 	udpClientAddrs map[string]*net.UDPAddr
+	udpClients     map[string]*clientSession // authenticated UDP routing tokens
 	httpServer     *http.Server
 	proxyWaiting   map[string]chan net.Conn
+	proxyOwners    map[string]*clientSession
 	proxyMu        sync.Mutex
 	httpProxy      *httpproxy.HTTPProxyServer
 	httpRequests   map[string]chan *httpproxy.HTTPResponse
@@ -95,6 +103,12 @@ type server struct {
 	// Rate limiting
 	rateLimiters   map[string]*rateLimiter
 	rateLimitersMu sync.Mutex
+	rateLimitSweep time.Time
+	handshakeRate  *rate.Limiter
+	handshakes     int
+	publicStreams  int
+	udpAuthPackets *rate.Limiter // guarded by udpMu; independent of authenticated owner quotas
+	udpAuthBytes   *rate.Limiter // fixed global state: untrusted sources cannot allocate limiter entries
 
 	// Connection limiting
 	connSemaphore chan struct{}
@@ -107,6 +121,7 @@ type server struct {
 
 	throttleMu    sync.Mutex
 	throttledLogs map[string]time.Time
+	throttleSweep time.Time
 
 	// Abuse control
 	maxTunnelsPerIP int
@@ -117,9 +132,14 @@ type server struct {
 	visitorMu       sync.Mutex
 	visitorLimiters map[string]*visitorLimiter
 
-	sysStats *systemSampler
-	db       *database.Database
-	shutdown atomic.Bool
+	sysStats           *systemSampler
+	static             *staticSite
+	mail               *accountMail
+	connectionSettings *connectionSettingsStore
+	db                 *database.Database
+	shutdown           atomic.Bool
+	updateReadiness    *serverUpdateReadiness
+	sshGateway         *sshGateway
 }
 
 type blockEntry struct {
@@ -131,43 +151,74 @@ type rateLimiter struct {
 	registrations *rate.Limiter
 	httpRequests  *rate.Limiter
 	udpSessions   *rate.Limiter
+	connections   *rate.Limiter
+	publicTCP     *rate.Limiter
+	sshAuthFails  *rate.Limiter // failed SSH gateway API keys (lazy)
+	handshakes    int
+	publicStreams int
 	lastSeen      time.Time
 }
 
 type clientSession struct {
-	server         *server // Reference to parent server for HTTP response handling
-	conn           net.Conn
-	enc            *jsonWriter
-	dec            *jsonReader
-	clientID       string
-	key            string
-	target         string
-	protocol       string
-	publicPort     int
-	subdomain      string // For HTTP tunneling
-	generation     int64  // Client generation ID to prevent ghost sessions
-	state          *tunnel.StateMachine
-	lastSeen       time.Time
-	closeOnce      sync.Once
-	done           chan struct{}
-	mu             sync.Mutex
-	bytesUp        uint64
-	bytesDown      uint64
-	remoteIP       string
-	connectedAt    time.Time
-	clientVersion  string
-	userID         string // set when the client authenticated with an API key
-	username       string
-	udpSecret      []byte // Key for UDP encryption
-	publicListener net.Listener
-	publicUDPConn  *net.UDPConn // Public UDP listener for inbound (proto=udp) tunnels
+	server          *server // Reference to parent server for HTTP response handling
+	conn            net.Conn
+	enc             *jsonWriter
+	dec             *jsonReader
+	clientID        string
+	key             string
+	target          string
+	protocol        string
+	publicPort      int
+	subdomain       string // For HTTP tunneling
+	generation      int64  // Client generation ID to prevent ghost sessions
+	state           *tunnel.StateMachine
+	lastSeen        time.Time
+	closeOnce       sync.Once
+	done            chan struct{}
+	mu              sync.Mutex
+	bytesUp         uint64
+	bytesDown       uint64
+	remoteIP        string
+	connectedAt     time.Time
+	clientVersion   string
+	userID          string // set when the client authenticated with an API key
+	username        string
+	udpSecret       []byte // Key for UDP encryption
+	udpKey          string // Public UDP routing token; never expose the reconnect key
+	udpReplay       tunnel.UDPReplayWindow
+	publicListener  net.Listener
+	publicUDPConn   *net.UDPConn            // Public UDP listener for inbound (proto=udp) tunnels
+	streams         map[*ownedConn]struct{} // active data streams owned by this control session
+	udpSessionCount int                     // guarded by server.udpMu
+	udpSessionRate  *rate.Limiter           // guarded by server.udpMu
+	udpPacketRate   *rate.Limiter           // guarded by server.udpMu
+	udpByteRate     *rate.Limiter           // guarded by server.udpMu
 
 	activeConnections int64
 	totalConnections  uint64
+
+	// SSH gateway sessions (via == "ssh") have no JSON control channel: data
+	// streams are SSH "forwarded-tcpip" channels opened by openStream, and
+	// operator messages go to the user's terminal through notify.
+	via        string
+	ephemeral  bool      // never reserve the address after disconnect
+	warn       bool      // anonymous HTTP: visitors see the abuse interstitial
+	expiresAt  time.Time // zero = no hard lifetime
+	openStream func(ctx context.Context, originAddr string, originPort uint32) (net.Conn, error)
+	notify     func(msg string)
+	// SSH gateway extras: owner-chosen options (auth, allowlist, headers),
+	// the live request log, and raw TLS passthrough (tls@).
+	options     func(ctx context.Context) (*httpproxy.TunnelOptions, error)
+	observe     func(httpproxy.RequestLog)
+	passthrough bool
 }
+
+// AbuseWarning implements httpproxy.AbuseWarner.
+func (session *clientSession) AbuseWarning() bool { return session.warn }
 
 type udpServerSession struct {
 	id         string
+	owner      *clientSession
 	clientKey  string
 	udpSecret  []byte // Key for UDP encryption
 	conn       *net.UDPConn
@@ -194,8 +245,81 @@ type jsonWriter struct {
 }
 
 type jsonReader struct {
-	dec *json.Decoder
-	mu  sync.Mutex
+	dec   *json.Decoder
+	mu    sync.Mutex
+	limit *tunnel.ControlReader
+}
+
+type bufferedConn struct {
+	net.Conn
+	reader        *bufio.Reader
+	skipDelimiter bool
+}
+
+type ownedConn struct {
+	net.Conn
+	owner    *clientSession
+	once     sync.Once
+	closeErr error
+}
+
+// admissionConn holds a public socket's admission slot until the socket closes,
+// including time spent waiting for a client to establish its proxy stream.
+type admissionConn struct {
+	net.Conn
+	once    sync.Once
+	release func()
+	err     error
+}
+
+func (c *admissionConn) Close() error {
+	c.once.Do(func() {
+		c.err = c.Conn.Close()
+		c.release()
+	})
+	return c.err
+}
+
+func (c *ownedConn) Close() error {
+	c.once.Do(func() {
+		c.closeErr = c.Conn.Close()
+		c.owner.mu.Lock()
+		delete(c.owner.streams, c)
+		c.owner.mu.Unlock()
+	})
+	return c.closeErr
+}
+
+func (session *clientSession) ownStream(conn net.Conn) net.Conn {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	select {
+	case <-session.done:
+		return nil
+	default:
+	}
+	if len(session.streams) >= 256 {
+		return nil
+	}
+	if session.streams == nil {
+		session.streams = make(map[*ownedConn]struct{})
+	}
+	owned := &ownedConn{Conn: conn, owner: session}
+	session.streams[owned] = struct{}{}
+	return owned
+}
+
+func (c *bufferedConn) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	if c.skipDelimiter {
+		c.skipDelimiter = false
+		if delimiter, err := c.reader.Peek(1); err == nil && delimiter[0] == '\n' {
+			_, _ = c.reader.ReadByte()
+		}
+	}
+	return c.reader.Read(p)
 }
 
 // Encode writes one control message. A write deadline guarantees that a
@@ -214,16 +338,34 @@ func (w *jsonWriter) Encode(msg tunnel.Message) error {
 func (r *jsonReader) Decode(msg *tunnel.Message) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.limit != nil {
+		r.limit.Reset()
+	}
 	return r.dec.Decode(msg)
 }
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "version", "--version":
+			fmt.Fprintln(os.Stdout, tunnel.Version)
+			return
+		case "update":
+			if err := runServerUpdate(os.Args[2:], os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, "[update]", err)
+				os.Exit(1)
+			}
+			return
+		}
+	}
 	// Custom usage message with setup guide
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, `ProxVN Server %s — tunnel server cho HTTP, TCP, UDP và chia sẻ file
 
 Cách dùng:
   proxvn-server [-port 8881]
+  proxvn-server version
+  proxvn-server update --check|--status|--stage|--apply|--rollback
 
 Tham số:
 `, tunnel.Version)
@@ -258,13 +400,21 @@ Tài liệu: https://proxvn.io.vn/docs/self-host
 	// Load configuration (.env + environment)
 	cfg, err := config.Load()
 	if err != nil {
-		log.Printf("[server] Using defaults: %v", err)
-		cfg = &config.Config{}
+		log.Fatalf("[server] invalid configuration: %v", err)
 	}
 	if cfg.Server.DataDir == "" {
 		cfg.Server.DataDir = "."
 	}
-	_ = os.MkdirAll(cfg.Server.DataDir, 0o750)
+	if err := os.MkdirAll(cfg.Server.DataDir, 0o750); err != nil {
+		log.Fatalf("[server] cannot prepare data directory: %v", err)
+	}
+	// Every binary replacement/database restore takes this same OS lock. It
+	// cannot race a running server or break any of its active tunnel sessions.
+	runtimeLock, err := acquireServerUpdateLock(cfg.Server.DataDir)
+	if err != nil {
+		log.Fatalf("[server] data directory is already in use or inaccessible: %v", err)
+	}
+	defer runtimeLock.Close()
 
 	tuneRuntime()
 
@@ -275,8 +425,7 @@ Tài liệu: https://proxvn.io.vn/docs/self-host
 	if dbDSN := cfg.GetDatabaseDSN(); dbDSN != "" {
 		db, err = database.NewDatabase(dbDSN)
 		if err != nil {
-			log.Printf("[database] Failed to init: %v (running without database)", err)
-			db = nil
+			log.Fatalf("[database] failed to initialize configured database: %v", err)
 		} else {
 			log.Printf("[database] SQLite3 initialized: %s", dbDSN)
 			seedAdmin(db, cfg)
@@ -309,6 +458,7 @@ Tài liệu: https://proxvn.io.vn/docs/self-host
 		blocked:         make(map[string]blockEntry),
 		visitorLimiters: make(map[string]*visitorLimiter),
 		db:              db,
+		updateReadiness: newServerUpdateReadiness(cfg),
 	}
 	srv.runtimeStart = time.Now()
 	srv.throttledLogs = make(map[string]time.Time)
@@ -320,26 +470,44 @@ Tài liệu: https://proxvn.io.vn/docs/self-host
 	startReservationCleanupTicker(resStore, srv)
 
 	// Site + API router (served on the dashboard port and in-process by the HTTPS proxy)
+	srv.prepareSSHGateway()
 	site := srv.buildRouter(cfg, db)
 	go srv.startDashboardListener(site)
 	srv.initHTTPProxy(cfg, site)
+	srv.startSSHGateway()
+	stopUpdates := startServerAutoUpdater(cfg, *portFlag)
+	defer stopUpdates()
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
+	shutdownDone := make(chan struct{})
 	go func() {
 		<-stop
 		srv.Shutdown(db)
+		close(shutdownDone)
 	}()
 
 	if err := srv.run(); err != nil {
+		srv.Shutdown(db)
 		log.Fatalf("[server] fatal error: %v", err)
+	}
+	// Closing the tunnel listener wakes run before persistence and HTTP drain
+	// finish. Keep main alive until the signal handler completes every step.
+	if srv.shutdown.Load() {
+		<-shutdownDone
 	}
 }
 
 func (s *server) run() error {
+	if s.shutdown.Load() {
+		return nil
+	}
 	tunnelPort := s.listenPort + 1 // 8882 for tunnel control
 	if err := s.startUDPServer(tunnelPort); err != nil {
 		log.Printf("[tunnel] Failed to start UDP server: %v", err)
+	} else if s.updateReadiness != nil {
+		s.updateReadiness.udp.Store(true)
 	}
 
 	certFile, keyFile := s.cfg.TLS.CertFile, s.cfg.TLS.KeyFile
@@ -367,7 +535,17 @@ func (s *server) run() error {
 	if err != nil {
 		return fmt.Errorf("failed to listen on tunnel port %d: %w", tunnelPort, err)
 	}
+	s.lifecycleMu.Lock()
+	if s.shutdown.Load() {
+		s.lifecycleMu.Unlock()
+		_ = listener.Close()
+		return nil
+	}
 	s.listener = listener
+	s.lifecycleMu.Unlock()
+	if s.updateReadiness != nil {
+		s.updateReadiness.tunnel.Store(true)
+	}
 	defer listener.Close()
 
 	log.Printf("[tunnel] Tunnel server listening on port %d (TLS)", tunnelPort)
@@ -390,6 +568,12 @@ func (s *server) run() error {
 			continue
 		}
 		backoff = 0
+		host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
+		finishHandshake, allowed := s.admitControlConnection(host)
+		if !allowed {
+			_ = conn.Close()
+			continue
+		}
 
 		select {
 		case s.connSemaphore <- struct{}{}:
@@ -401,9 +585,10 @@ func (s *server) run() error {
 						conn.Close()
 					}
 				}()
-				s.handleConnection(conn)
+				s.handleAdmittedConnection(conn, finishHandshake)
 			}()
 		default:
+			finishHandshake()
 			conn.Close()
 			s.logOnce("[server] Connection limit reached, rejecting new connections", "conn_limit", 10*time.Second)
 		}
@@ -432,7 +617,14 @@ func (s *server) startUDPServer(port int) error {
 		return err
 	}
 
+	s.lifecycleMu.Lock()
+	if s.shutdown.Load() {
+		s.lifecycleMu.Unlock()
+		_ = conn.Close()
+		return net.ErrClosed
+	}
 	s.udpServer = conn
+	s.lifecycleMu.Unlock()
 	_ = conn.SetReadBuffer(4 * 1024 * 1024)
 	_ = conn.SetWriteBuffer(4 * 1024 * 1024)
 
@@ -442,11 +634,22 @@ func (s *server) startUDPServer(port int) error {
 }
 
 func (s *server) handleConnection(conn net.Conn) {
+	host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
+	finishHandshake, allowed := s.admitControlConnection(host)
+	if !allowed {
+		_ = conn.Close()
+		return
+	}
+	s.handleAdmittedConnection(conn, finishHandshake)
+}
+
+func (s *server) handleAdmittedConnection(conn net.Conn, finishHandshake func()) {
+	defer finishHandshake()
 	// Don't close immediately here, responsibility passed to handlers
 
 	// The TLS handshake and the first message must arrive quickly; this stops
 	// idle/slowloris connections from pinning connection slots.
-	_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
 
 	br := bufio.NewReader(conn)
 	if _, err := br.Peek(1); err != nil {
@@ -457,7 +660,8 @@ func (s *server) handleConnection(conn net.Conn) {
 		return
 	}
 
-	dec := tunnel.NewDecoder(br)
+	limited := tunnel.NewControlReader(br, tunnel.MaxControlMessageBytes)
+	dec := tunnel.NewDecoder(limited)
 
 	var msg tunnel.Message
 	if err := dec.Decode(&msg); err != nil {
@@ -467,7 +671,8 @@ func (s *server) handleConnection(conn net.Conn) {
 		conn.Close()
 		return
 	}
-	_ = conn.SetReadDeadline(time.Time{})
+	_ = conn.SetDeadline(time.Time{})
+	finishHandshake()
 
 	if msg.Type == "register" {
 		// New client session
@@ -475,7 +680,7 @@ func (s *server) handleConnection(conn net.Conn) {
 			server:      s, // Set parent server reference for HTTP response handling
 			conn:        conn,
 			enc:         &jsonWriter{enc: tunnel.NewEncoder(conn), conn: conn},
-			dec:         &jsonReader{dec: dec}, // Pass the decoder with existing buffer state
+			dec:         &jsonReader{dec: dec, limit: limited}, // Preserve decoder buffering and reset per-message budget
 			state:       tunnel.NewStateMachine(),
 			lastSeen:    time.Now(),
 			connectedAt: time.Now(),
@@ -488,7 +693,7 @@ func (s *server) handleConnection(conn net.Conn) {
 
 		if err := s.handleClient(session, msg); err != nil {
 			if !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-				log.Printf("[server] client error: %v", err)
+				s.logOnce(fmt.Sprintf("[server] client error: %v", err), "client_error", 10*time.Second)
 			}
 			session.conn.Close()
 		}
@@ -498,16 +703,20 @@ func (s *server) handleConnection(conn net.Conn) {
 
 	if msg.Type == "proxy" {
 		// Proxy data connection from Client
-		s.dispatchProxyConnection(conn, msg.ID)
+		// JSON and bufio may already hold the first bytes of the raw stream.
+		// Hand those bytes to the proxy instead of silently dropping them.
+		raw := &bufferedConn{Conn: conn, reader: bufio.NewReader(io.MultiReader(dec.Buffered(), br)), skipDelimiter: true}
+		s.dispatchProxyConnection(raw, msg.ID, msg.Key)
 		return
 	}
 
-	log.Printf("[server] unknown handshake type: %s", msg.Type)
+	s.logOnce(fmt.Sprintf("[server] unknown handshake type: %.128q", msg.Type), "handshake_type", 10*time.Second)
 	conn.Close()
 }
 
 func (s *server) rejectClient(session *clientSession, reason string) error {
-	_ = session.enc.Encode(tunnel.Message{Type: "error", Error: reason})
+	events().add(serverEvent{Kind: "tunnel_refused", IP: session.remoteIP, User: session.username, Message: reason})
+	_ = session.enc.Encode(tunnel.Message{Type: "error", Error: reason, Version: tunnel.Version})
 	return fmt.Errorf("registration rejected for %s: %s", session.remoteIP, reason)
 }
 
@@ -529,22 +738,70 @@ func (s *server) handleClient(session *clientSession, msg tunnel.Message) error 
 	_ = session.state.TransitionTo(tunnel.StateTLSHandshake)
 	_ = session.state.TransitionTo(tunnel.StateAuthenticating)
 
+	baseDomain, err := s.prepareClient(session, msg)
+	if err != nil {
+		return s.rejectClient(session, err.Error())
+	}
+
+	resp := tunnel.Message{
+		Type: "registered", Key: session.key, ClientID: session.clientID,
+		RemotePort: session.publicPort, Protocol: session.protocol, Version: tunnel.Version,
+		Subdomain: session.subdomain, BaseDomain: baseDomain, Account: session.username,
+		PublicHost: s.advertisedPublicHost(),
+		UDPSecret:  base64.StdEncoding.EncodeToString(session.udpSecret),
+	}
+	if err := session.enc.Encode(resp); err != nil {
+		return fmt.Errorf("failed to send registration response: %w", err)
+	}
+
+	if session.protocol == "http" {
+		log.Printf("[server] client %s (%s) registered HTTP https://%s.%s -> %s",
+			session.clientID, session.remoteIP, session.subdomain, baseDomain, session.target)
+	} else {
+		log.Printf("[server] client %s (%s) registered %s %s:%d -> %s",
+			session.clientID, session.remoteIP, session.protocol, s.publicHost, session.publicPort, session.target)
+	}
+	_ = session.state.TransitionTo(tunnel.StateActive)
+	go s.heartbeatChecker(session)
+	atomic.AddInt64(&s.activeConnections, 1)
+	defer atomic.AddInt64(&s.activeConnections, -1)
+	switch session.protocol {
+	case "tcp":
+		go s.startPublicListener(session)
+	case "udp":
+		go s.startPublicUDPListener(session)
+	}
+	return s.controlLoop(session)
+}
+
+// prepareClient validates a registration before replacing any live session.
+// Registration fields become immutable before the session enters clients.
+func (s *server) prepareClient(session *clientSession, msg tunnel.Message) (string, error) {
+	if err := tunnel.ValidatePeerVersion(msg.Version); err != nil {
+		return "", err
+	}
 	session.clientVersion = strings.TrimSpace(msg.Version)
 
 	// Optional account authentication (proxvn login <api-key>).
 	if tok := strings.TrimSpace(msg.Token); tok != "" {
 		if s.db == nil {
-			return s.rejectClient(session, "accounts are not enabled on this server")
+			return "", errors.New("accounts are not enabled on this server")
 		}
 		u, err := s.db.GetUserByAPIKey(tok)
 		if err != nil {
-			return s.rejectClient(session, "invalid API key — run: proxvn login <api-key>")
+			return "", errors.New("invalid API key — run: proxvn login <api-key>")
+		}
+		if serviceSettings().RequireEmailVerification && !u.EmailVerified && u.Role != models.UserRoleAdmin {
+			return "", errors.New("email is not verified — open the verification link before creating a tunnel")
 		}
 		session.userID = database.NormID(u.ID.String())
 		session.username = u.Username
 	}
 	clientID := sanitizeClientID(msg.ClientID)
 	reqKey := strings.TrimSpace(msg.Key)
+	if len(reqKey) > 128 || len(msg.Target) > 4096 || len(msg.Version) > 128 {
+		return "", errors.New("registration field exceeds size limit")
+	}
 	if clientID == "" {
 		if len(reqKey) >= 8 {
 			clientID = "client-" + reqKey[:8]
@@ -557,22 +814,38 @@ func (s *server) handleClient(session *clientSession, msg tunnel.Message) error 
 	// ID *and* same key) or a different machine that happens to share the ID
 	// (same hostname). Different machines get a unique ID instead of kicking
 	// each other off.
-	s.clientsMu.Lock()
+	s.registrationMu.Lock()
+	defer s.registrationMu.Unlock()
+	s.clientsMu.RLock()
 	oldSession, exists := s.clients[clientID]
 	isReconnect := exists && oldSession != nil && reqKey != "" && reqKey == oldSession.key
+	if isReconnect && msg.Generation <= oldSession.generation {
+		s.clientsMu.RUnlock()
+		return "", fmt.Errorf("stale generation %d", msg.Generation)
+	}
+	if isReconnect && oldSession.userID != session.userID {
+		s.clientsMu.RUnlock()
+		return "", errors.New("reconnect account does not match the existing tunnel")
+	}
 	if exists && !isReconnect {
 		base := clientID
 		for i := 0; i < 20; i++ {
-			suffix, _ := tunnel.GenerateID()
+			suffix, err := tunnel.GenerateID()
+			if err != nil {
+				s.clientsMu.RUnlock()
+				return "", fmt.Errorf("failed to generate client ID: %w", err)
+			}
 			candidate := fmt.Sprintf("%s-%s", base, suffix[:4])
 			if _, taken := s.clients[candidate]; !taken {
 				clientID = candidate
 				break
 			}
 		}
+		if _, taken := s.clients[clientID]; taken {
+			s.clientsMu.RUnlock()
+			return "", errors.New("could not allocate a unique client ID")
+		}
 	}
-	// Claim the ID atomically (inside the same lock) so concurrent
-	// registrations can never end up sharing one map slot.
 	session.clientID = clientID
 	session.protocol = strings.ToLower(strings.TrimSpace(msg.Protocol))
 	switch session.protocol {
@@ -580,7 +853,6 @@ func (s *server) handleClient(session *clientSession, msg tunnel.Message) error 
 	default:
 		session.protocol = "tcp"
 	}
-	s.clients[clientID] = session
 
 	perIP, perUser := 0, 0
 	for _, c := range s.clients {
@@ -597,20 +869,34 @@ func (s *server) handleClient(session *clientSession, msg tunnel.Message) error 
 			perUser++
 		}
 	}
-	s.clientsMu.Unlock()
+	s.clientsMu.RUnlock()
 
 	if session.userID != "" {
 		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit {
-			return s.rejectClient(session, fmt.Sprintf("account limit reached (%d concurrent tunnels)", limit))
+			return "", fmt.Errorf("account limit reached (%d concurrent tunnels)", limit)
 		}
 	} else if s.maxTunnelsPerIP > 0 && perIP >= s.maxTunnelsPerIP && !isLoopbackIP(session.remoteIP) {
-		return s.rejectClient(session, fmt.Sprintf("too many tunnels from your IP (max %d) — log in (proxvn login) for higher limits", s.maxTunnelsPerIP))
+		return "", fmt.Errorf("too many tunnels from your IP (max %d) — log in (proxvn login) for higher limits", s.maxTunnelsPerIP)
 	}
 
-	if isReconnect {
-		if msg.Generation <= oldSession.generation {
-			return s.rejectClient(session, fmt.Sprintf("stale generation %d", msg.Generation))
+	key := reqKey
+	if key == "" {
+		var err error
+		if key, err = tunnel.GenerateID(); err != nil {
+			return "", fmt.Errorf("failed to generate key: %w", err)
 		}
+	}
+	udpSecret, err := tunnel.GenerateKey()
+	if err != nil {
+		return "", fmt.Errorf("failed to initialize UDP security: %w", err)
+	}
+	session.key = key
+	session.target = msg.Target
+	session.generation = msg.Generation
+	session.udpSecret = udpSecret
+	session.udpKey = tunnel.UDPRoutingKey(udpSecret)
+
+	if isReconnect {
 		log.Printf("[server] client %s reconnecting (generation %d -> %d)", clientID, oldSession.generation, msg.Generation)
 		s.unregisterHTTPClient(oldSession)
 		_ = oldSession.state.TransitionTo(tunnel.StateClosed)
@@ -619,92 +905,34 @@ func (s *server) handleClient(session *clientSession, msg tunnel.Message) error 
 
 	_ = session.state.TransitionTo(tunnel.StateRegistering)
 
-	key := reqKey
-	if key == "" {
-		var err error
-		if key, err = tunnel.GenerateID(); err != nil {
-			return fmt.Errorf("failed to generate key: %w", err)
-		}
-	}
-
-	session.key = key
-	session.target = msg.Target
-	session.generation = msg.Generation
-
 	// TCP/UDP tunnels get a public port, bound right here so a port that is
 	// busy on the host is never handed out.
 	if session.protocol == "tcp" || session.protocol == "udp" {
 		port, err := s.allocatePublicPort(session, msg.RequestedPort)
 		if err != nil {
 			log.Printf("[server] port allocation failed for %s: %v", clientID, err)
-			return s.rejectClient(session, "no public ports available right now, please retry later")
+			return "", errors.New("no public ports available right now, please retry later")
 		}
 		session.publicPort = port
 	}
-
-	s.addClient(session)
 
 	var baseDomain string
 	if session.protocol == "http" {
 		if err := s.registerHTTPClient(session, strings.ToLower(strings.TrimSpace(msg.Subdomain))); err != nil {
 			log.Printf("[server] Failed to register HTTP client: %v", err)
-			return s.rejectClient(session, "HTTP tunneling unavailable: "+err.Error())
+			return "", fmt.Errorf("HTTP tunneling unavailable: %w", err)
 		}
 		if s.httpProxy != nil {
 			baseDomain = s.httpProxy.GetBaseDomain()
 		}
 	}
 
-	udpSecret, err := tunnel.GenerateKey()
-	if err != nil {
-		log.Printf("[server] Failed to generate UDP key: %v", err)
-	} else {
-		session.udpSecret = udpSecret
-	}
-
-	resp := tunnel.Message{
-		Type:       "registered",
-		Key:        key,
-		ClientID:   session.clientID,
-		RemotePort: session.publicPort,
-		Protocol:   session.protocol,
-		Version:    tunnel.Version,
-		Subdomain:  session.subdomain,
-		BaseDomain: baseDomain,
-		Account:    session.username,
-	}
-	if udpSecret != nil {
-		resp.UDPSecret = base64.StdEncoding.EncodeToString(udpSecret)
-	}
-	if err := session.enc.Encode(resp); err != nil {
-		return fmt.Errorf("failed to send registration response: %w", err)
-	}
-
-	if session.protocol == "http" {
-		log.Printf("[server] client %s (%s) registered HTTP https://%s.%s -> %s",
-			session.clientID, session.remoteIP, session.subdomain, baseDomain, session.target)
-	} else {
-		log.Printf("[server] client %s (%s) registered %s %s:%d -> %s",
-			session.clientID, session.remoteIP, session.protocol, s.publicHost, session.publicPort, session.target)
-	}
-
-	_ = session.state.TransitionTo(tunnel.StateActive)
-	go s.heartbeatChecker(session)
-
-	atomic.AddInt64(&s.activeConnections, 1)
-	defer atomic.AddInt64(&s.activeConnections, -1)
-
-	switch session.protocol {
-	case "tcp":
-		go s.startPublicListener(session)
-	case "udp":
-		go s.startPublicUDPListener(session)
-	}
-
-	return s.controlLoop(session)
+	s.addClient(session)
+	return baseDomain, nil
 }
 
 func (s *server) controlLoop(session *clientSession) error {
+	messages := rate.NewLimiter(1000, 2000)
 	for {
 		msg := tunnel.Message{}
 		if err := session.dec.Decode(&msg); err != nil {
@@ -712,6 +940,9 @@ func (s *server) controlLoop(session *clientSession) error {
 				return nil
 			}
 			return err
+		}
+		if !messages.Allow() {
+			return errors.New("control message rate limit exceeded")
 		}
 
 		session.mu.Lock()
@@ -724,21 +955,21 @@ func (s *server) controlLoop(session *clientSession) error {
 				return err
 			}
 		case "proxy":
-			go s.handleProxyRequest(session, msg.ID)
+			s.handleProxyRequest(session, msg.ID)
 		case "udp_open":
-			go s.handleUDPOpen(session, msg)
+			s.handleUDPOpen(session, msg)
 		case "udp_close":
-			s.handleUDPClose(msg.ID)
+			s.closeOwnedUDPSession(session, msg.ID)
 		case "udp_idle":
-			s.handleUDPClose(msg.ID)
+			s.closeOwnedUDPSession(session, msg.ID)
 		case "proxy_error":
 			// Client failed to connect to local target
-			s.cancelProxyConnection(msg.ID)
+			s.cancelProxyConnection(session, msg.ID)
 		case "http_response":
 			// Handle HTTP response from client
-			go s.handleHTTPResponse(msg)
+			// Legacy JSON responses have no server-created requests anymore.
 		default:
-			log.Printf("[server] unknown message type: %s", msg.Type)
+			s.logOnce(fmt.Sprintf("[server] unknown message type: %.128q", msg.Type), "control_type", 10*time.Second)
 		}
 	}
 }
@@ -772,7 +1003,12 @@ func (s *server) startPublicListener(session *clientSession) {
 			_ = tc.SetNoDelay(true)
 			_ = tc.SetKeepAlivePeriod(30 * time.Second)
 		}
-		go s.handlePublicConnection(session, conn)
+		admitted := s.admitPublicConnection(session, conn)
+		if admitted == nil {
+			_ = conn.Close()
+			continue
+		}
+		go s.handlePublicConnection(session, admitted)
 	}
 }
 
@@ -815,11 +1051,12 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 				for ext, id := range peers {
 					s.udpMu.Lock()
 					sess := s.udpSessions[id]
+					expired := sess == nil || now.Sub(sess.lastActive) > clientIdleTimeout
 					s.udpMu.Unlock()
-					if sess == nil || now.Sub(sess.lastActive) > clientIdleTimeout {
+					if expired {
 						delete(peers, ext)
-						s.sendUDPClose(session.key, id)
-						s.handleUDPClose(id)
+						s.sendUDPClose(session.udpKey, id)
+						s.closeOwnedUDPSession(session, id)
 					}
 				}
 				peersMu.Unlock()
@@ -840,17 +1077,34 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 		if n == 0 {
 			continue
 		}
+		if _, _, blocked := s.isBlocked(extAddr.IP.String()); blocked {
+			continue
+		}
+		if !s.allowUDPDatagram(session, n) {
+			continue
+		}
 
 		key := extAddr.String()
 		peersMu.Lock()
 		sessID, known := peers[key]
 		peersMu.Unlock()
+		if known {
+			s.udpMu.Lock()
+			live := s.udpSessions[sessID]
+			known = live != nil && live.owner == session && live.inbound
+			s.udpMu.Unlock()
+			if !known {
+				peersMu.Lock()
+				delete(peers, key)
+				peersMu.Unlock()
+			}
+		}
 
 		if debugServerUDP {
 			log.Printf("[server] inbound UDP %d bytes from peer %s on port %d (known=%v)", n, key, session.publicPort, known)
 		}
 		if !known {
-			if !s.checkUDPSessionRateLimit(session.remoteIP) {
+			if !s.admitUDPSession(session, extAddr.IP.String()) {
 				continue
 			}
 			id, gerr := tunnel.GenerateID()
@@ -860,7 +1114,8 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 			sessID = id
 			us := &udpServerSession{
 				id:         sessID,
-				clientKey:  session.key,
+				owner:      session,
+				clientKey:  session.udpKey,
 				udpSecret:  session.udpSecret,
 				inbound:    true,
 				publicConn: pc,
@@ -868,9 +1123,9 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 				lastActive: time.Now(),
 				closed:     make(chan struct{}),
 			}
-			s.udpMu.Lock()
-			s.udpSessions[sessID] = us
-			s.udpMu.Unlock()
+			if !s.registerUDPSession(us) {
+				continue
+			}
 
 			peersMu.Lock()
 			peers[key] = sessID
@@ -891,14 +1146,14 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 
 		// Refresh activity so the idle GC keeps live peers alive.
 		s.udpMu.Lock()
-		if us := s.udpSessions[sessID]; us != nil {
+		if us := s.udpSessions[sessID]; us != nil && us.owner == session {
 			us.lastActive = time.Now()
 		}
 		s.udpMu.Unlock()
 
 		payload := make([]byte, n)
 		copy(payload, buf[:n])
-		if err := s.sendUDPData(session.key, sessID, payload); err != nil && debugServerUDP {
+		if err := s.sendUDPData(session.udpKey, sessID, payload); err != nil && debugServerUDP {
 			log.Printf("[server] inbound UDP forward to client failed: %v", err)
 		}
 	}
@@ -906,6 +1161,32 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 
 func (s *server) handlePublicConnection(session *clientSession, publicConn net.Conn) {
 	defer publicConn.Close()
+
+	if session.openStream != nil {
+		host, portStr, _ := net.SplitHostPort(publicConn.RemoteAddr().String())
+		port, _ := strconv.ParseUint(portStr, 10, 32)
+		if session.options != nil {
+			// Owner options (w: allowlist) are final before any byte flows.
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			opts, err := session.options(ctx)
+			cancel()
+			if err != nil || !opts.AllowsIP(host) {
+				return
+			}
+		}
+		if session.observe != nil {
+			session.observe(httpproxy.RequestLog{Time: time.Now(), Method: "TCP", URI: "connected", ClientIP: host})
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		stream, err := session.openStream(ctx, host, uint32(port))
+		cancel()
+		if err != nil {
+			s.logOnce(fmt.Sprintf("[ssh] %s: cannot open stream: %v", session.clientID, err), "ssh_stream_"+session.clientID, 15*time.Second)
+			return
+		}
+		s.handleProxyStream(session, publicConn, stream)
+		return
+	}
 
 	// Generate proxy ID
 	proxyID, err := tunnel.GenerateID()
@@ -915,17 +1196,11 @@ func (s *server) handlePublicConnection(session *clientSession, publicConn net.C
 	}
 
 	// Register waiter
-	waitCh := make(chan net.Conn, 1)
-	s.proxyMu.Lock()
-	s.proxyWaiting[proxyID] = waitCh
-	s.proxyMu.Unlock()
-
-	// Ensure cleanup if ignored
-	defer func() {
-		s.proxyMu.Lock()
-		delete(s.proxyWaiting, proxyID)
-		s.proxyMu.Unlock()
-	}()
+	waitCh, err := s.registerProxyWaiter(session, proxyID)
+	if err != nil {
+		return
+	}
+	defer s.removeProxyWaiter(proxyID, waitCh)
 
 	// Send proxy request to client
 	proxyMsg := tunnel.Message{
@@ -952,6 +1227,7 @@ func (s *server) handlePublicConnection(session *clientSession, publicConn net.C
 
 	case <-time.After(10 * time.Second):
 		s.logOnce(fmt.Sprintf("[server] timeout waiting for client proxy connection %s", proxyID), "proxy_timeout", 15*time.Second)
+	case <-session.done:
 	}
 }
 
@@ -1006,36 +1282,87 @@ func proxyCopy(dst, src net.Conn, counter *uint64, totalCounter *uint64) {
 	}
 }
 
-func (s *server) dispatchProxyConnection(conn net.Conn, proxyID string) {
+func (s *server) registerProxyWaiter(owner *clientSession, proxyID string) (chan net.Conn, error) {
 	s.proxyMu.Lock()
-	ch, ok := s.proxyWaiting[proxyID]
-	if ok {
+	defer s.proxyMu.Unlock()
+	select {
+	case <-owner.done:
+		return nil, errors.New("client disconnected")
+	default:
+	}
+	if len(s.proxyWaiting) >= maxConnections {
+		return nil, errors.New("too many pending tunnel streams")
+	}
+	pending := 0
+	for _, candidate := range s.proxyOwners {
+		if candidate == owner {
+			pending++
+		}
+	}
+	if pending >= 128 {
+		return nil, errors.New("too many pending client streams")
+	}
+	if s.proxyOwners == nil {
+		s.proxyOwners = make(map[string]*clientSession)
+	}
+	ch := make(chan net.Conn, 1)
+	s.proxyWaiting[proxyID] = ch
+	s.proxyOwners[proxyID] = owner
+	return ch, nil
+}
+
+func (s *server) removeProxyWaiter(proxyID string, ch chan net.Conn) {
+	s.proxyMu.Lock()
+	if s.proxyWaiting[proxyID] == ch {
 		delete(s.proxyWaiting, proxyID)
+		delete(s.proxyOwners, proxyID)
+	}
+	// Dispatch and cleanup share the lock: a response racing a timeout is
+	// either received by the waiter or closed here, never leaked in a buffer.
+	select {
+	case conn := <-ch:
+		if conn != nil {
+			_ = conn.Close()
+		}
+	default:
 	}
 	s.proxyMu.Unlock()
+}
 
-	if !ok {
-		log.Printf("[server] unexpected proxy connection for ID %s", proxyID)
+func (s *server) dispatchProxyConnection(conn net.Conn, proxyID, key string) {
+	s.proxyMu.Lock()
+	ch, ok := s.proxyWaiting[proxyID]
+	owner := s.proxyOwners[proxyID]
+	if !ok || owner == nil || key == "" || subtle.ConstantTimeCompare([]byte(key), []byte(owner.key)) != 1 {
+		s.proxyMu.Unlock()
 		conn.Close()
 		return
 	}
-
-	// Send to waiting public handler
-	select {
-	case ch <- conn:
-	case <-time.After(10 * time.Second):
-		log.Printf("[server] timeout waiting for public handler to accept proxy connection %s", proxyID)
+	delete(s.proxyWaiting, proxyID)
+	delete(s.proxyOwners, proxyID)
+	owned := owner.ownStream(conn)
+	if owned == nil {
+		s.proxyMu.Unlock()
 		conn.Close()
+		return
 	}
-}
-
-func (s *server) cancelProxyConnection(proxyID string) {
-	s.proxyMu.Lock()
-	ch, ok := s.proxyWaiting[proxyID]
-	if ok {
-		delete(s.proxyWaiting, proxyID)
+	select {
+	case ch <- owned:
+	default:
+		owned.Close()
 	}
 	s.proxyMu.Unlock()
+}
+
+func (s *server) cancelProxyConnection(owner *clientSession, proxyID string) {
+	s.proxyMu.Lock()
+	ch, ok := s.proxyWaiting[proxyID]
+	if ok && s.proxyOwners[proxyID] == owner {
+		delete(s.proxyWaiting, proxyID)
+		delete(s.proxyOwners, proxyID)
+	} else {
+		ok = false
+	}
 
 	if ok {
 		// Signal cancellation by sending nil
@@ -1044,6 +1371,7 @@ func (s *server) cancelProxyConnection(proxyID string) {
 		default:
 		}
 	}
+	s.proxyMu.Unlock()
 }
 
 func (s *server) handleProxyRequest(session *clientSession, proxyID string) {
@@ -1051,19 +1379,24 @@ func (s *server) handleProxyRequest(session *clientSession, proxyID string) {
 }
 
 func (s *server) handleUDPOpen(session *clientSession, msg tunnel.Message) {
-	if session.protocol != "udp" {
+	if session.protocol != "udp" || msg.ID == "" || len(msg.ID) > 128 {
 		return
+	}
+	select {
+	case <-session.done:
+		return
+	default:
 	}
 
 	// Check rate limit for UDP session creation
-	if !s.checkUDPSessionRateLimit(session.remoteIP) {
-		log.Printf("[server] rate limit exceeded for UDP session creation from %s", session.remoteIP)
+	if !s.admitUDPSession(session, session.remoteIP) {
+		s.logOnce("[server] UDP session creation rate or capacity limit reached", "udp_session_limit", 10*time.Second)
 		return
 	}
 
 	// Parse remote address
 	remoteAddr := strings.TrimSpace(msg.RemoteAddr)
-	if remoteAddr == "" {
+	if remoteAddr == "" || len(remoteAddr) > 512 {
 		log.Printf("[server] UDP open missing remote address")
 		return
 	}
@@ -1077,7 +1410,7 @@ func (s *server) handleUDPOpen(session *clientSession, msg tunnel.Message) {
 	// Validate address to prevent SSRF (Simple check for private ranges)
 	// In production, use a more robust library to check against all private/multicast ranges.
 	udpIP := addr.IP
-	if udpIP.IsLoopback() || udpIP.IsPrivate() || udpIP.IsMulticast() {
+	if addr.Port <= 0 || !udpIP.IsGlobalUnicast() || udpIP.IsLoopback() || udpIP.IsPrivate() || udpIP.IsLinkLocalUnicast() || udpIP.IsLinkLocalMulticast() {
 		log.Printf("[server] blocked UDP attempt to restricted address %s", remoteAddr)
 		return
 	}
@@ -1091,26 +1424,42 @@ func (s *server) handleUDPOpen(session *clientSession, msg tunnel.Message) {
 
 	udpSession := &udpServerSession{
 		id:         msg.ID,
-		clientKey:  session.key,
+		owner:      session,
+		clientKey:  session.udpKey,
 		udpSecret:  session.udpSecret,
 		conn:       conn,
 		remoteAddr: addr,
 		closed:     make(chan struct{}),
 	}
 
-	s.udpMu.Lock()
-	s.udpSessions[msg.ID] = udpSession
-	s.udpMu.Unlock()
+	if !s.registerUDPSession(udpSession) {
+		_ = conn.Close()
+		return
+	}
 
 	go s.readFromUDPRemote(udpSession)
 	log.Printf("[server] UDP session %s opened for %s", msg.ID, remoteAddr)
+}
+
+func (s *server) closeOwnedUDPSession(owner *clientSession, id string) {
+	s.udpMu.Lock()
+	session := s.udpSessions[id]
+	if session != nil && session.owner == owner {
+		s.removeUDPSessionLocked(session)
+	} else {
+		session = nil
+	}
+	s.udpMu.Unlock()
+	if session != nil {
+		session.Close()
+	}
 }
 
 func (s *server) handleUDPClose(sessionID string) {
 	s.udpMu.Lock()
 	session := s.udpSessions[sessionID]
 	if session != nil {
-		delete(s.udpSessions, sessionID)
+		s.removeUDPSessionLocked(session)
 	}
 	s.udpMu.Unlock()
 
@@ -1120,8 +1469,15 @@ func (s *server) handleUDPClose(sessionID string) {
 	}
 }
 
+func (s *server) closeUDPInstance(session *udpServerSession) {
+	s.udpMu.Lock()
+	s.removeUDPSessionLocked(session)
+	s.udpMu.Unlock()
+	session.Close()
+}
+
 func (s *server) readFromUDPRemote(session *udpServerSession) {
-	defer s.handleUDPClose(session.id)
+	defer s.closeUDPInstance(session)
 
 	buf := make([]byte, 65535)
 	for {
@@ -1140,6 +1496,9 @@ func (s *server) readFromUDPRemote(session *udpServerSession) {
 		}
 
 		if n == 0 {
+			continue
+		}
+		if !s.allowUDPDatagram(session.owner, n) {
 			continue
 		}
 
@@ -1173,26 +1532,72 @@ func (s *server) readUDPControl() {
 			continue
 		}
 
-		packet := make([]byte, n)
-		copy(packet, buf[:n])
-		s.handleUDPControlPacket(packet, addr)
+		// Handling is synchronous and decrypts into a separate buffer. Reuse the
+		// datagram buffer rather than allocating for unauthenticated flood traffic.
+		s.handleUDPControlPacket(buf[:n], addr)
 	}
 }
 
 func (s *server) handleUDPControlPacket(packet []byte, addr *net.UDPAddr) {
-	if len(packet) < 3 {
+	if len(packet) < 67 || addr == nil || binary.BigEndian.Uint16(packet[1:3]) != 64 {
 		return
 	}
 
 	msgType := packet[0]
+	if msgType < udpMsgHandshake || msgType > udpMsgPong {
+		return
+	}
+	if _, _, blocked := s.isBlocked(addr.IP.String()); blocked {
+		return
+	}
 	key, idx, ok := decodeUDPField(packet, 1)
 	if !ok || key == "" {
 		return
 	}
-
-	// Remember this client's UDP control address so inbound (public→client)
-	// sessions can reach it even before the client has sent session data.
 	s.udpMu.Lock()
+	client := s.udpClients[key]
+	if client != nil && !s.allowUDPAuthenticationLocked(len(packet)) {
+		client = nil
+	}
+	s.udpMu.Unlock()
+	if client == nil {
+		return
+	}
+	select {
+	case <-client.done:
+		return
+	default:
+	}
+	id := ""
+	if msgType != udpMsgHandshake {
+		id, idx, ok = decodeUDPField(packet, idx)
+		if !ok || len(id) > 128 {
+			return
+		}
+	}
+	payload, err := tunnel.DecryptUDPPacket(client.udpSecret, msgType, id, packet[idx:])
+	if err != nil {
+		return
+	}
+	// Only authenticated packets may create or move a return address.
+	s.udpMu.Lock()
+	if s.udpClients[key] != client {
+		s.udpMu.Unlock()
+		return
+	}
+	select {
+	case <-client.done:
+		s.udpMu.Unlock()
+		return
+	default:
+	}
+	// Checking capacity without spending tokens first keeps excess authenticated
+	// packets out of the bounded replay cache. Replay rejection itself must not
+	// spend the legitimate client's packet or byte budget.
+	if !hasUDPDatagramCapacityLocked(client, len(packet)) || !client.udpReplay.Accept(packet[idx:]) || !allowUDPDatagramLocked(client, len(packet)) {
+		s.udpMu.Unlock()
+		return
+	}
 	s.udpClientAddrs[key] = addr
 	s.udpMu.Unlock()
 
@@ -1200,24 +1605,16 @@ func (s *server) handleUDPControlPacket(packet []byte, addr *net.UDPAddr) {
 	case udpMsgHandshake:
 		_ = s.sendUDPResponse(addr, udpMsgHandshake, key, "", nil)
 	case udpMsgData:
-		id, next, ok := decodeUDPField(packet, idx)
-		if !ok || id == "" {
+		if id == "" {
 			return
 		}
-
-		payload := make([]byte, len(packet)-next)
-		copy(payload, packet[next:])
-
 		s.handleUDPDataFromClient(key, id, payload, addr)
 	case udpMsgClose:
-		id, _, ok := decodeUDPField(packet, idx)
-		if !ok || id == "" {
+		if id == "" {
 			return
 		}
-		s.handleUDPClose(id)
+		s.closeOwnedUDPSession(client, id)
 	case udpMsgPing:
-		payload := make([]byte, len(packet)-idx)
-		copy(payload, packet[idx:])
 		_ = s.sendUDPResponse(addr, udpMsgPong, key, "", payload)
 	}
 }
@@ -1225,10 +1622,8 @@ func (s *server) handleUDPControlPacket(packet []byte, addr *net.UDPAddr) {
 func (s *server) handleUDPDataFromClient(clientKey, sessionID string, payload []byte, clientAddr *net.UDPAddr) {
 	s.udpMu.Lock()
 	session := s.udpSessions[sessionID]
-	s.udpMu.Unlock()
-
 	if session == nil || session.clientKey != clientKey {
-		log.Printf("[server] UDP data for unknown or mismatched session %s", sessionID)
+		s.udpMu.Unlock()
 		return
 	}
 
@@ -1237,16 +1632,7 @@ func (s *server) handleUDPDataFromClient(clientKey, sessionID string, payload []
 		session.clientAddr = clientAddr
 	}
 	session.lastActive = time.Now()
-
-	// Decrypt if secret is available
-	if session.udpSecret != nil {
-		decrypted, err := tunnel.DecryptUDP(session.udpSecret, payload)
-		if err != nil {
-			log.Printf("[server] UDP decryption failed for session %s: %v", sessionID, err)
-			return
-		}
-		payload = decrypted
-	}
+	s.udpMu.Unlock()
 
 	// Inbound session: reply goes back out the public socket to the external peer.
 	if session.inbound {
@@ -1257,7 +1643,7 @@ func (s *server) handleUDPDataFromClient(clientKey, sessionID string, payload []
 			if debugServerUDP {
 				log.Printf("[server] failed to write UDP to peer for session %s: %v", sessionID, err)
 			}
-			s.handleUDPClose(sessionID)
+			s.closeUDPInstance(session)
 		}
 		return
 	}
@@ -1268,26 +1654,16 @@ func (s *server) handleUDPDataFromClient(clientKey, sessionID string, payload []
 	}
 	if _, err := session.conn.Write(payload); err != nil {
 		log.Printf("[server] failed to write UDP to remote for session %s: %v", sessionID, err)
-		s.handleUDPClose(sessionID)
+		s.closeUDPInstance(session)
 	}
 }
 
 func (s *server) sendUDPData(clientKey, sessionID string, payload []byte) error {
 	s.udpMu.Lock()
 	session := s.udpSessions[sessionID]
-	s.udpMu.Unlock()
-
-	if session == nil {
+	if session == nil || session.clientKey != clientKey {
+		s.udpMu.Unlock()
 		return errors.New("udp session not found")
-	}
-
-	// Encrypt if secret is available
-	if session.udpSecret != nil {
-		encrypted, err := tunnel.EncryptUDP(session.udpSecret, payload)
-		if err != nil {
-			return fmt.Errorf("encryption failed: %w", err)
-		}
-		payload = encrypted
 	}
 
 	// Resolve where to send: the session's learned client addr, or the last
@@ -1295,12 +1671,11 @@ func (s *server) sendUDPData(clientKey, sessionID string, payload []byte) error 
 	// before the client has replied on this particular session).
 	dst := session.clientAddr
 	if dst == nil {
-		s.udpMu.Lock()
 		dst = s.udpClientAddrs[clientKey]
-		s.udpMu.Unlock()
 	}
+	s.udpMu.Unlock()
 	if debugServerUDP {
-		log.Printf("[server] sendUDPData session=%s clientKey=%q dst=%v sessionAddr=%v", sessionID, clientKey, dst, session.clientAddr)
+		log.Printf("[server] sendUDPData session=%s dst=%v", sessionID, dst)
 	}
 	if dst == nil {
 		// Don't know where the client is yet; drop.
@@ -1323,10 +1698,6 @@ func (s *server) sendUDPClose(clientKey, sessionID string) {
 }
 
 func (s *server) sendUDPResponse(addr *net.UDPAddr, msgType byte, key, id string, payload []byte) error {
-	// Pings/Handshakes are not encrypted (for now, or use separate secret?)
-	// Handshake doesn't have secret yet.
-	// Ping payload is random bytes, less critical.
-	// Ideally encrypt pings too if key established.
 	return s.writeUDP(msgType, key, id, payload, addr)
 }
 
@@ -1334,9 +1705,21 @@ func (s *server) writeUDP(msgType byte, key, id string, payload []byte, addr *ne
 	if s.udpServer == nil {
 		return errors.New("UDP server not available")
 	}
+	s.udpMu.Lock()
+	client := s.udpClients[key]
+	s.udpMu.Unlock()
+	if client == nil {
+		return errors.New("UDP client disconnected")
+	}
+	// Bind the server-to-client direction, preventing reflected server packets
+	// from authenticating as client traffic under the shared session secret.
+	encrypted, err := tunnel.EncryptUDPPacket(client.udpSecret, msgType|0x80, id, payload)
+	if err != nil {
+		return err
+	}
 
-	buf := buildUDPMessage(msgType, key, id, payload)
-	_, err := s.udpServer.WriteToUDP(buf, addr)
+	buf := buildUDPMessage(msgType, key, id, encrypted)
+	_, err = s.udpServer.WriteToUDP(buf, addr)
 	return err
 }
 
@@ -1363,8 +1746,15 @@ func (s *server) heartbeatChecker(session *clientSession) {
 }
 
 func (s *server) addClient(session *clientSession) {
+	defer s.eventTunnelOpen(session)
 	s.clientsMu.Lock()
 	s.clients[session.clientID] = session
+	s.udpMu.Lock()
+	if s.udpClients == nil {
+		s.udpClients = make(map[string]*clientSession)
+	}
+	s.udpClients[session.udpKey] = session
+	s.udpMu.Unlock()
 	s.clientsMu.Unlock()
 }
 
@@ -1377,12 +1767,13 @@ func (s *server) removeClient(session *clientSession) {
 
 		// Keep the port / subdomain for this client key for a short window so
 		// a reconnecting client gets the same address back.
-		if session.publicPort > 0 && session.key != "" {
+		if session.publicPort > 0 && session.key != "" && !session.ephemeral {
 			_ = s.reservations.ReservePort(session.key, session.publicPort, ttlFor(session))
 		}
-		if session.protocol == "http" && session.subdomain != "" && session.key != "" {
+		if session.protocol == "http" && session.subdomain != "" && session.key != "" && !session.ephemeral {
 			_ = s.reservations.ReserveSubdomain(session.key, session.subdomain, ttlFor(session))
 		}
+		s.eventTunnelClose(session)
 		log.Printf("[server] client %s disconnected (up %s, down %s, %s online)", session.clientID,
 			humanBytes(atomic.LoadUint64(&session.bytesUp)), humanBytes(atomic.LoadUint64(&session.bytesDown)),
 			time.Since(session.connectedAt).Round(time.Second))
@@ -1401,6 +1792,9 @@ func (s *server) logOnce(message, key string, cooldown ...time.Duration) {
 	if message == "" || key == "" {
 		return
 	}
+	if len(key) > 128 {
+		key = key[:128]
+	}
 
 	interval := 30 * time.Second
 	if len(cooldown) > 0 {
@@ -1413,6 +1807,26 @@ func (s *server) logOnce(message, key string, cooldown ...time.Duration) {
 	if ok && now.Sub(last) < interval {
 		s.throttleMu.Unlock()
 		return
+	}
+	if s.throttledLogs == nil {
+		s.throttledLogs = make(map[string]time.Time)
+	}
+	if !ok && len(s.throttledLogs) >= maxThrottledLogKeys {
+		// Address churn must not turn each rejected log key into a full-map
+		// scan while holding the logging mutex.
+		if now.Sub(s.throttleSweep) >= time.Minute {
+			s.throttleSweep = now
+			cutoff := now.Add(-10 * time.Minute)
+			for existing, seen := range s.throttledLogs {
+				if seen.Before(cutoff) {
+					delete(s.throttledLogs, existing)
+				}
+			}
+		}
+		if len(s.throttledLogs) >= maxThrottledLogKeys {
+			s.throttleMu.Unlock()
+			return
+		}
 	}
 	s.throttledLogs[key] = now
 	s.throttleMu.Unlock()
@@ -1440,13 +1854,31 @@ func (session *clientSession) Close() {
 		if session.publicUDPConn != nil {
 			session.publicUDPConn.Close()
 		}
+		streams := make([]*ownedConn, 0, len(session.streams))
+		for stream := range session.streams {
+			streams = append(streams, stream)
+		}
 		session.mu.Unlock()
+		for _, stream := range streams {
+			_ = stream.Close()
+		}
 
 		// Forget this client's UDP control address.
-		if session.server != nil && session.key != "" {
+		if session.server != nil && session.udpKey != "" {
 			session.server.udpMu.Lock()
-			delete(session.server.udpClientAddrs, session.key)
+			delete(session.server.udpClientAddrs, session.udpKey)
+			delete(session.server.udpClients, session.udpKey)
+			var closed []*udpServerSession
+			for _, udp := range session.server.udpSessions {
+				if udp.owner == session {
+					session.server.removeUDPSessionLocked(udp)
+					closed = append(closed, udp)
+				}
+			}
 			session.server.udpMu.Unlock()
+			for _, udp := range closed {
+				udp.Close()
+			}
 		}
 	})
 }
@@ -1541,23 +1973,37 @@ func (s *server) Shutdown(db *database.Database) {
 	}
 
 	// 1. Close main tunnel listener to stop accepting new tunnels
-	if s.listener != nil {
+	s.lifecycleMu.Lock()
+	listener, udpServer, httpServer, sshGW := s.listener, s.udpServer, s.httpServer, s.sshGateway
+	s.lifecycleMu.Unlock()
+	if sshGW != nil {
+		log.Println("[server] closing SSH gateway")
+		sshGW.close()
+	}
+	if listener != nil {
 		log.Println("[server] closing tunnel listener")
-		s.listener.Close()
+		listener.Close()
 	}
-	if s.udpServer != nil {
+	if udpServer != nil {
 		log.Println("[server] closing UDP listener")
-		s.udpServer.Close()
+		udpServer.Close()
 	}
-	if s.httpServer != nil {
+	if httpServer != nil {
 		log.Println("[server] closing dashboard listener")
-		_ = s.httpServer.Shutdown(ctx)
+		_ = httpServer.Shutdown(ctx)
 	}
 
 	// 2. Disconnect and persist active clients
 	s.clientsMu.Lock()
 	log.Printf("[server] disconnecting %d clients (addresses reserved for reconnect)", len(s.clients))
 	for _, client := range s.clients {
+		if client.notify != nil {
+			client.notify("Server is restarting. Please reconnect in a moment.")
+		}
+		if client.ephemeral {
+			client.Close()
+			continue
+		}
 		if client.publicPort > 0 && client.key != "" {
 			_ = s.reservations.ReservePort(client.key, client.publicPort, ttlFor(client))
 		}
@@ -1578,7 +2024,6 @@ func (s *server) Shutdown(db *database.Database) {
 	}
 
 	log.Println("[server] shutdown complete")
-	os.Exit(0)
 }
 
 type MaskedWriter struct {

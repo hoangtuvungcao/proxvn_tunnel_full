@@ -10,10 +10,11 @@
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/cli">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/cli">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/cli">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="en_US">
@@ -21,17 +22,18 @@
 <meta property="og:title" content="CLI reference – ProxVN Docs">
 <meta property="og:description" content="Every ProxVN client command, flag and config option: http, tcp, udp, share, login, lang, mcp, background services.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/docs/cli">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — connect localhost to the world">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CLI reference – ProxVN Docs">
 <meta name="twitter:description" content="Every ProxVN client command, flag and config option: http, tcp, udp, share, login, lang, mcp, background services.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "CLI reference"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "CLI reference", "description": "Every ProxVN client command, flag and config option: http, tcp, udp, share, login, lang, mcp, background services.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/cli"}</script>
 </head>
@@ -41,38 +43,40 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/vi/docs/cli" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Get ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a><a href="/vi/docs/cli" hreflang="vi">Tiếng Việt</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/docs/cli" hreflang="vi">Tiếng Việt</a></nav>
 </header>
 <main id="main">
 <div class="container docs">
-<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/cli" aria-current="page">CLI reference</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Console (web dashboard)</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
+<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/glossary">Terms explained simply</a><a href="/docs/client">Complete client guide</a><a href="/docs/cli" aria-current="page">Commands & options</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Account dashboard</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/ssh">SSH tunnels (no install)</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
 <article class="prose">
 <nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / CLI reference</nav>
 
 <h1>CLI reference</h1>
+<p>This page is a command reference. The <a href="/docs/client">complete client guide</a> walks through installation, localhost checks, account setup, background services and removal.</p>
 <p class="lead">Everything has sensible defaults — most of the time all you need is <code>proxvn http &lt;port&gt;</code>.</p>
+<div class="callout warn"><p><b>Upgrading from 8.x to 9.x:</b> upgrade the server and every client together. All 8.x TCP, HTTP and UDP clients are incompatible with this release. Existing Console sessions must sign in again; changing a password also invalidates that account's sessions.</p></div>
 <h2 id="commands">Commands</h2>
 <div class="table-wrap"><table>
 <tr><th>Command</th><th>Description</th></tr>
-<tr><td><code>proxvn</code></td><td>Interactive setup for first-time users</td></tr>
+<tr><td><code>proxvn</code></td><td>Interactive setup when run in a terminal without an existing config; otherwise use configured defaults</td></tr>
 <tr><td><code>proxvn http &lt;port&gt;</code></td><td>HTTP/HTTPS tunnel — WebSockets, SSE and large uploads supported</td></tr>
 <tr><td><code>proxvn tcp &lt;port&gt;</code></td><td>Raw TCP tunnel (SSH, RDP, MySQL, PostgreSQL, Redis…)</td></tr>
 <tr><td><code>proxvn udp &lt;port&gt;</code></td><td>AES-GCM encrypted UDP tunnel for games and realtime apps</td></tr>
 <tr><td><code>proxvn share &lt;folder&gt;</code></td><td>Share a folder over web + WebDAV with a generated password</td></tr>
 <tr><td><code>proxvn login &lt;api-key&gt;</code></td><td>Link tunnels to your account (key from the Console)</td></tr>
-<tr><td><code>proxvn logout</code></td><td>Remove the saved API key</td></tr>
+<tr><td><code>proxvn logout</code></td><td>Remove the key in <code>~/.proxvn/config.json</code>; environment tokens and keys in other files remain</td></tr>
 <tr><td><code>proxvn lang en|vi</code></td><td>Switch the CLI language</td></tr>
 <tr><td><code>proxvn mcp</code></td><td>Run the MCP server for AI agents</td></tr>
 <tr><td><code>proxvn version</code></td><td>Print the version</td></tr>
@@ -80,18 +84,25 @@
 <h2 id="flags">Flags</h2>
 <div class="table-wrap"><table>
 <tr><th>Flag</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>--config</code></td><td>auto-discover</td><td>Read defaults from a specified JSON file</td></tr>
+<tr><td><code>--proto</code></td><td><code>tcp</code></td><td><code>http</code>, <code>tcp</code> or <code>udp</code>; normally selected by the subcommand</td></tr>
+<tr><td><code>--port</code></td><td><code>80</code></td><td>Local port; a positional port also works</td></tr>
+<tr><td><code>--token</code></td><td>environment/config</td><td>Account API key; no token means an anonymous tunnel</td></tr>
 <tr><td><code>--subdomain</code></td><td>random</td><td>Preferred HTTP subdomain (3–32 chars: a-z, 0-9, -)</td></tr>
 <tr><td><code>--host</code></td><td><code>localhost</code></td><td>Forward to another machine on your LAN, e.g. <code>192.168.1.10</code></td></tr>
-<tr><td><code>--server</code></td><td><code>__TUNNEL_HOST__:__TUNNEL_PORT__</code></td><td>Tunnel server address (self-hosting)</td></tr>
+<tr><td><code>--server</code></td><td><code>tunnel.proxvn.io.vn:8882</code></td><td>Tunnel server address; set this for a self-hosted server</td></tr>
 <tr><td><code>--cert-pin</code></td><td>automatic</td><td>Override the server certificate pin. Normally not needed: official servers are pinned in the client and self-hosted servers are remembered on first connect</td></tr>
+<tr><td><code>--insecure</code></td><td><code>false</code></td><td>Disable certificate verification, including pinning; testing only</td></tr>
 <tr><td><code>--id</code></td><td>hostname</td><td>Display name in the Console</td></tr>
 <tr><td><code>--ui=false</code></td><td><code>true</code></td><td>Plain log output instead of the live terminal UI</td></tr>
 <tr><td><code>--lang</code></td><td>auto</td><td><code>en</code> or <code>vi</code> (also <code>PROXVN_LANG</code>)</td></tr>
-<tr><td><code>--permissions</code></td><td><code>rw</code></td><td>Folder sharing: <code>r</code>, <code>rw</code>, <code>rwx</code></td></tr>
+<tr><td><code>--file</code></td><td>off</td><td>Share a directory; equivalent to <code>proxvn share &lt;folder&gt;</code></td></tr>
+<tr><td><code>--permissions</code></td><td><code>rw</code></td><td><code>r</code> reads; <code>rw</code> also writes/deletes; <code>rwx</code> currently has the same file operations and does not execute programs</td></tr>
 <tr><td><code>--user</code>, <code>--pass</code></td><td><code>proxvn</code>, generated</td><td>Credentials for shared folders</td></tr>
 </table></div>
 <h2 id="config">Config file</h2>
-<p>ProxVN reads <code>~/.proxvn/config.json</code> or a <code>proxvn.json</code> next to the binary. Precedence: <b>flags &gt; config file &gt; defaults</b>.</p>
+<p>ProxVN uses the first readable, valid JSON config: an explicit <code>--config</code> path, or otherwise <code>PROXVN_CONFIG</code>, <code>proxvn.json</code> beside the binary, <code>proxvn.json</code> in the working directory, then <code>~/.proxvn/config.json</code>. Files are not merged. An explicit path disables fallback to the other locations.</p>
+<p>Flags override config values, which override built-in defaults. For the API key the order is <code>--token</code> → <code>PROXVN_TOKEN</code> → config <code>token</code>. Language uses <code>--lang</code> → <code>PROXVN_LANG</code> → config <code>lang</code> → <code>LC_ALL</code>/<code>LC_MESSAGES</code>/<code>LANG</code>, falling back to English. Built-in forwarding defaults are <code>localhost:80</code>, TCP and terminal UI enabled.</p>
 <pre><code>{
   &quot;server&quot;: &quot;__TUNNEL_HOST__:__TUNNEL_PORT__&quot;,
   &quot;proto&quot;: &quot;http&quot;,
@@ -100,6 +111,7 @@
   &quot;lang&quot;: &quot;en&quot;,
   &quot;token&quot;: &quot;pvn_xxx (written by proxvn login)&quot;
 }</code></pre>
+<p>Certificate pin order is an explicit/configured <code>cert_pin</code>, then the official server's built-in pin, then the host:port entry in <code>~/.proxvn/known_servers.json</code>. A new self-hosted server is trusted on first use; independently verify its initial SHA-256 fingerprint when authenticity matters.</p>
 <h2 id="background">Run in the background</h2>
 <h3>Linux (systemd)</h3>
 <pre><code><span class="cm"># /etc/systemd/system/proxvn-myapp.service</span>
@@ -115,20 +127,35 @@ User=youruser
 
 [Install]
 WantedBy=multi-user.target</code></pre>
-<div class="cmd"><span class="p">$</span><code>sudo systemctl enable --now proxvn-myapp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
+<p>Replace <code>youruser</code> with the Linux account that installed ProxVN and saved its login. Run <code>command -v proxvn</code> and use that absolute binary path in <code>ExecStart</code>; the installer may choose <code>~/.local/bin</code>. For account tunnels, specify that user's absolute config path with <code>--config</code>. See the <a href="/docs/client#background">complete background-service example</a>.</p>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now proxvn-myapp
+sudo systemctl status proxvn-myapp --no-pager
+sudo journalctl -u proxvn-myapp -n 50 --no-pager</code></pre>
 <h3>Windows</h3>
 <p>Put a shortcut to <code>proxvn.exe http 3000 --ui=false</code> in <code>shell:startup</code>, or use Task Scheduler with an "At log on" trigger.</p>
 <h3>Docker Compose</h3>
+<p>Prepare the executable on Linux, or a Linux/WSL2 environment with the same architecture as the container. Run these commands in the Compose project directory. The installer selects the matching Linux build and verifies SHA-256 before you copy it into the mounted file. Windows/macOS executables cannot run in a Linux container.</p>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;
+install -m 0755 &quot;$(command -v proxvn)&quot; ./proxvn-linux
+./proxvn-linux version</code></pre>
+<p>Press <code>q</code> to leave <code>less</code> after reading the script. Add this client service to an existing Compose project with a <code>web</code> service listening on port 80 on the same network:</p>
 <pre><code>services:
   tunnel:
     image: alpine:3.20
-    command: sh -c &quot;wget -qO /proxvn https://__SITE_DOMAIN__/bin/client/proxvn-linux-amd64 &amp;&amp; chmod +x /proxvn &amp;&amp; /proxvn http web:80 --ui=false&quot;
+    volumes:
+      - ./proxvn-linux:/usr/local/bin/proxvn:ro
+    command: [&quot;/usr/local/bin/proxvn&quot;, &quot;http&quot;, &quot;80&quot;, &quot;--host&quot;, &quot;web&quot;, &quot;--ui=false&quot;]
     restart: unless-stopped</code></pre>
+<p>The <code>./proxvn-linux</code> executable must match the container's architecture. The numeric port and <code>--host</code> are separate arguments. The client makes outbound connections; it needs no published container port. See the <a href="/docs/client#install">installation and verification instructions</a> if preparation fails.</p>
 <h2 id="reconnect">Automatic reconnect</h2>
-<p>If the network drops, the client reconnects with backoff (2s → 30s) and <b>keeps the same subdomain / port</b> for 10 minutes, so links you've shared keep working.</p>
+<p>If the network drops, the client retries with backoff from 2s to 30s plus jitter (folder sharing: 3s to 30s). Addresses are held for 10 minutes for anonymous tunnels or 24 hours for account tunnels. See <a href="/docs/addresses">addresses and reconnects</a> for the reservation rules.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
 <div class="sponsor" style="margin-top:24px"></div>
-<div class="pager"><a href="/docs/">← Quick start</a><a href="/docs/account">Accounts & reserved names →</a></div>
+<div class="pager"><a href="/docs/client">← Complete client guide</a><a href="/docs/account">Accounts & reserved names →</a></div>
 </article>
 </div>
 </main>
@@ -136,17 +163,17 @@ WantedBy=multi-user.target</code></pre>
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">The free, stable ngrok alternative. HTTPS, TCP, UDP and file sharing in a single binary.</p>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
       </div>
-      <div><h4>Product</h4><a href="/download">Download</a><a href="/docs/">Quick start</a><a href="/docs/mcp">MCP for AI agents</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a></div>
-      <div><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a><a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Product</h4><a href="/download">Install</a><a href="/docs/">Quick start</a><a href="/docs/glossary">Plain-language glossary</a><a href="/docs/self-host">Run your own server</a><a href="/console/">Account dashboard</a></div>
+      <div><h4>Guides</h4><a href="/docs/client">Client handbook</a><a href="/blog/self-host-server">VPS installation walkthrough</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a></div>
       <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

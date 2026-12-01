@@ -13,6 +13,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -49,36 +50,34 @@ const (
 )
 
 type client struct {
-	serverAddr         string
-	localAddr          string
-	key                string
-	clientID           string
-	remotePort         int
-	publicHost         string
-	protocol           string
-	subdomain          string // Subdomain assigned by server for HTTP mode
-	baseDomain         string // Base domain assigned by server for HTTP mode
-	certFingerprint    string // Optional: Server certificate fingerprint for pinning
-	insecureSkipVerify bool   // Skip TLS certificate verification
-	uiEnabled          bool
-	generation         int64
-	state              *tunnel.StateMachine
-	ctrlQueue          *tunnel.ControlMessageQueue
-	rttMu              sync.Mutex
-	rtt                time.Duration
+	serverAddr              string
+	localAddr               string
+	key                     string
+	clientID                string
+	remotePort              int
+	publicHost              string
+	protocol                string
+	subdomain               string // Subdomain assigned by server for HTTP mode
+	baseDomain              string // Base domain assigned by server for HTTP mode
+	certFingerprint         string // Optional: Server certificate fingerprint for pinning
+	discoveryURL            string // Stable HTTPS origin for authenticated endpoint/pin discovery
+	disableDefaultDiscovery bool   // An explicit --server selects manual mode unless a discovery URL is also supplied
+	insecureSkipVerify      bool   // Skip TLS certificate verification
+	uiEnabled               bool
+	generation              int64
+	state                   *tunnel.StateMachine
+	ctrlQueue               *tunnel.ControlMessageQueue
+	rttMu                   sync.Mutex
+	rtt                     time.Duration
 
 	// Control connection
-	control        net.Conn
-	enc            *jsonWriter
-	dec            *jsonReader
-	closeOnce      sync.Once
-	done           chan struct{}
-	trafficQuit    chan struct{}
-	statusCh       chan trafficStats
+	connectMu      sync.Mutex
+	endpointMu     sync.RWMutex
+	activeEndpoint connectionEndpoint
+	controlMu      sync.RWMutex
+	controlSession *controlSession
 	bytesUp        uint64
 	bytesDown      uint64
-	pingCh         chan time.Duration
-	pingSent       int64
 	pingMs         int64
 	exitFlag       uint32
 	activeSessions int64
@@ -102,14 +101,65 @@ type client struct {
 	lastBackendData  time.Time
 	totalUDPSessions uint64
 	udpSecret        []byte // Key for UDP encryption
+	udpReplay        tunnel.UDPReplayWindow
 
 	token   string // account API key
 	account string // username returned by server
 
 	tlsCacheOnce sync.Once
 	tlsCache     tls.ClientSessionCache
-	lastError    string
-	restored     bool // key restored from a previous run
+
+	auto          autoDiscoveryState // pins from the self-hosted server's website
+	discoveryHTTP *http.Client       // test hook for discovery requests
+	lastError     string
+	restored      bool // key restored from a previous run
+}
+
+// A controlSession owns all resources that must not cross a reconnect. Its
+// channels and connection references remain immutable after publication.
+type controlSession struct {
+	endpoint  connectionEndpoint
+	conn      net.Conn
+	enc       *jsonWriter
+	dec       *jsonReader
+	done      chan struct{}
+	statusCh  chan trafficStats
+	pingCh    chan time.Duration
+	closeOnce sync.Once
+	workers   sync.WaitGroup
+	pingSent  int64
+	key       string
+	protocol  string
+}
+
+func newControlSession(conn net.Conn, endpoints ...connectionEndpoint) *controlSession {
+	endpoint := connectionEndpoint{}
+	if len(endpoints) > 0 {
+		endpoint = endpoints[0]
+	}
+	reader := tunnel.NewControlReader(bufio.NewReader(conn), tunnel.MaxLegacyControlMessageBytes)
+	return &controlSession{
+		endpoint: endpoint,
+		conn:     conn,
+		enc:      &jsonWriter{enc: tunnel.NewEncoder(conn), conn: conn},
+		dec:      &jsonReader{dec: tunnel.NewDecoder(reader), reader: reader},
+		done:     make(chan struct{}),
+		statusCh: make(chan trafficStats, 1),
+		pingCh:   make(chan time.Duration, 1),
+	}
+}
+
+func (c *client) currentControlSession() *controlSession {
+	c.controlMu.RLock()
+	defer c.controlMu.RUnlock()
+	return c.controlSession
+}
+
+func (c *client) controlDone() <-chan struct{} {
+	if session := c.currentControlSession(); session != nil {
+		return session.done
+	}
+	return nil
 }
 
 type trafficStats struct {
@@ -148,8 +198,9 @@ type jsonWriter struct {
 }
 
 type jsonReader struct {
-	dec *json.Decoder
-	mu  sync.Mutex
+	dec    *json.Decoder
+	reader *tunnel.ControlReader
+	mu     sync.Mutex
 }
 
 // Encode writes one control message. A write deadline guarantees that a
@@ -168,10 +219,16 @@ func (w *jsonWriter) Encode(msg tunnel.Message) error {
 func (r *jsonReader) Decode(msg *tunnel.Message) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.reader != nil {
+		r.reader.Reset()
+	}
 	return r.dec.Decode(msg)
 }
 
 func main() {
+	if handled, code := runClientUpdateHelper(os.Args[1:]); handled {
+		os.Exit(code)
+	}
 	// Custom usage message with examples
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, T(`ProxVN %[1]s — expose local services to the Internet
@@ -186,6 +243,7 @@ Usage:
   proxvn logout                     Remove the saved API key
   proxvn lang <en|vi>               Change the CLI language
   proxvn mcp                        Run the MCP server for AI agents
+  proxvn update [--check|--status|--rollback]  Manage verified updates
   proxvn version                    Show version
 
 Examples:
@@ -207,6 +265,7 @@ Cách dùng:
   proxvn logout                     Đăng xuất
   proxvn lang <en|vi>               Đổi ngôn ngữ CLI
   proxvn mcp                        Chạy MCP server cho AI agent
+  proxvn update [--check|--status|--rollback]  Quản lý cập nhật đã xác minh
   proxvn version                    Xem phiên bản
 
 Ví dụ:
@@ -233,8 +292,12 @@ Tài liệu: https://%s/vi/docs/
 	if len(args) > 0 {
 		switch strings.ToLower(args[0]) {
 		case "mcp":
+			stopUpdates := startClientUpdates(args)
+			defer stopUpdates()
 			runMCPServer(args[1:])
 			return
+		case "update":
+			os.Exit(runClientUpdate(args[1:]))
 		case "login":
 			runLogin(args[1:])
 			return
@@ -249,6 +312,8 @@ Tài liệu: https://%s/vi/docs/
 			return
 		}
 	}
+	stopUpdates := startClientUpdates(args)
+	defer stopUpdates()
 	if len(args) == 0 && term.IsTerminal(int(os.Stdin.Fd())) && !hasConfigFile(preParseConfigFlag(args)) {
 		args = runWizard()
 	}
@@ -260,6 +325,7 @@ Tài liệu: https://%s/vi/docs/
 	_ = flag.String("lang", uiLang, "UI language: en | vi")
 	_ = flag.String("config", "", T("Path to a JSON config file", "Đường dẫn file cấu hình JSON"))
 	serverAddr := flag.String("server", cfgFile.Server, T("Tunnel server address (host:port)", "Địa chỉ tunnel server (host:port)"))
+	discoveryURL := flag.String("discovery-url", firstNonEmpty(os.Getenv("PROXVN_DISCOVERY_URL"), cfgFile.DiscoveryURL), T("Stable HTTPS connection discovery URL", "URL HTTPS ổn định để tìm server và pin chứng chỉ"))
 	hostFlag := flag.String("host", cfgFile.Host, T("Local host to forward to", "Host nội bộ cần chuyển tiếp"))
 	portFlag := flag.Int("port", cfgFile.Port, T("Local port (or pass it as the last argument)", "Port nội bộ (hoặc truyền ở cuối lệnh)"))
 	id := flag.String("id", "", T("Display name for this tunnel", "Tên hiển thị của tunnel"))
@@ -268,6 +334,7 @@ Tài liệu: https://%s/vi/docs/
 	proto := flag.String("proto", cfgFile.Proto, T("Protocol: http, tcp or udp", "Giao thức: http, tcp hoặc udp"))
 	UI := flag.Bool("ui", cfgFile.UI, T("Interactive terminal UI (--ui=false for logs only)", "Giao diện terminal (--ui=false để chỉ in log)"))
 	certPin := flag.String("cert-pin", cfgFile.CertPin, T("Pin the server certificate (SHA-256 hex)", "Ghim chứng chỉ server (SHA-256 hex)"))
+	flag.StringVar(certPin, "pin", cfgFile.CertPin, T("Alias for --cert-pin", "Tên khác của --cert-pin"))
 	insecure := flag.Bool("insecure", cfgFile.Insecure, T("Skip TLS verification (testing only)", "Bỏ qua xác thực TLS (chỉ để test)"))
 
 	// File sharing flags
@@ -291,12 +358,21 @@ Tài liệu: https://%s/vi/docs/
 		}
 		rest = flag.Args()
 	}
+	manualServer := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "server" {
+			manualServer = true
+		}
+	})
 
 	log.SetOutput(os.Stderr)
 	log.SetFlags(log.LstdFlags)
 
 	// Check if file sharing mode
 	if *fileFlag != "" {
+		if *passFlag != "" && strings.TrimSpace(*passFlag) == "" {
+			log.Fatal(T("Folder password must not contain only whitespace", "Mật khẩu chia sẻ không được chỉ có khoảng trắng"))
+		}
 		if *passFlag == "" {
 			*passFlag = randomPassword()
 			fmt.Printf(T("Generated password: %s\n", "Mật khẩu được tạo tự động: %s\n"), *passFlag)
@@ -307,11 +383,13 @@ Tài liệu: https://%s/vi/docs/
 		perms := strings.TrimSpace(*permsFlag)
 
 		opts := &client{
-			serverAddr:         *serverAddr,
-			insecureSkipVerify: *insecure,
-			certFingerprint:    strings.ToLower(strings.TrimSpace(*certPin)),
-			token:              strings.TrimSpace(*tokenFlag),
-			subdomain:          strings.ToLower(strings.TrimSpace(*subdomainFlag)),
+			serverAddr:              *serverAddr,
+			discoveryURL:            strings.TrimSpace(*discoveryURL),
+			disableDefaultDiscovery: manualServer,
+			insecureSkipVerify:      *insecure,
+			certFingerprint:         strings.ToLower(strings.TrimSpace(*certPin)),
+			token:                   strings.TrimSpace(*tokenFlag),
+			subdomain:               strings.ToLower(strings.TrimSpace(*subdomainFlag)),
 		}
 		if err := runFileShareMode(*fileFlag, username, password, perms, opts); err != nil {
 			log.Fatalf("file sharing error: %v", err)
@@ -362,17 +440,19 @@ Tài liệu: https://%s/vi/docs/
 	}
 
 	cl := &client{
-		serverAddr:         *serverAddr,
-		localAddr:          net.JoinHostPort(localHost, strconv.Itoa(localPort)),
-		clientID:           clientID,
-		protocol:           protocol,
-		certFingerprint:    strings.ToLower(strings.TrimSpace(*certPin)),
-		insecureSkipVerify: *insecure,
-		subdomain:          strings.ToLower(strings.TrimSpace(*subdomainFlag)),
-		token:              strings.TrimSpace(*tokenFlag),
-		uiEnabled:          *UI && term.IsTerminal(int(os.Stdout.Fd())),
-		state:              tunnel.NewStateMachine(),
-		ctrlQueue:          tunnel.NewControlMessageQueue(),
+		serverAddr:              *serverAddr,
+		discoveryURL:            strings.TrimSpace(*discoveryURL),
+		disableDefaultDiscovery: manualServer,
+		localAddr:               net.JoinHostPort(localHost, strconv.Itoa(localPort)),
+		clientID:                clientID,
+		protocol:                protocol,
+		certFingerprint:         strings.ToLower(strings.TrimSpace(*certPin)),
+		insecureSkipVerify:      *insecure,
+		subdomain:               strings.ToLower(strings.TrimSpace(*subdomainFlag)),
+		token:                   strings.TrimSpace(*tokenFlag),
+		uiEnabled:               *UI && term.IsTerminal(int(os.Stdout.Fd())),
+		state:                   tunnel.NewStateMachine(),
+		ctrlQueue:               tunnel.NewControlMessageQueue(),
 	}
 
 	cl.restoreSession()
@@ -392,8 +472,11 @@ func (c *client) run() error {
 		_ = c.state.TransitionTo(tunnel.StateConnecting)
 		if err := c.connectControl(); err != nil {
 			log.Printf("[client] control connection failed: %v", err)
-			if errors.Is(err, errCertChanged) || strings.Contains(err.Error(), "certificate changed") || strings.Contains(err.Error(), "chứng chỉ server đã thay đổi") {
-				return err // never retry against an impostor
+			if errors.Is(err, tunnel.ErrIncompatibleVersion) {
+				return err // a protocol upgrade cannot be repaired by retrying
+			}
+			if errors.Is(err, errInvalidCertPin) || (errors.Is(err, errCertChanged) && !c.canRefreshDiscoveryAfterPinMismatch()) {
+				return err // explicit/stored trust cannot be silently replaced
 			}
 
 			// Calculate backoff with jitter
@@ -429,53 +512,59 @@ func (c *client) run() error {
 }
 
 func (c *client) connectControl() error {
-	// Connect with TLS (certificate verification skipped by default)
-	tlsConfig := c.buildTLSConfig()
-	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 20 * time.Second}, "tcp", c.serverAddr, tlsConfig)
+	c.connectMu.Lock()
+	defer c.connectMu.Unlock()
+	if atomic.LoadUint32(&c.exitFlag) != 0 {
+		return net.ErrClosed
+	}
+	endpoint, err := c.resolveConnectionEndpoint()
 	if err != nil {
 		return err
 	}
+	// Connect using the certificate policy configured by authenticated discovery.
+	tlsConfig := c.buildTLSConfigForEndpoint(endpoint)
+	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 20 * time.Second}, "tcp", endpoint.address, tlsConfig)
+	if err != nil {
+		return err
+	}
+	// Publish the endpoint only after TLS has authenticated it. Subsequent UDP
+	// and data streams use this immutable session endpoint until reconnect.
+	c.endpointMu.Lock()
+	c.activeEndpoint = endpoint
+	c.endpointMu.Unlock()
 
-	c.closeOnce = sync.Once{}
-	c.done = make(chan struct{})
-	c.trafficQuit = make(chan struct{})
-	c.statusCh = make(chan trafficStats, 1)
-	c.pingCh = make(chan time.Duration, 1)
-	c.control = conn
-	c.enc = &jsonWriter{enc: tunnel.NewEncoder(conn), conn: conn}
-	c.dec = &jsonReader{dec: tunnel.NewDecoder(bufio.NewReader(conn))}
+	previous := c.currentControlSession()
+	c.closeControlSession(previous)
+	if previous != nil {
+		previous.workers.Wait()
+	}
+	session := newControlSession(conn, endpoint)
+	c.controlMu.Lock()
+	if atomic.LoadUint32(&c.exitFlag) != 0 {
+		c.controlMu.Unlock()
+		_ = conn.Close()
+		return net.ErrClosed
+	}
+	c.controlSession = session
+	c.controlMu.Unlock()
 	c.stopUDPPing()
 	c.setUDPCtrlStatus("offline")
 	atomic.StoreUint64(&c.bytesUp, 0)
 	atomic.StoreUint64(&c.bytesDown, 0)
-	atomic.StoreInt64(&c.pingSent, 0)
 	atomic.StoreInt64(&c.pingMs, -1)
 	select {
-	case c.pingCh <- time.Duration(-1):
+	case session.pingCh <- time.Duration(-1):
 	default:
 	}
 	success := false
 	defer func() {
 		if !success {
-			if c.control != nil {
-				c.control.Close()
-				c.control = nil
-			}
-			if c.trafficQuit != nil {
-				close(c.trafficQuit)
-				c.trafficQuit = nil
-			}
-			c.enc = nil
-			c.dec = nil
-			c.udpMu.Lock()
-			if c.udpConn != nil {
-				c.udpConn.Close()
-				c.udpConn = nil
-			}
-			c.udpMu.Unlock()
-			c.stopUDPPing()
+			c.closeControlSession(session)
 		}
 	}()
+	// Registration is part of establishing the connection; a silent peer must
+	// not keep shutdown or reconnection blocked indefinitely.
+	_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
 
 	c.generation++
 	_ = c.state.TransitionTo(tunnel.StateConnecting)
@@ -500,21 +589,39 @@ func (c *client) connectControl() error {
 		register.RequestedPort = c.remotePort
 	}
 
-	if err := c.enc.Encode(register); err != nil {
+	if err := session.enc.Encode(register); err != nil {
 		return err
 	}
 
 	resp := tunnel.Message{}
-	if err := c.dec.Decode(&resp); err != nil {
+	if err := session.dec.Decode(&resp); err != nil {
 		return err
 	}
 	if resp.Type != "registered" {
-		_ = c.state.TransitionTo(tunnel.StateClosed)
+		_ = c.state.TransitionTo(tunnel.StateReconnecting)
 		if resp.Error != "" {
 			c.lastError = resp.Error
 			return fmt.Errorf(T("server rejected the tunnel: %s", "server từ chối: %s"), resp.Error)
 		}
 		return fmt.Errorf("đăng ký thất bại: %+v", resp)
+	}
+	if err := tunnel.ValidatePeerVersion(resp.Version); err != nil {
+		return err
+	}
+	if resp.PublicHost != "" {
+		if err := validateConnectionHost(resp.PublicHost); err != nil {
+			return fmt.Errorf("server provided an invalid public hostname")
+		}
+	}
+	_ = conn.SetDeadline(time.Time{})
+	// Serialize session setup with teardown. Cancellation closes done and the
+	// connection immediately; teardown then waits for UDP setup to finish.
+	c.controlMu.Lock()
+	defer c.controlMu.Unlock()
+	select {
+	case <-session.done:
+		return net.ErrClosed
+	default:
 	}
 	c.lastError = ""
 	c.account = resp.Account
@@ -524,10 +631,12 @@ func (c *client) connectControl() error {
 	if strings.TrimSpace(resp.Key) != "" {
 		c.key = strings.TrimSpace(resp.Key)
 	}
+	session.key = c.key
 	c.remotePort = resp.RemotePort
 	if strings.TrimSpace(resp.Protocol) != "" {
 		c.protocol = strings.ToLower(strings.TrimSpace(resp.Protocol))
 	}
+	session.protocol = c.protocol
 
 	// For HTTP mode, server assigns a subdomain
 	if c.protocol == "http" && resp.Subdomain != "" {
@@ -538,19 +647,29 @@ func (c *client) connectControl() error {
 	}
 
 	// Handle UDP Encryption Key
+	if c.protocol == "udp" && resp.UDPSecret == "" {
+		return errors.New("server did not provide UDP authentication secret; update the server")
+	}
 	if resp.UDPSecret != "" {
 		secret, err := base64.StdEncoding.DecodeString(resp.UDPSecret)
-		if err == nil && len(secret) == 32 {
-			c.udpSecret = secret
+		if err != nil || len(secret) != 32 {
+			return errors.New("server provided an invalid UDP authentication secret")
 		}
+		c.udpMu.Lock()
+		c.udpReplay.Reset()
+		c.udpSecret = secret
+		c.udpMu.Unlock()
 	}
 	// Also store base domain if provided
 	if resp.BaseDomain != "" {
 		c.baseDomain = resp.BaseDomain
 	}
 
-	hostPart := c.serverAddr
-	if host, _, err := net.SplitHostPort(c.serverAddr); err == nil {
+	hostPart := resp.PublicHost
+	if hostPart == "" {
+		hostPart = endpoint.address
+	}
+	if host, _, err := net.SplitHostPort(hostPart); err == nil {
 		hostPart = host
 	}
 	c.publicHost = net.JoinHostPort(hostPart, strconv.Itoa(c.remotePort))
@@ -572,34 +691,44 @@ func (c *client) connectControl() error {
 			log.Printf("[client] UDP control waiting for handshake with %s", c.serverAddr)
 		}
 	}
-	go c.heartbeatLoop()
-	go c.trafficLoop()
-	go c.displayLoop()
+	session.workers.Add(3)
+	go func() { defer session.workers.Done(); c.heartbeatLoop(session) }()
+	go func() { defer session.workers.Done(); c.trafficLoop(session) }()
+	go func() { defer session.workers.Done(); c.displayLoop(session) }()
 	success = true
 	return nil
 }
 
 func (c *client) receiveLoop() error {
+	session := c.currentControlSession()
+	if session == nil {
+		return io.EOF
+	}
 	for {
 		msg := tunnel.Message{}
-		if err := c.dec.Decode(&msg); err != nil {
+		if err := session.dec.Decode(&msg); err != nil {
 			if isEOF(err) {
 				return io.EOF
 			}
 			return err
 		}
+		select {
+		case <-session.done:
+			return io.EOF
+		default:
+		}
 
 		switch msg.Type {
 		case "proxy":
-			go c.handleProxy(msg.ID)
+			go c.handleProxyForSession(msg.ID, session)
 		case "udp_open":
 			c.handleUDPOpen(msg)
 		case "udp_close":
 			c.handleUDPClose(msg.ID)
 		case "ping":
-			_ = c.enc.Encode(tunnel.Message{Type: "pong"})
+			_ = session.enc.Encode(tunnel.Message{Type: "pong"})
 		case "pong":
-			c.recordPingReply()
+			c.recordPingReply(session)
 		case "http_request":
 			// Handle HTTP request
 			go c.handleHTTPRequest(msg)
@@ -611,21 +740,22 @@ func (c *client) receiveLoop() error {
 	}
 }
 
-func (c *client) heartbeatLoop() {
+func (c *client) heartbeatLoop(session *controlSession) {
 	ticker := time.NewTicker(heartbeatInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ticker.C:
+			if atomic.LoadInt64(&session.pingSent) != 0 {
+				continue // Preserve the outstanding ping's timeout.
+			}
 			start := time.Now()
-			if c.enc == nil {
+			atomic.StoreInt64(&session.pingSent, start.UnixNano())
+			if err := session.enc.Encode(tunnel.Message{Type: "ping"}); err != nil {
+				c.closeControlSession(session)
 				return
 			}
-			if err := c.enc.Encode(tunnel.Message{Type: "ping"}); err != nil {
-				return
-			}
-			atomic.StoreInt64(&c.pingSent, start.UnixNano())
 
 			c.rttMu.Lock()
 			currentRTT := c.rtt
@@ -639,22 +769,28 @@ func (c *client) heartbeatLoop() {
 				pongTimeout = 10 * time.Second
 			}
 
-			// Spawn check routine
-			go func(sentTime int64, timeout time.Duration) {
-				time.Sleep(timeout)
-				sent := atomic.LoadInt64(&c.pingSent)
-				if sent == sentTime && sent > 0 {
-					log.Printf("[client] ping timeout after %v (RTT=%v), reconnecting", timeout, currentRTT)
-					c.closeControl()
-				}
-			}(start.UnixNano(), pongTimeout)
-		case <-c.done:
+			go c.waitForPong(session, start.UnixNano(), pongTimeout)
+		case <-session.done:
 			return
 		}
 	}
 }
 
-func (c *client) trafficLoop() {
+func (c *client) waitForPong(session *controlSession, sentTime int64, timeout time.Duration) {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-session.done:
+		return
+	case <-timer.C:
+		if sentTime > 0 && atomic.CompareAndSwapInt64(&session.pingSent, sentTime, 0) {
+			log.Printf("[client] ping timeout after %v, reconnecting", timeout)
+			c.closeControlSession(session)
+		}
+	}
+}
+
+func (c *client) trafficLoop(session *controlSession) {
 	const interval = 1 * time.Second
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -667,7 +803,7 @@ func (c *client) trafficLoop() {
 		totalDown: formatBytes(0),
 	}
 	select {
-	case c.statusCh <- firstStats:
+	case session.statusCh <- firstStats:
 	default:
 	}
 	for {
@@ -686,23 +822,24 @@ func (c *client) trafficLoop() {
 				totalDown: formatBytes(down),
 			}
 			select {
-			case c.statusCh <- stats:
+			case session.statusCh <- stats:
 			default:
 				select {
-				case <-c.statusCh:
+				case <-session.statusCh:
 				default:
 				}
-				c.statusCh <- stats
+				select {
+				case session.statusCh <- stats:
+				default:
+				}
 			}
-		case <-c.trafficQuit:
-			return
-		case <-c.done:
+		case <-session.done:
 			return
 		}
 	}
 }
 
-func (c *client) displayLoop() {
+func (c *client) displayLoop(session *controlSession) {
 	if !c.uiEnabled {
 		return
 	}
@@ -737,30 +874,40 @@ func (c *client) displayLoop() {
 		select {
 		case <-redrawTicker.C:
 			render()
-		case stats, ok := <-c.statusCh:
+		case stats, ok := <-session.statusCh:
 			if !ok {
 				return
 			}
 			traffic = stats
 			hasTraffic = true
 			render()
-		case duration, ok := <-c.pingCh:
+		case duration, ok := <-session.pingCh:
 			if !ok {
 				ping = time.Duration(-1)
 				continue
 			}
 			ping = duration
 			render()
-		case <-c.done:
-			return
-		case <-c.trafficQuit:
+		case <-session.done:
 			return
 		}
 	}
 }
 
 func (c *client) handleProxy(id string) {
-	if c.protocol == "udp" {
+	c.handleProxyForSession(id, c.currentControlSession())
+}
+
+func (c *client) handleProxyForSession(id string, session *controlSession) {
+	if session == nil {
+		return
+	}
+	select {
+	case <-session.done:
+		return
+	default:
+	}
+	if session.protocol == "udp" {
 		log.Printf("[client] ignoring TCP proxy request in UDP mode")
 		return
 	}
@@ -777,10 +924,17 @@ func (c *client) handleProxy(id string) {
 
 	atomic.AddInt64(&c.activeSessions, 1)
 	atomic.AddUint64(&c.totalSessions, 1)
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			atomic.AddInt64(&c.activeSessions, -1)
+		}
+	}()
 
 	// Connect to server with TLS
-	tlsConfig := c.buildTLSConfig()
-	srvConn, err := tls.DialWithDialer(&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}, "tcp", c.serverAddr, tlsConfig)
+	endpoint := c.sessionEndpoint(session)
+	tlsConfig := c.buildTLSConfigForEndpoint(endpoint)
+	srvConn, err := tls.DialWithDialer(&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}, "tcp", endpoint.address, tlsConfig)
 	if err != nil {
 		log.Printf("[client] cannot open data stream to server: %v", err)
 		localConn.Close()
@@ -788,10 +942,10 @@ func (c *client) handleProxy(id string) {
 		return
 	}
 
-	enc := tunnel.NewEncoder(srvConn)
+	enc := &jsonWriter{enc: tunnel.NewEncoder(srvConn), conn: srvConn}
 	if err := enc.Encode(tunnel.Message{
 		Type:     "proxy",
-		Key:      c.key,
+		Key:      session.key,
 		ClientID: c.clientID,
 		ID:       id,
 	}); err != nil {
@@ -801,6 +955,7 @@ func (c *client) handleProxy(id string) {
 		return
 	}
 
+	handedOff = true
 	go func() {
 		defer atomic.AddInt64(&c.activeSessions, -1)
 		proxyCopyCount(srvConn, localConn, &c.bytesUp)
@@ -843,9 +998,11 @@ func (c *client) handleUDPOpen(msg tunnel.Message) {
 	if c.udpSessions == nil {
 		c.udpSessions = make(map[string]*udpClientSession)
 	}
-	if old, ok := c.udpSessions[msg.ID]; ok {
-		delete(c.udpSessions, msg.ID)
-		old.Close()
+	if _, ok := c.udpSessions[msg.ID]; ok {
+		// Already opened (the first datagram can arrive before udp_open).
+		c.udpMu.Unlock()
+		conn.Close()
+		return
 	}
 	c.udpSessions[msg.ID] = sess
 	atomic.AddUint64(&c.totalUDPSessions, 1)
@@ -861,7 +1018,13 @@ func (c *client) handleUDPClose(id string) {
 }
 
 func (c *client) setupUDPChannel() error {
-	addr, err := net.ResolveUDPAddr("udp", c.serverAddr)
+	c.endpointMu.RLock()
+	endpoint := c.activeEndpoint
+	c.endpointMu.RUnlock()
+	if endpoint.address == "" {
+		endpoint.address = c.serverAddr
+	}
+	addr, err := net.ResolveUDPAddr("udp", endpoint.address)
 	if err != nil {
 		return err
 	}
@@ -896,7 +1059,13 @@ func (c *client) setupUDPChannel() error {
 }
 
 func (c *client) readUDPControl(conn *net.UDPConn) {
-	defer c.stopUDPPing()
+	defer func() {
+		c.udpMu.Lock()
+		defer c.udpMu.Unlock()
+		if c.udpConn == conn {
+			c.stopUDPPing()
+		}
+	}()
 	buf := make([]byte, 65535)
 	for {
 		n, err := conn.Read(buf)
@@ -908,6 +1077,12 @@ func (c *client) readUDPControl(conn *net.UDPConn) {
 		}
 		if n == 0 {
 			continue
+		}
+		c.udpMu.Lock()
+		current := c.udpConn == conn
+		c.udpMu.Unlock()
+		if !current {
+			return
 		}
 		packet := make([]byte, n)
 		copy(packet, buf[:n])
@@ -921,21 +1096,33 @@ func (c *client) handleUDPControlPacket(packet []byte) {
 	}
 	msgType := packet[0]
 	key, idx, ok := decodeUDPField(packet, 1)
-	if !ok || key == "" || key != c.key {
+	c.udpMu.Lock()
+	secret := c.udpSecret
+	c.udpMu.Unlock()
+	if !ok || len(secret) != 32 || key != tunnel.UDPRoutingKey(secret) {
+		return
+	}
+	id := ""
+	if msgType != udpMsgHandshake {
+		id, idx, ok = decodeUDPField(packet, idx)
+		if !ok {
+			return
+		}
+	}
+	// The direction bit is authenticated but never sent in the routing byte.
+	// Reflected client packets must not count as server acknowledgements.
+	payload, err := tunnel.DecryptUDPPacket(secret, msgType|0x80, id, packet[idx:])
+	if err != nil || !c.udpReplay.Accept(packet[idx:]) {
 		return
 	}
 	switch msgType {
 	case udpMsgData:
-		id, next, ok := decodeUDPField(packet, idx)
-		if !ok || id == "" {
+		if id == "" {
 			return
 		}
-		payload := make([]byte, len(packet)-next)
-		copy(payload, packet[next:])
 		c.handleUDPDataPacket(id, payload)
 	case udpMsgClose:
-		id, _, ok := decodeUDPField(packet, idx)
-		if !ok || id == "" {
+		if id == "" {
 			return
 		}
 		c.handleUDPClose(id)
@@ -948,20 +1135,8 @@ func (c *client) handleUDPControlPacket(packet []byte) {
 		c.udpMu.Unlock()
 		c.startUDPPing()
 	case udpMsgPong:
-		_, next, ok := decodeUDPField(packet, idx)
-		if !ok {
-			return
-		}
-		payload := make([]byte, len(packet)-next)
-		copy(payload, packet[next:])
 		c.handleUDPPong(payload)
 	case udpMsgPing:
-		_, next, ok := decodeUDPField(packet, idx)
-		if !ok {
-			return
-		}
-		payload := make([]byte, len(packet)-next)
-		copy(payload, packet[next:])
 		c.sendUDPPong(payload)
 	default:
 	}
@@ -975,19 +1150,14 @@ func (c *client) handleUDPDataPacket(id string, payload []byte) {
 		return
 	}
 
-	// Decrypt if secret is available
-	if c.udpSecret != nil {
-		decrypted, err := tunnel.DecryptUDP(c.udpSecret, payload)
-		if err != nil {
-			if debugUDP {
-				log.Printf("[client] UDP decrypt failed: %v", err)
-			}
-			return
-		}
-		payload = decrypted
-	}
-
 	sess := c.getUDPSession(id)
+	if sess == nil && c.protocol == "udp" {
+		// The datagram outran its udp_open control message (UDP vs TCP path):
+		// open the session now instead of dropping the first packet, which is
+		// usually a game's connection handshake.
+		c.handleUDPOpen(tunnel.Message{ID: id, Protocol: "udp"})
+		sess = c.getUDPSession(id)
+	}
 	if sess == nil {
 		return
 	}
@@ -1057,7 +1227,7 @@ func (c *client) handleBackendTimeout(id string) {
 		}
 	}
 	log.Printf("[client] local service not responding for session %s (remote %s), closing", id, remote)
-	if c.enc != nil {
+	if c.currentControlSession() != nil {
 		_ = c.sendControlMessage(tunnel.Message{Type: "udp_idle", ID: id, Protocol: "udp"})
 	}
 	c.removeUDPSession(id, true)
@@ -1149,16 +1319,6 @@ func (c *client) sendUDPData(id string, payload []byte) {
 		return
 	}
 
-	// Encrypt if secret is available
-	if c.udpSecret != nil {
-		encrypted, err := tunnel.EncryptUDP(c.udpSecret, payload)
-		if err != nil {
-			log.Printf("[client] UDP encrypt failed: %v", err)
-			return
-		}
-		payload = encrypted
-	}
-
 	if err := c.writeUDP(udpMsgData, id, payload); err != nil {
 		log.Printf("[client] udp_data send failed: %v", err)
 		return
@@ -1170,7 +1330,7 @@ func (c *client) sendUDPClose(id string) {
 	if err := c.writeUDP(udpMsgClose, id, nil); err != nil {
 		log.Printf("[client] udp_close send failed: %v", err)
 	}
-	if c.enc != nil {
+	if c.currentControlSession() != nil {
 		_ = c.sendControlMessage(tunnel.Message{Type: "udp_close", ID: id, Protocol: "udp"})
 	}
 }
@@ -1190,6 +1350,10 @@ func (c *client) sendUDPPong(payload []byte) {
 }
 
 func (c *client) udpHandshakeRetry() {
+	done := c.controlDone()
+	c.udpMu.Lock()
+	conn := c.udpConn
+	c.udpMu.Unlock()
 	const (
 		retryInterval    = 500 * time.Millisecond
 		handshakeTimeout = 10 * time.Second
@@ -1205,7 +1369,7 @@ func (c *client) udpHandshakeRetry() {
 	for {
 		c.udpMu.Lock()
 		ready := c.udpReady
-		connPresent := c.udpConn != nil
+		connPresent := conn != nil && c.udpConn == conn
 		c.udpMu.Unlock()
 		if ready || !connPresent {
 			if attempts > 0 && ready {
@@ -1219,7 +1383,7 @@ func (c *client) udpHandshakeRetry() {
 			if attempts > maxRetries {
 				log.Printf("[client] UDP handshake failed after %d attempts", maxRetries)
 				c.udpMu.Lock()
-				if c.udpConn != nil {
+				if c.udpConn == conn {
 					c.udpConn.Close()
 					c.udpConn = nil
 				}
@@ -1237,14 +1401,14 @@ func (c *client) udpHandshakeRetry() {
 		case <-timeout.C:
 			log.Printf("[client] UDP handshake timeout sau %v", handshakeTimeout)
 			c.udpMu.Lock()
-			if c.udpConn != nil {
+			if c.udpConn == conn {
 				c.udpConn.Close()
 				c.udpConn = nil
 			}
 			c.udpMu.Unlock()
 			c.setUDPCtrlStatus("offline")
 			return
-		case <-c.done:
+		case <-done:
 			return
 		}
 	}
@@ -1253,7 +1417,7 @@ func (c *client) udpHandshakeRetry() {
 func (c *client) writeUDP(msgType byte, id string, payload []byte) error {
 	c.udpMu.Lock()
 	conn := c.udpConn
-	key := c.key
+	secret := c.udpSecret
 	ready := c.udpReady
 	c.udpMu.Unlock()
 	if conn == nil {
@@ -1264,8 +1428,15 @@ func (c *client) writeUDP(msgType byte, id string, payload []byte) error {
 			log.Printf("[client] warning: sending UDP before handshake completed (msg=%d)", msgType)
 		}
 	}
-	buf := buildUDPMessage(msgType, key, id, payload)
-	_, err := conn.Write(buf)
+	encrypted, err := tunnel.EncryptUDPPacket(secret, msgType, id, payload)
+	if err != nil {
+		return err
+	}
+	buf := buildUDPMessage(msgType, tunnel.UDPRoutingKey(secret), id, encrypted)
+	if len(buf) > 65507 {
+		return errors.New("UDP packet exceeds maximum datagram size")
+	}
+	_, err = conn.Write(buf)
 	if debugUDP && err == nil && msgType != udpMsgHandshake && !ready {
 		log.Printf("[client] warning: sending UDP before handshake was confirmed")
 	}
@@ -1304,6 +1475,7 @@ func (c *client) stopUDPPing() {
 }
 
 func (c *client) udpPingLoop(ticker *time.Ticker, stopCh chan struct{}) {
+	done := c.controlDone()
 	for {
 		select {
 		case <-ticker.C:
@@ -1319,7 +1491,7 @@ func (c *client) udpPingLoop(ticker *time.Ticker, stopCh chan struct{}) {
 			c.checkUDPPingTimeout()
 		case <-stopCh:
 			return
-		case <-c.done:
+		case <-done:
 			return
 		}
 	}
@@ -1436,9 +1608,6 @@ func buildUDPMessage(msgType byte, key, id string, payload []byte) []byte {
 }
 
 func (c *client) reportProxyError(id string, err error) {
-	if c.enc == nil {
-		return
-	}
 	_ = c.sendControlMessage(tunnel.Message{
 		Type:  "proxy_error",
 		ID:    id,
@@ -1447,37 +1616,34 @@ func (c *client) reportProxyError(id string, err error) {
 }
 
 func (c *client) closeControl() {
-	c.closeOnce.Do(func() {
-		close(c.done)
+	c.closeControlSession(c.currentControlSession())
+}
+
+func (c *client) closeControlSession(session *controlSession) {
+	if session == nil {
+		return
+	}
+	session.closeOnce.Do(func() {
+		close(session.done)
+		_ = session.conn.Close()
+		c.controlMu.Lock()
+		defer c.controlMu.Unlock()
+		if c.controlSession != session {
+			return // An old timeout must not tear down a replacement session.
+		}
+		c.closeAllUDPSessions()
+		c.stopUDPPing()
+		c.setUDPCtrlStatus("offline")
+		c.udpMu.Lock()
+		if c.udpConn != nil {
+			_ = c.udpConn.Close()
+			c.udpConn = nil
+		}
+		c.udpReady = false
+		c.udpMu.Unlock()
+		// Producers can still be finishing after cancellation. Only done is
+		// closed; data channels are collected together with their session.
 	})
-	c.closeAllUDPSessions()
-	c.stopUDPPing()
-	c.setUDPCtrlStatus("offline")
-	c.udpMu.Lock()
-	if c.udpConn != nil {
-		c.udpConn.Close()
-		c.udpConn = nil
-	}
-	c.udpReady = false
-	c.udpMu.Unlock()
-	if c.control != nil {
-		c.control.Close()
-	}
-	c.control = nil
-	c.enc = nil
-	c.dec = nil
-	if c.trafficQuit != nil {
-		close(c.trafficQuit)
-		c.trafficQuit = nil
-	}
-	if c.statusCh != nil {
-		close(c.statusCh)
-		c.statusCh = nil
-	}
-	if c.pingCh != nil {
-		close(c.pingCh)
-		c.pingCh = nil
-	}
 }
 
 func normalizedArgs(input []string) []string {
@@ -1568,8 +1734,13 @@ func proxyCopyCount(dst, src net.Conn, counter *uint64) {
 	_, _ = io.Copy(dst, reader)
 }
 
-func (c *client) recordPingReply() {
-	sent := atomic.SwapInt64(&c.pingSent, 0)
+func (c *client) recordPingReply(session *controlSession) {
+	select {
+	case <-session.done:
+		return
+	default:
+	}
+	sent := atomic.SwapInt64(&session.pingSent, 0)
 	if sent <= 0 {
 		return
 	}
@@ -1578,18 +1749,15 @@ func (c *client) recordPingReply() {
 	c.rtt = ms
 	c.rttMu.Unlock()
 	atomic.StoreInt64(&c.pingMs, ms.Milliseconds())
-	if c.pingCh == nil {
-		return
-	}
 	select {
-	case c.pingCh <- ms:
+	case session.pingCh <- ms:
 	default:
 		select {
-		case <-c.pingCh:
+		case <-session.pingCh:
 		default:
 		}
 		select {
-		case c.pingCh <- ms:
+		case session.pingCh <- ms:
 		default:
 		}
 	}
@@ -1706,17 +1874,25 @@ func isEOF(err error) bool {
 }
 
 func (c *client) sendControlMessage(msg tunnel.Message) error {
-	if c.state.Get() != tunnel.StateActive {
-		c.ctrlQueue.Push(msg)
+	queue := func() {
+		if c.ctrlQueue != nil {
+			c.ctrlQueue.Push(msg)
+		}
+	}
+	session := c.currentControlSession()
+	if session == nil || c.state == nil || c.state.Get() != tunnel.StateActive {
+		queue()
 		log.Printf("[client] control plane offline, message queued: %s", msg.Type)
 		return nil
 	}
-	if c.enc == nil {
-		c.ctrlQueue.Push(msg)
-		return fmt.Errorf("control plane encoder not initialized")
+	select {
+	case <-session.done:
+		queue()
+		return net.ErrClosed
+	default:
 	}
-	if err := c.enc.Encode(msg); err != nil {
-		c.ctrlQueue.Push(msg)
+	if err := session.enc.Encode(msg); err != nil {
+		queue()
 		return err
 	}
 	return nil

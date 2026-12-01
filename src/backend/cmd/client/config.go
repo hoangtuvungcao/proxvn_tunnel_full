@@ -2,26 +2,61 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 )
 
+// writePrivateJSON atomically replaces credential-bearing files with owner-only
+// permissions, including when the existing file was accidentally world-readable.
+func writePrivateJSON(path string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".proxvn-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if _, err = f.Write(append(data, '\n')); err != nil {
+		f.Close()
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	if err = os.Rename(tmp, path); err != nil {
+		return fmt.Errorf("replace private configuration: %w", err)
+	}
+	return nil
+}
+
 // ClientConfig holds default values that can be set from a config file so the
 // client can be pointed at a different server / domain WITHOUT recompiling.
 // Precedence at runtime:  command-line flags  >  config file  >  built-in defaults.
 type ClientConfig struct {
-	Server    string `json:"server"`          // tunnel server address (host:port)
-	Host      string `json:"host"`            // local host to forward
-	Port      int    `json:"port"`            // local port to forward
-	Proto     string `json:"proto"`           // tcp | udp | http
-	UI        bool   `json:"ui"`              // enable TUI
-	CertPin   string `json:"cert_pin"`        // optional server cert SHA256 pin
-	Insecure  bool   `json:"insecure"`        // skip TLS verify (testing only)
-	Subdomain string `json:"subdomain"`       // preferred HTTP subdomain
-	Token     string `json:"token,omitempty"` // account API key (proxvn login)
-	Lang      string `json:"lang,omitempty"`  // ui language: en | vi
+	Server       string `json:"server"`                  // tunnel server address (host:port)
+	Host         string `json:"host"`                    // local host to forward
+	Port         int    `json:"port"`                    // local port to forward
+	Proto        string `json:"proto"`                   // tcp | udp | http
+	UI           bool   `json:"ui"`                      // enable TUI
+	CertPin      string `json:"cert_pin"`                // optional server cert SHA256 pin
+	DiscoveryURL string `json:"discovery_url,omitempty"` // stable HTTPS endpoint/pin discovery
+	Insecure     bool   `json:"insecure"`                // skip TLS verify (testing only)
+	Subdomain    string `json:"subdomain"`               // preferred HTTP subdomain
+	Token        string `json:"token,omitempty"`         // account API key (proxvn login)
+	Lang         string `json:"lang,omitempty"`          // ui language: en | vi
 }
 
 // defaultClientConfig returns the built-in defaults (used when no config file).

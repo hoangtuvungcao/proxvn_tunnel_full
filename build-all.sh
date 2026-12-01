@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build ProxVN client + server (static, no cgo) for every platform, the web bundle used by the
-# server installer, and SHA-256 checksums.
+# server installer, SHA-256 checksums, and immutable versioned update releases.
 #   ./build-all.sh            (from the repository root)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -36,9 +36,13 @@ build darwin  amd64 ./cmd/server bin/server/proxvn-server-darwin-amd64
 
 echo "web bundle:"
 python3 scripts/build-site.py >/dev/null
-tar -C src/frontend -czf bin/server/proxvn-web.tar.gz .
+python3 scripts/package-web.py --source src/frontend --output bin/server/proxvn-web.tar.gz
 echo "  bin/server/proxvn-web.tar.gz"
 
 (cd bin/client && sha256sum * > ../SHA256SUMS-client.txt)
 (cd bin/server && sha256sum * > ../SHA256SUMS-server.txt)
 echo "checksums: bin/SHA256SUMS-client.txt, bin/SHA256SUMS-server.txt"
+
+# Publish discovery metadata only after every platform and web asset is built.
+# Existing version directories are immutable: changed builds need a new version.
+python3 scripts/release-manifest.py --version "$VERSION"

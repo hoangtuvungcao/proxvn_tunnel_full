@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -51,7 +52,7 @@ func (s *server) persistReservations(every time.Duration) {
 		s.clientsMu.RLock()
 		live := make([]*clientSession, 0, len(s.clients))
 		for _, c := range s.clients {
-			if c.key != "" && (c.publicPort > 0 || c.subdomain != "") {
+			if c.key != "" && !c.ephemeral && (c.publicPort > 0 || c.subdomain != "") {
 				live = append(live, c)
 			}
 		}
@@ -106,7 +107,7 @@ func (s *server) buildPortPool() *portPool {
 func (s *server) allocatePublicPort(session *clientSession, requested int) (int, error) {
 	reservedByOther := func(port int) bool {
 		other, err := s.reservations.IsPortReservedByOther(port, session.key)
-		return err == nil && other
+		return err != nil || other
 	}
 	if requested == 0 {
 		if p, ok, err := s.reservations.GetReservedPort(session.key); err == nil && ok {
@@ -160,7 +161,17 @@ func (s *server) releasePort(port int) {
 // Abuse control: IP blocklist & visitor limits
 // ---------------------------------------------------------------------------
 
+// Blocking is exact-address policy. Keep it separate from /64 rate budgets.
+func canonicalBlockIP(ip string) string {
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return ""
+	}
+	return addr.Unmap().WithZone("").String()
+}
+
 func (s *server) isBlocked(ip string) (time.Time, string, bool) {
+	ip = canonicalBlockIP(ip)
 	s.blockMu.Lock()
 	defer s.blockMu.Unlock()
 	b, ok := s.blocked[ip]
@@ -175,20 +186,27 @@ func (s *server) isBlocked(ip string) (time.Time, string, bool) {
 }
 
 func (s *server) blockIP(ip string, d time.Duration, reason string) {
+	ip = canonicalBlockIP(ip)
 	if ip == "" || d <= 0 {
 		return
 	}
 	s.blockMu.Lock()
+	if s.blocked == nil {
+		s.blocked = make(map[string]blockEntry)
+	}
 	s.blocked[ip] = blockEntry{Until: time.Now().Add(d), Reason: reason}
 	s.blockMu.Unlock()
 	s.persistBlocks()
+	events().add(serverEvent{Kind: "ip_block", IP: ip, Message: fmt.Sprintf("%s · %s", reason, d.Round(time.Minute))})
 }
 
 func (s *server) unblockIP(ip string) {
+	ip = canonicalBlockIP(ip)
 	s.blockMu.Lock()
 	delete(s.blocked, ip)
 	s.blockMu.Unlock()
 	s.persistBlocks()
+	events().add(serverEvent{Kind: "ip_unblock", IP: ip, Message: ip})
 }
 
 func (s *server) listBlocks() map[string]blockEntry {
@@ -218,8 +236,14 @@ func (s *server) loadBlocks() {
 	var m map[string]blockEntry
 	if ok, _ := s.db.GetSetting("blocked_ips", &m); ok {
 		s.blockMu.Lock()
+		if s.blocked == nil {
+			s.blocked = make(map[string]blockEntry)
+		}
 		for ip, b := range m {
-			s.blocked[ip] = b
+			ip = canonicalBlockIP(ip)
+			if ip != "" && time.Now().Before(b.Until) && b.Until.After(s.blocked[ip].Until) {
+				s.blocked[ip] = b
+			}
 		}
 		s.blockMu.Unlock()
 	}
@@ -233,7 +257,12 @@ func (s *server) kickClient(id string) (*clientSession, bool) {
 	if c == nil {
 		return nil, false
 	}
-	_ = c.enc.Encode(tunnel.Message{Type: "error", Error: "tunnel was stopped by an administrator"})
+	if c.notify != nil {
+		c.notify("This tunnel was stopped by an administrator.")
+	} else if c.enc != nil {
+		_ = c.enc.Encode(tunnel.Message{Type: "error", Error: "tunnel was stopped by an administrator"})
+	}
+	events().add(serverEvent{Kind: "tunnel_kick", IP: c.remoteIP, User: c.username, Tunnel: c.clientID, Message: tunnelLabel(c, s.httpBaseDomain())})
 	c.Close()
 	return c, true
 }
@@ -243,21 +272,54 @@ type visitorLimiter struct {
 	lastSeen time.Time
 }
 
-// allowVisitor rate-limits tunnel visitors per IP (protects clients' home
-// connections and the server from floods). Generous for normal browsing.
+const maxVisitorLimiters = 16384
+
+// rateLimitKey groups IPv6 privacy addresses in one /64 and normalizes mapped
+// IPv4 addresses so changing address notation cannot reset an abuse budget.
+// Invalid identities share one key rather than creating attacker-defined state.
+func rateLimitKey(ip string) string {
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return "invalid"
+	}
+	addr = addr.Unmap().WithZone("")
+	if addr.Is6() {
+		return netip.PrefixFrom(addr, 64).Masked().String()
+	}
+	return addr.String()
+}
+
+// allowVisitor protects every public HTTP route. At capacity, previously unseen
+// clients are rejected until stale entries expire; active clients never lose
+// their counters to an attacker's address churn.
 func (s *server) allowVisitor(ip string) bool {
+	if _, _, blocked := s.isBlocked(ip); blocked {
+		return false
+	}
+	key := rateLimitKey(ip)
 	s.visitorMu.Lock()
-	v, ok := s.visitorLimiters[ip]
+	defer s.visitorMu.Unlock()
+	v, ok := s.visitorLimiters[key]
 	if !ok {
-		rps := s.cfg.RateLimit.RPS
-		if rps < 50 {
-			rps = 50
+		if len(s.visitorLimiters) >= maxVisitorLimiters {
+			return false
 		}
-		v = &visitorLimiter{lim: rate.NewLimiter(rate.Limit(rps), rps*4)}
-		s.visitorLimiters[ip] = v
+		rps, burst := 10, 20
+		if s.cfg != nil {
+			if s.cfg.RateLimit.RPS > 0 {
+				rps = s.cfg.RateLimit.RPS
+			}
+			if s.cfg.RateLimit.Burst > 0 {
+				burst = s.cfg.RateLimit.Burst
+			}
+		}
+		v = &visitorLimiter{lim: rate.NewLimiter(rate.Limit(rps), burst)}
+		if s.visitorLimiters == nil {
+			s.visitorLimiters = make(map[string]*visitorLimiter)
+		}
+		s.visitorLimiters[key] = v
 	}
 	v.lastSeen = time.Now()
-	s.visitorMu.Unlock()
 	return v.lim.Allow()
 }
 
@@ -283,7 +345,8 @@ func tuneRuntime() {
 		debug.SetGCPercent(100)
 	}
 	if os.Getenv("GOMEMLIMIT") != "" {
-		log.Printf("[runtime] GOMEMLIMIT=%s (from env)", os.Getenv("GOMEMLIMIT"))
+		// #nosec G706 -- %q escapes control characters in this operator-configured environment value.
+		log.Printf("[runtime] GOMEMLIMIT=%q (from env)", os.Getenv("GOMEMLIMIT"))
 		return
 	}
 	limit := int64(768 << 20)
@@ -316,11 +379,15 @@ func ensureJWTSecret(current, dataDir string) string {
 		return current
 	}
 	path := filepath.Join(dataDir, "jwt.secret")
+	// DATA_DIR is operator configuration; no HTTP or tunnel input reaches this path.
+	// #nosec G304 -- Read the server-owned secret from the configured data directory.
 	if b, err := os.ReadFile(path); err == nil && len(strings.TrimSpace(string(b))) >= 32 {
 		return strings.TrimSpace(string(b))
 	}
 	buf := make([]byte, 32)
-	_, _ = rand.Read(buf)
+	if _, err := rand.Read(buf); err != nil {
+		log.Fatalf("[auth] cannot generate JWT secret securely: %v", err)
+	}
 	secret := hex.EncodeToString(buf)
 	if err := os.WriteFile(path, []byte(secret), 0o600); err != nil {
 		log.Printf("[auth] cannot persist JWT secret: %v", err)

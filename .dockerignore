@@ -1,0 +1,31 @@
+# Runtime secrets and data must never enter the build context.
+.env*
+**/.env*
+data/
+backups/
+logs/
+ssl/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.db-journal
+**/*.crt
+**/*.key
+**/*.pem
+**/jwt.secret
+**/admin-password.txt
+
+# The image builds Go source and packages src/frontend only.
+.git/
+.github/
+.claude/
+.idea/
+.vscode/
+bin/
+docs/
+tmp/
+temp/
+**/__pycache__/
+**/*.pyc
+**/node_modules/
+**/*.log

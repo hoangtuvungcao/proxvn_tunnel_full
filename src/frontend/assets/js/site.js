@@ -15,26 +15,53 @@
   var root = document.documentElement;
   var saved = store.get("pv-theme");
   if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  var themeColor = $('meta[name="theme-color"]');
   function currentTheme() {
     var t = root.getAttribute("data-theme");
     if (t) return t;
     return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
+  function syncThemeColor() {
+    if (themeColor) themeColor.content = currentTheme() === "dark" ? "#0b0b0b" : "#f7f7f7";
+  }
+  syncThemeColor();
+  $$(".table-wrap").forEach(function (region) {
+    if (!$("table", region)) return;
+    region.tabIndex = 0;
+    region.setAttribute("role", "region");
+    region.setAttribute("aria-label", t("Scrollable data table", "Bảng dữ liệu có thể cuộn ngang"));
+  });
   $$("[data-theme-toggle]").forEach(function (b) {
     b.addEventListener("click", function () {
       var next = currentTheme() === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       store.set("pv-theme", next);
+      syncThemeColor();
     });
   });
+  if (window.matchMedia) {
+    var colorScheme = matchMedia("(prefers-color-scheme: dark)");
+    var syncSystemTheme = function () { if (!root.hasAttribute("data-theme")) syncThemeColor(); };
+    if (colorScheme.addEventListener) colorScheme.addEventListener("change", syncSystemTheme);
+    else if (colorScheme.addListener) colorScheme.addListener(syncSystemTheme);
+  }
 
   // ---- Mobile nav ----
   var menuBtn = $("[data-menu]"), mobile = $(".mobile-nav");
   if (menuBtn && mobile) {
-    menuBtn.addEventListener("click", function () {
-      var open = mobile.classList.toggle("open");
+    if (!mobile.id) mobile.id = "mobile-nav";
+    menuBtn.setAttribute("aria-controls", mobile.id);
+    function setMenu(open) {
+      mobile.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    menuBtn.addEventListener("click", function () {
+      setMenu(!mobile.classList.contains("open"));
     });
+    mobile.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("click", function (e) { if (!mobile.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && mobile.classList.contains("open")) { setMenu(false); menuBtn.focus(); } });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 900) setMenu(false); });
   }
 
   // ---- Toast + copy ----
@@ -45,45 +72,60 @@
     clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.classList.remove("show"); }, 1600);
   }
   function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-    return new Promise(function (res) {
+    function fallback() { return new Promise(function (res, reject) {
       var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); res();
-    });
+      ta.setAttribute("readonly", ""); document.body.appendChild(ta); ta.select();
+      var copied = false; try { copied = document.execCommand("copy"); } catch (e) {} ta.remove();
+      if (copied) res(); else reject(new Error("copy"));
+    }); }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(fallback);
+    return fallback();
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-copy]");
-    if (!b) return;
+    if (!b || b.disabled) return;
     var target = b.getAttribute("data-copy");
     var text = target ? (($(target) || {}).textContent || target) : (b.previousElementSibling || {}).textContent;
+    b.disabled = true;
     copyText((text || "").trim()).then(function () {
       b.classList.add("done"); var old = b.innerHTML; b.innerHTML = t("Copied", "Đã chép");
       toast(t("Copied to clipboard", "Đã sao chép vào clipboard"));
-      setTimeout(function () { b.classList.remove("done"); b.innerHTML = old; }, 1400);
-    });
+      setTimeout(function () { b.classList.remove("done"); b.innerHTML = old; b.disabled = false; }, 1400);
+    }).catch(function () { b.disabled = false; toast(t("Could not copy. Select and copy the text manually.", "Không thể sao chép. Hãy chọn và chép nội dung thủ công.")); });
   });
   // Copy buttons on every docs code block.
   $$(".prose pre").forEach(function (pre) {
     if (pre.querySelector(".copy")) return;
     var b = document.createElement("button");
-    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
-    b.style.cssText = "position:absolute;top:8px;right:8px;background:rgba(255,255,255,.06);color:#cfd6e6;border-color:rgba(255,255,255,.12)";
+    b.className = "copy"; b.type = "button"; b.textContent = t("Copy", "Sao chép");
     b.addEventListener("click", function () {
       var code = pre.querySelector("code") || pre;
-      var txt = code.textContent.split("\n").filter(function (l) { return l.trim().indexOf("#") !== 0; }).join("\n").trim();
-      copyText(txt).then(function () { b.textContent = t("Copied", "Đã chép"); setTimeout(function () { b.textContent = "Copy"; }, 1300); });
+      var txt = code.textContent.trim();
+      copyText(txt).then(function () { b.textContent = t("Copied", "Đã chép"); setTimeout(function () { b.textContent = t("Copy", "Sao chép"); }, 1300); }).catch(function () { toast(t("Could not copy. Select and copy the text manually.", "Không thể sao chép. Hãy chọn và chép nội dung thủ công.")); });
     });
     pre.appendChild(b);
   });
 
   // ---- Generic tabs ([data-tabs] with buttons [data-tab] and panels [data-panel]) ----
-  $$("[data-tabs]").forEach(function (group) {
+  $$("[data-tabs]").forEach(function (group, groupIndex) {
     var tabs = $$("[data-tab]", group);
+    tabs.forEach(function (tab, index) {
+      var panel = $$("[data-panel]", group).filter(function (p) { return p.getAttribute("data-panel") === tab.getAttribute("data-tab"); })[0];
+      tab.type = "button"; tab.setAttribute("role", "tab");
+      tab.id = tab.id || "install-tab-" + groupIndex + "-" + index;
+      if (panel) { panel.id = panel.id || "install-panel-" + groupIndex + "-" + index; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", tab.id); tab.setAttribute("aria-controls", panel.id); }
+    });
     function select(id) {
-      tabs.forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-tab") === id ? "true" : "false"); });
+      tabs.forEach(function (t) { var active = t.getAttribute("data-tab") === id; t.setAttribute("aria-selected", active ? "true" : "false"); t.tabIndex = active ? 0 : -1; });
       $$("[data-panel]", group).forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== id; });
     }
-    tabs.forEach(function (t) { t.addEventListener("click", function () { select(t.getAttribute("data-tab")); }); });
+    tabs.forEach(function (t, index) {
+      t.addEventListener("click", function () { select(t.getAttribute("data-tab")); });
+      t.addEventListener("keydown", function (e) {
+        var next = e.key === "ArrowRight" ? (index + 1) % tabs.length : e.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+        if (next < 0) return; e.preventDefault(); select(tabs[next].getAttribute("data-tab")); tabs[next].focus();
+      });
+    });
     // Pre-select by OS
     var ua = navigator.userAgent || "";
     var os = /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Android/i.test(ua) ? "android" : "linux";
@@ -98,7 +140,7 @@
     var scenes = {
       http: [
         ["$ ", "c1"], ["proxvn http 3000", ""], ["\n"],
-        ["✓ ", "ok"], [t("Connected to ", "Đã kết nối ") + "tunnel.__SITE_DOMAIN__ (18 ms)\n", "cm"],
+        ["✓ ", "ok"], [t("Connected to ", "Đã kết nối ") + T + "\n", "cm"],
         ["  Public URL : ", "cm"], ["https://myapp." + H + "\n", "c2"],
         ["  Forwarding : ", "cm"], ["localhost:3000\n", ""],
         [t("  Protocol   : ", "  Giao thức  : "), "cm"], ["HTTP/1.1 · WebSocket · SSE\n\n", ""],
@@ -160,84 +202,195 @@
     } else play("http");
   }
 
-  // ---- Live stats ----
-  var statEls = $$("[data-stat]");
+  // ---- Public availability; operational metrics stay in the admin view ----
   var statusEls = $$("[data-status]");
-  if (statEls.length || statusEls.length) {
+  if (statusEls.length) {
     fetch("/api/public/stats", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d) throw new Error("offline");
-      statEls.forEach(function (el) {
-        var k = el.getAttribute("data-stat"), v = k.split(".").reduce(function (o, p) { return o && o[p]; }, d);
-        if (k === "uptime_seconds") v = fmtUptime(v);
-        if (v !== undefined && v !== null) el.textContent = v;
-      });
-      statusEls.forEach(function (el) { el.textContent = t("All systems operational · ", "Server đang hoạt động · ") + d.tunnels + t(" tunnels online", " tunnel online"); });
+      if (!d || d.online !== true) throw new Error("offline");
+      statusEls.forEach(function (el) { el.textContent = t("Service is responding", "Dịch vụ đang phản hồi"); });
     }).catch(function () {
-      statusEls.forEach(function (el) { el.textContent = t("Server status unavailable", "Không lấy được trạng thái server"); var dot = el.previousElementSibling; if (dot) dot.classList.add("off"); });
+      statusEls.forEach(function (el) { el.textContent = t("Service status unavailable", "Chưa kiểm tra được trạng thái dịch vụ"); var dot = el.previousElementSibling; if (dot) dot.classList.add("off"); });
     });
-  }
-  function fmtUptime(s) {
-    s = Math.floor(s || 0);
-    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600);
-    return d > 0 ? d + t("d ", " ngày ") + h + t("h", " giờ") : h + t("h ", " giờ ") + Math.floor(s % 3600 / 60) + t("m", " phút");
   }
 
   // ---- Site config: announcement, sponsor, ads, analytics ----
-  fetch("/api/public/site", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
+  function safeURL(value) {
+    if (typeof value !== "string" || !value.trim()) return "";
+    try { var u = new URL(value, location.href); return /^(https?:)$/.test(u.protocol) && !u.username && !u.password ? u.href : ""; } catch (e) { return ""; }
+  }
+  function trackingAllowed() {
+    // Respect browser privacy signals. Operators can still use the server
+    // readiness report and first party logs when visitors opt out.
+    var robots = $('meta[name="robots"]');
+    return !(navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1" || (robots && /\bnoindex\b/i.test(robots.content || "")));
+  }
+  function inlineConfig() {
+    var node = document.getElementById("pv-site-config");
+    if (!node) return null;
+    try { return JSON.parse(node.textContent || "{}"); } catch (e) { return null; }
+  }
+  var configRequest = inlineConfig();
+  var configPromise = configRequest ? Promise.resolve(configRequest) : fetch("/api/public/site", { credentials: "omit", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; });
+  configPromise.then(function (cfg) {
     if (!cfg) return;
+    $$("[data-policy]").forEach(function (el) {
+      var key = el.getAttribute("data-policy"), value = cfg.limits && cfg.limits[key];
+      if (!Number.isInteger(value) || value < 0) return;
+      if (key === "reserved_name_idle_days") {
+        el.textContent = value === 0 ? t("No automatic expiry for inactivity", "Không tự thu hồi theo thời gian không dùng") : value + t(" days", " ngày");
+      } else {
+        el.textContent = value === 0 ? t("No numeric limit set", "Không đặt giới hạn số lượng") : String(value);
+      }
+    });
     var an = cfg.announcement, bar = $(".announce");
     if (an && an.active && an.text && bar) {
       bar.textContent = "";
-      var t = document.createElement(an.url ? "a" : "span"); t.textContent = an.text;
-      if (an.url) { t.href = an.url; t.rel = "noopener"; }
-      bar.appendChild(t); bar.classList.add("show"); if (an.level) bar.classList.add(an.level);
+      var anURL = safeURL(an.url), link = document.createElement(anURL ? "a" : "span"); link.textContent = an.text;
+      if (anURL) { link.href = anURL; link.rel = "noopener noreferrer"; }
+      bar.appendChild(link); bar.classList.add("show"); if (["info", "warn", "success"].indexOf(an.level) >= 0) bar.classList.add(an.level);
     }
     var sp = cfg.sponsor;
     if (sp && sp.active && sp.text) {
       $$(".sponsor").forEach(function (el) {
         el.innerHTML = "";
         var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = sp.label || t("Sponsor", "Tài trợ");
-        var a = document.createElement(sp.url ? "a" : "span"); a.textContent = sp.text;
-        if (sp.url) { a.href = sp.url; a.rel = "sponsored noopener"; a.target = "_blank"; }
+        var spURL = safeURL(sp.url), a = document.createElement(spURL ? "a" : "span"); a.textContent = sp.text;
+        if (spURL) { a.href = spURL; a.rel = "sponsored noopener noreferrer"; a.target = "_blank"; }
         el.appendChild(tag); el.appendChild(a); el.classList.add("on");
       });
     }
-    $$("[data-donate]").forEach(function (el) { if (cfg.donate_url) { el.href = cfg.donate_url; el.hidden = false; } });
+    $$("[data-donate]").forEach(function (el) { var url = safeURL(cfg.donate_url); if (url) { el.href = url; el.hidden = false; } });
     $$("[data-abuse-email]").forEach(function (el) { if (cfg.abuse_email) { el.textContent = cfg.abuse_email; el.href = "mailto:" + cfg.abuse_email; } });
     $$("[data-contact-email]").forEach(function (el) { if (cfg.contact_email) { el.textContent = cfg.contact_email; el.href = "mailto:" + cfg.contact_email; } });
 
-    if (cfg.ads && cfg.ads.client && /^ca-pub-\d+$/.test(cfg.ads.client)) loadAds(cfg.ads);
-    if (cfg.analytics_id && /^G-[A-Z0-9]+$/.test(cfg.analytics_id)) loadGA(cfg.analytics_id);
+    if (trackingAllowed() && cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "")) loadAds(cfg.ads);
+    if (trackingAllowed() && cfg.analytics_id && /^G-[A-Z0-9]{4,32}$/.test(cfg.analytics_id)) loadGA(cfg.analytics_id);
+    if (!trackingAllowed()) $$(".ad-slot.on").forEach(function (el) { el.classList.add("empty"); el.setAttribute("aria-hidden", "true"); });
   }).catch(function () {});
 
   function loadAds(ads) {
-    var slots = $$(".ad-slot[data-ad]");
-    var used = 0;
-    slots.forEach(function (el) {
-      var id = (ads.slots || {})[el.getAttribute("data-ad")];
-      if (!id) return;
-      used++;
-      el.classList.add("on");
-      el.innerHTML = '<div class="ad-label">' + t("Advertisement", "Quảng cáo") + '</div>';
+    var scriptReady, observer;
+    function hideSlot(el) {
+      // Keep the reserved box in flow after an unfilled/blocked response;
+      // removing it would move article text and create layout shift.
+      el.classList.add("empty"); el.setAttribute("aria-hidden", "true");
+      var label = el.querySelector(".ad-label"); if (label) label.hidden = true;
+      var ins = el.querySelector(".adsbygoogle"); if (ins) ins.hidden = true;
+    }
+    function loadScript() {
+      if (scriptReady) return scriptReady;
+      scriptReady = new Promise(function (resolve, reject) {
+        var s = document.createElement("script"), settled = false;
+        function finish(error) {
+          if (settled) return;
+          settled = true; clearTimeout(timeout);
+          s.onload = s.onerror = null;
+          if (error) reject(error); else resolve();
+        }
+        var timeout = setTimeout(function () { finish(new Error("ad script timeout")); }, 20000);
+        s.async = true; s.crossOrigin = "anonymous";
+        s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
+        s.onload = function () { finish(); };
+        s.onerror = function () { finish(new Error("ad script unavailable")); };
+        document.head.appendChild(s);
+      });
+      return scriptReady;
+    }
+    function requestSlot(el) {
+      if (el.getAttribute("data-ad-requested") === "true" || el.getBoundingClientRect().width < 1) return;
+      el.setAttribute("data-ad-requested", "true");
       var ins = document.createElement("ins");
-      ins.className = "adsbygoogle"; ins.style.display = "block";
-      ins.setAttribute("data-ad-client", ads.client); ins.setAttribute("data-ad-slot", id);
-      ins.setAttribute("data-ad-format", "auto"); ins.setAttribute("data-full-width-responsive", "true");
+      ins.className = "adsbygoogle"; ins.style.display = "block"; ins.style.height = "250px";
+      ins.setAttribute("data-ad-client", ads.client);
+      ins.setAttribute("data-ad-slot", el.getAttribute("data-ad-slot-id") || (ads.slots || {})[el.getAttribute("data-ad")]);
+      ins.setAttribute("data-ad-format", "horizontal"); ins.setAttribute("data-full-width-responsive", "true");
       el.appendChild(ins);
+      if ("MutationObserver" in window) {
+        var status = new MutationObserver(function () {
+          var value = ins.getAttribute("data-ad-status");
+          if (value !== "filled" && value !== "unfilled") return;
+          status.disconnect();
+          if (value === "unfilled") hideSlot(el);
+        });
+        status.observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
+      }
+      loadScript().then(function () {
+        if (!el.isConnected || el.hidden) return;
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
+        catch (e) { hideSlot(el); }
+      }).catch(function () { hideSlot(el); });
+    }
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          if (entry.target.getBoundingClientRect().width < 1) return;
+          observer.unobserve(entry.target); requestSlot(entry.target);
+        });
+      }, { rootMargin: "240px 0px" });
+    }
+    $$(".ad-slot[data-ad]").forEach(function (el) {
+      var id = el.getAttribute("data-ad-slot-id") || (ads.slots || {})[el.getAttribute("data-ad")];
+      if (!/^\d{1,20}$/.test(String(id || "")) || el.querySelector(".adsbygoogle")) return;
+      el.hidden = false; el.classList.add("on"); el.removeAttribute("aria-hidden");
+      var label = document.createElement("div");
+      label.className = "ad-label"; label.textContent = t("Advertisement", "Quảng cáo");
+      el.appendChild(label);
+      if (observer) observer.observe(el); else requestSlot(el);
     });
-    var s = document.createElement("script");
-    s.async = true; s.crossOrigin = "anonymous";
-    s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
-    s.onload = function () { for (var i = 0; i < used; i++) { try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} } };
-    document.head.appendChild(s);
   }
   function loadGA(id) {
-    var s = document.createElement("script"); s.async = true;
-    s.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.appendChild(s);
+    if (!trackingAllowed()) return;
     window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag("js", new Date()); window.gtag("config", id, { anonymize_ip: true });
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id, {
+      anonymize_ip: true,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: location.origin + location.pathname,
+      page_referrer: analyticsReferrer()
+    });
+    function appendScript() {
+      if (!trackingAllowed() || document.getElementById("pv-analytics")) return;
+      var s = document.createElement("script"); s.id = "pv-analytics"; s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.appendChild(s);
+    }
+    if (window.requestIdleCallback) window.requestIdleCallback(appendScript, { timeout: 2000 });
+    else setTimeout(appendScript, 0);
   }
+  function analyticsReferrer() {
+    try { var referrer = new URL(document.referrer); return /^https?:$/.test(referrer.protocol) ? referrer.origin + "/" : ""; } catch (e) { return ""; }
+  }
+
+  // Optional, explicit measurement hooks can be added to important links as
+  // data-analytics-event="install_click". Values are constrained to avoid
+  // sending account data, query strings, or arbitrary visitor text to Google.
+  function trackEvent(name, value) {
+    if (!trackingAllowed() || typeof window.gtag !== "function" || !/^[a-z][a-z0-9_]{1,39}$/i.test(name || "")) return;
+    var params = { page_path: location.pathname.slice(0, 256) };
+    if (value && /^[a-z0-9_-]{1,40}$/i.test(value)) params.item = value;
+    window.gtag("event", name, params);
+  }
+  document.addEventListener("click", function (e) {
+    var target = e.target.closest("[data-analytics-event]");
+    if (target) { trackEvent(target.getAttribute("data-analytics-event"), target.getAttribute("data-analytics-value")); return; }
+    var link = e.target.closest("a[href]");
+    if (!link) return;
+    if (link.closest(".sponsor")) { trackEvent("sponsor_click"); return; }
+    if (link.hasAttribute("data-donate")) { trackEvent("support_click"); return; }
+    var href = safeURL(link.href);
+    if (!href) return;
+    var url = new URL(href);
+    if (url.origin !== location.origin) return;
+    var path = url.pathname.replace(/^\/vi(?=\/)/, "");
+    if (/^\/(?:bin|downloads)\//.test(path)) {
+      var platform = /windows|\.exe$/i.test(path) ? "windows" : /darwin|macos/i.test(path) ? "macos" : /android/i.test(path) ? "android" : /linux/i.test(path) ? "linux" : "other";
+      trackEvent("download_file", platform);
+    } else if (path === "/download") trackEvent("install_click");
+    else if (path.indexOf("/console/") === 0) trackEvent("console_open");
+    else if (path.indexOf("/docs/") === 0) trackEvent("docs_open");
+  });
 
   // Remember an explicit language switch.
   $$("[data-lang-switch]").forEach(function (a) {

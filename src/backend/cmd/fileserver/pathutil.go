@@ -59,7 +59,7 @@ func ValidatePath(root, requested string) (string, error) {
 	}
 
 	// Check if path tries to escape (starts with ..)
-	if strings.HasPrefix(relPath, "..") {
+	if relPath == ".." || strings.HasPrefix(relPath, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path escapes root directory: %s", requested)
 	}
 

@@ -165,7 +165,7 @@ func (p *portPool) allocate(key string, preferred int, reservedByOther func(int)
 
 	// 2) Random probing: cheap and spreads ports across the range.
 	for i := 0; i < 64; i++ {
-		port := p.start + rand.IntN(size)
+		port := p.start + rand.IntN(size) // #nosec G404 -- load distribution only; public port numbers are not secrets.
 		if !p.candidateOK(port, now, hostBusy) {
 			continue
 		}
@@ -178,7 +178,7 @@ func (p *portPool) allocate(key string, preferred int, reservedByOther func(int)
 	}
 
 	// 3) Full scan from a random offset so we still find the last free ports.
-	offset := rand.IntN(size)
+	offset := rand.IntN(size) // #nosec G404 -- scan order only; public port numbers are not secrets.
 	for i := 0; i < size; i++ {
 		port := p.start + (offset+i)%size
 		if !p.candidateOK(port, now, hostBusy) {

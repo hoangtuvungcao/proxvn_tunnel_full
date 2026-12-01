@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">ProxVN — Your localhost. Connected.</title>
+  <desc id="description">ProxVN tunnels for HTTP, TCP, UDP and file sharing.</desc>
+  <rect width="1200" height="630" fill="#101010"/>
+  <path d="M64 173h1072M64 520h1072" stroke="#303030"/>
+  <g transform="translate(64 61)">
+    <rect width="64" height="64" rx="16" fill="#141414"/>
+    <rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+    <path d="M17 49V15h16a13 13 0 0 1 0 26h-7v8h-9Zm9-17h7a4 4 0 0 0 0-8h-7v8Z" fill="#fff" fill-rule="evenodd"/>
+    <path d="M33 46h16m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="148" y="105" fill="#fff" font-family="Inter, DejaVu Sans, sans-serif" font-weight="650" font-size="36" letter-spacing="-1.5">ProxVN</text>
+  <text x="1136" y="100" text-anchor="end" fill="#a3a3a3" font-family="Inter, DejaVu Sans, sans-serif" font-size="18">LOCAL TO PUBLIC</text>
+  <text x="60" y="290" fill="#fff" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="76" letter-spacing="-3.8">Your localhost.</text>
+  <text x="60" y="378" fill="#fff" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="76" letter-spacing="-3.8">Connected.</text>
+  <text x="64" y="444" fill="#b8b8b8" font-family="Inter, DejaVu Sans, sans-serif" font-size="24">A public connection for your local services.</text>
+  <g fill="none" stroke="#4a4a4a" stroke-width="2">
+    <rect x="849" y="220" width="218" height="244" rx="80"/>
+    <rect x="873" y="244" width="170" height="196" rx="58"/>
+    <rect x="897" y="268" width="122" height="148" rx="36"/>
+  </g>
+  <path d="M810 342h291m-19-19 19 19-19 19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="810" cy="342" r="6" fill="#fff"/>
+  <text x="64" y="571" fill="#d4d4d4" font-family="Inter, DejaVu Sans, sans-serif" font-size="18" font-weight="500" letter-spacing="1.4">HTTP / TCP / UDP / FILE SHARING</text>
+  <text x="1136" y="571" text-anchor="end" fill="#a3a3a3" font-family="Inter, DejaVu Sans, sans-serif" font-size="18">TUNNELS. SIMPLIFIED.</text>
+</svg>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến thức cơ bản: hiểu các khái niệm ProxVN – Tài liệu ProxVN</title>
+<meta name="description" content="Hiểu client, server, tunnel, localhost, cổng mạng và liên kết công khai; biết bắt đầu từ đâu khi dùng ProxVN hoặc tự dựng server.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/glossary">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/glossary">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/glossary">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/glossary">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Kiến thức cơ bản: hiểu các khái niệm ProxVN – Tài liệu ProxVN">
+<meta property="og:description" content="Hiểu client, server, tunnel, localhost, cổng mạng và liên kết công khai; biết bắt đầu từ đâu khi dùng ProxVN hoặc tự dựng server.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/glossary">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kiến thức cơ bản: hiểu các khái niệm ProxVN – Tài liệu ProxVN">
+<meta name="twitter:description" content="Hiểu client, server, tunnel, localhost, cổng mạng và liên kết công khai; biết bắt đầu từ đâu khi dùng ProxVN hoặc tự dựng server.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Kiến thức cơ bản: hiểu các khái niệm ProxVN"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Kiến thức cơ bản: hiểu các khái niệm ProxVN", "description": "Hiểu client, server, tunnel, localhost, cổng mạng và liên kết công khai; biết bắt đầu từ đâu khi dùng ProxVN hoặc tự dựng server.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/glossary"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/docs/glossary" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/docs/glossary" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary" aria-current="page">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Kiến thức cơ bản: hiểu các khái niệm ProxVN</nav>
+
+<h1>Kiến thức cơ bản: hiểu các khái niệm ProxVN</h1>
+<p class="lead">ProxVN giúp người trên Internet truy cập ứng dụng hoặc thư mục trên máy của bạn. Trang này giải thích các khái niệm sẽ gặp trước khi bạn làm theo lệnh cài đặt.</p>
+<div class="callout"><p><b>Cách bắt đầu thông thường:</b> ứng dụng và ProxVN client chạy trên máy của bạn; server ProxVN công cộng có sẵn chuyển tiếp người truy cập tới đó. Cài client trên máy local, chạy ứng dụng rồi mở tunnel. Chỉ thuê và cấu hình VPS khi bạn chọn tự vận hành server riêng.</p></div>
+<nav aria-label="Trong trang này"><p><a href="#machines">1. Các máy tham gia</a> · <a href="#addresses">2. Địa chỉ và cổng mạng</a> · <a href="#connections">3. Những thứ có thể chia sẻ</a> · <a href="#access">4. Tài khoản và độ tin cậy</a> · <a href="#everyday">5. Chạy các công cụ</a> · <a href="#questions">Câu hỏi thường gặp</a> · <a href="#start">Bắt đầu từ đâu</a></p></nav>
+<h2 id="machines">1. Các máy tham gia</h2><h3 id="client">Client — chương trình trên máy của bạn</h3><p>ProxVN client kết nối máy đang chạy ứng dụng của bạn với server ProxVN. Chạy client trên laptop, PC hoặc máy có thể truy cập ứng dụng đó. Giữ cả ứng dụng và client hoạt động khi người khác dùng địa chỉ công khai.</p><h3 id="server">Server — máy chuyển tiếp công khai</h3><p>Server ProxVN nhận kết nối từ Internet rồi chuyển tới client của bạn. Bạn có thể dùng dịch vụ ProxVN công cộng có sẵn hoặc cài server riêng trên máy truy cập được từ Internet. Ứng dụng vẫn chạy ở máy ban đầu của bạn.</p><h3 id="tunnel">Tunnel — đường kết nối chuyển yêu cầu</h3><p>Tunnel nối một địa chỉ công khai tới dịch vụ trên máy bạn. Ví dụ, <code>proxvn http 3000</code> cấp địa chỉ web công khai dẫn tới ứng dụng đang nghe ở cổng 3000 trên máy bạn. Ứng dụng cần được chạy trước khi sử dụng tunnel.</p><h3 id="vps">VPS — máy thuê trên Internet</h3><p>VPS là máy tính bạn thuê từ nhà cung cấp và quản lý từ xa. Nó có thể chạy server ProxVN riêng liên tục. Khi tự host, bạn chịu trách nhiệm về VPS, domain, sao lưu và bảo trì; chi phí nhà cung cấp tách riêng với việc dùng dịch vụ công cộng.</p><h2 id="addresses">2. Địa chỉ và cổng mạng</h2><h3 id="localhost">Localhost — chính máy đang dùng</h3><p><code>localhost</code> và <code>127.0.0.1</code> chỉ về chính máy đang gửi yêu cầu. Nếu bạn bè mở <code>http://localhost:3000</code>, họ sẽ truy cập máy của họ. Hãy gửi địa chỉ HTTPS công khai do ProxVN in ra.</p><h3 id="port">Port — cổng có số để tìm ứng dụng</h3><p>Một máy có thể chạy nhiều dịch vụ, mỗi dịch vụ nghe ở một cổng có số. Trong <code>http://127.0.0.1:3000</code>, số 3000 xác định dịch vụ web local. Dùng đúng cổng ứng dụng trong lệnh tunnel; tunnel TCP/UDP có thể được cấp cổng công khai khác số cổng local.</p><h3 id="domain">Domain và subdomain — tên dễ đọc trên Internet</h3><p>Domain là tên miền dễ đọc như <code>example.com</code>. Subdomain thêm tên phía trước, như <code>demo.example.com</code>. ProxVN in ra địa chỉ web thực sự được cấp; hãy chép kết quả đó thay vì tự đoán tên. Xem <a href="/vi/docs/addresses">cách cấp địa chỉ</a> nếu cần giữ tên ổn định.</p><h3 id="dns">DNS — nơi tra cứu tên miền</h3><p>DNS giúp máy tính tra cứu tên miền dẫn tới đâu. Dịch vụ ProxVN công cộng đã có cấu hình DNS riêng. Khi tự host server, bạn cấu hình bản ghi tên miền để người truy cập và client tìm tới VPS của mình; bài hướng dẫn tự host chỉ rõ các bản ghi cần tạo.</p><h2 id="connections">3. Những thứ có thể chia sẻ</h2><h3 id="http-https">HTTP và HTTPS — website và API web</h3><p>Đây là cách trình duyệt và công cụ web trao đổi yêu cầu, phản hồi. HTTPS mã hóa kết nối của người truy cập. Dùng <code>proxvn http 3000</code> cho ứng dụng web ở cổng local 3000, rồi mở URL HTTPS được in ra. Ứng dụng vẫn tự quản lý đăng nhập và quyền truy cập.</p><h3 id="tcp-udp">TCP và UDP — kiểu kết nối dịch vụ sử dụng</h3><p>Mỗi dịch vụ dùng một cách trao đổi dữ liệu. SSH thường dùng TCP; một số game server dùng UDP. Chọn đúng kiểu mà dịch vụ thực tế cần, ví dụ <code>proxvn tcp 22</code> cho SSH đã chạy hoặc <code>proxvn udp 19132</code> cho game server dùng cổng UDP đó. Người truy cập dùng ứng dụng tương ứng và đúng host, cổng được in ra.</p><h3 id="webhook">Webhook — dịch vụ khác gọi tới ứng dụng của bạn</h3><p>Webhook là yêu cầu web tự động được gửi khi có sự kiện, chẳng hạn một thanh toán thử. Tunnel HTTP cung cấp địa chỉ để dịch vụ bên ngoài gọi tới ứng dụng đang chạy local. Dùng sự kiện thử và giữ bước kiểm tra chữ ký của bên gửi. Xem <a href="/vi/docs/webhook">hướng dẫn webhook</a>.</p><h3 id="webdav">WebDAV — mở thư mục chia sẻ như ổ đĩa mạng</h3><p>Chế độ chia sẻ thư mục của ProxVN cung cấp link trình duyệt và địa chỉ WebDAV có đuôi <code>/webdav</code>. WebDAV cho phép trình quản lý file tương thích duyệt thư mục đã chia sẻ. Cần tài khoản, mật khẩu được cung cấp; chọn quyền chỉ đọc nếu người nhận chỉ được xem hoặc tải xuống. Xem <a href="/vi/docs/file-sharing">chia sẻ thư mục</a>.</p><h2 id="access">4. Tài khoản và độ tin cậy</h2><h3 id="console">Console — trang web quản lý</h3><p>Console là trang trên trình duyệt để quản lý tài khoản, tunnel đang chạy, tên đã đăng ký và API key. Người quản trị server có thêm màn hình quản trị. Dùng Console của đúng server bạn kết nối; tài khoản trên các server khác nhau là riêng biệt.</p><h3 id="api-key">API key — thông tin để client nhận diện tài khoản</h3><p>API key cho server ProxVN biết tunnel thuộc tài khoản nào. Lấy key của bạn từ đúng Console rồi lưu theo hướng dẫn tài khoản. Giữ kín key như mật khẩu. Key nhận diện chủ tunnel; ứng dụng của bạn vẫn chịu trách nhiệm đăng nhập của người truy cập.</p><h3 id="certificate-pin">Certificate pin — dấu kiểm tra danh tính server</h3><p>Certificate pin là dấu vân tay công khai để client nhận ra đúng server đang kết nối. Client có sẵn pin cho server chính thức. Với server riêng, lấy và đối chiếu dấu vân tay qua kênh đáng tin. Nếu client báo dấu này thay đổi, xác minh với người quản trị trước khi kết nối lại; <a href="/vi/docs/self-host#client">tài liệu tự host</a> giải thích bước này.</p><h3 id="checksum">Checksum — kiểm tra file tải về có khớp</h3><p>Checksum SHA-256 là dấu vân tay của file. So sánh file tải về với checksum được công bố giúp phát hiện file khác bản hoặc bị hỏng. Đồng thời chọn nguồn tải đáng tin: chỉ khớp checksum chưa chứng minh ai đã phát hành file. Installer kiểm tra checksum các file tải về cho bạn.</p><h2 id="everyday">5. Chạy các công cụ</h2><h3 id="terminal">Terminal — nơi nhập lệnh</h3><p>Terminal là cửa sổ văn bản để chạy chương trình. Trên Windows có thể dùng PowerShell; trên macOS hoặc Linux dùng ứng dụng Terminal. Trong ví dụ, chép lệnh thay vì dấu nhắc <code>$</code> được in kèm. Lệnh ghi local chạy trên máy có ứng dụng; lệnh ghi VPS chạy trong phiên SSH của máy chủ.</p><h3 id="config">Cấu hình — các lựa chọn được lưu lại</h3><p>File cấu hình lưu lựa chọn như địa chỉ server, cổng local hoặc ngôn ngữ để dùng lại. Tham số lệnh có thể ghi đè lựa chọn đã lưu; thông tin tài khoản cũng có thể đến từ biến môi trường. Đọc <a href="/vi/docs/client#config">hướng dẫn cấu hình client</a> trước khi sửa file hiện có, nhất là file chứa API key.</p><h3 id="background">Chạy nền — duy trì chương trình hoạt động</h3><p>Dịch vụ chạy nền hoạt động mà không cần giữ cửa sổ terminal, có thể được cấu hình chạy lại sau khi khởi động máy. Khi tunnel thông thường đã chạy được, làm theo hướng dẫn đúng hệ điều hành. Máy tính, mạng và ứng dụng đích vẫn cần hoạt động; để máy ngủ sẽ làm gián đoạn truy cập.</p><h3 id="docker">Docker — đóng gói chương trình cùng thành phần cần thiết</h3><p>Docker chạy chương trình trong container có môi trường xác định. Đây là cách chạy ProxVN tùy chọn, phù hợp khi bạn đã quản lý container. Vẫn cần nơi lưu dữ liệu bền vững, kết nối mạng và sao lưu. Người mới có thể bắt đầu bằng installer client thông thường; hướng dẫn server có phần Docker riêng.</p>
+<h2 id="questions">6. Câu hỏi thường gặp khi sử dụng</h2>
+<h3 id="need-server">Có cần cài cả client lẫn server không?</h3>
+<p>Để dùng dịch vụ công cộng có sẵn, cài client trên máy đang chạy ứng dụng. Server công cộng đã được vận hành sẵn. Làm theo bài tự host khi bạn muốn tự quản lý máy chuyển tiếp, website và tài khoản riêng.</p>
+<h3 id="stay-online">Gửi link rồi có thể tắt máy không?</h3>
+<p>Máy có ứng dụng phải luôn bật, có mạng, đồng thời chạy cả ứng dụng và client. Người truy cập đi qua máy chuyển tiếp để tới ứng dụng trên máy đó. Máy ngủ, tắt máy, client mất kết nối hoặc ứng dụng dừng đều làm gián đoạn truy cập. Chạy nền giúp duy trì client nhưng không giữ một máy đang ngủ hoạt động trên mạng.</p>
+<h3 id="cost">Phương án nào có chi phí?</h3>
+<p>Dịch vụ ProxVN công cộng được cung cấp miễn phí; xem giới hạn tài khoản hiện tại trong Console. Tự chạy server nghĩa là bạn tự chuẩn bị và thanh toán VPS, domain cùng dịch vụ nhà cung cấp khác mà bạn chọn. Bạn cũng tự bảo trì cập nhật và sao lưu. Cước Internet hoặc dữ liệu di động vẫn theo nhà cung cấp của bạn.</p>
+<h3 id="visitor-access">Ai có thể mở địa chỉ công khai?</h3>
+<p>Bất kỳ ai truy cập mạng tới địa chỉ đó đều có thể thử kết nối dịch vụ được mở. Link HTTPS hoặc API key tài khoản không tự thêm mật khẩu cho người xem ứng dụng web thông thường. Giữ cơ chế đăng nhập và phân quyền của ứng dụng đối với nội dung riêng tư. Chế độ chia sẻ thư mục có tài khoản, mật khẩu riêng. Trình duyệt đủ để xem tunnel web thông thường; dịch vụ TCP/UDP cần ứng dụng client tương ứng.</p>
+<h3 id="first-check">Nên kiểm tra gì trước khi mở tunnel?</h3>
+<p>Trước tiên mở ứng dụng bằng địa chỉ local và xác nhận cổng. Sau đó chạy ProxVN client trên máy truy cập được ứng dụng đó. Chép đúng địa chỉ công khai client in ra rồi thử từ mạng khác. Nếu lỗi, giữ thông báo client và xem <a href="/vi/docs/troubleshooting">hướng dẫn xử lý sự cố</a>; che thông tin đăng nhập trước khi chia sẻ log.</p>
+<h2 id="start">7. Chọn bước tiếp theo</h2>
+<ul>
+<li><a href="/vi/blog/run-client">Tạo link công khai đầu tiên, từng bước</a>: cài client, chạy ứng dụng thử nhỏ và kiểm tra địa chỉ đã chia sẻ.</li>
+<li><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a>: lệnh theo hệ điều hành, tài khoản, chia sẻ file và chạy nền.</li>
+<li><a href="/vi/blog/self-host-server">Tự dựng server, từng bước</a>: chuẩn bị VPS, domain rồi kết nối client local tới server đó.</li>
+</ul>
+
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/vi/docs/">← Bắt đầu nhanh</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+</body>
+</html>

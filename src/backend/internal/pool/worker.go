@@ -10,10 +10,15 @@ type WorkerPool struct {
 	tasks      chan func()
 	wg         sync.WaitGroup
 	stopChan   chan struct{}
+	mu         sync.RWMutex
+	stopOnce   sync.Once
 }
 
 // NewWorkerPool creates a new worker pool
 func NewWorkerPool(maxWorkers int) *WorkerPool {
+	if maxWorkers < 1 {
+		maxWorkers = 1
+	}
 	pool := &WorkerPool{
 		maxWorkers: maxWorkers,
 		tasks:      make(chan func(), maxWorkers*2), // Buffer = 2x workers
@@ -31,6 +36,17 @@ func NewWorkerPool(maxWorkers int) *WorkerPool {
 
 // Submit adds a task to the pool
 func (p *WorkerPool) Submit(task func()) {
+	if task == nil {
+		return
+	}
+	// Keep the queue open until all concurrent submitters have returned.
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	select {
+	case <-p.stopChan:
+		return
+	default:
+	}
 	select {
 	case p.tasks <- task:
 		// Task submitted
@@ -43,23 +59,21 @@ func (p *WorkerPool) Submit(task func()) {
 func (p *WorkerPool) worker() {
 	defer p.wg.Done()
 
-	for {
-		select {
-		case task, ok := <-p.tasks:
-			if !ok {
-				return
-			}
-			task()
-		case <-p.stopChan:
-			return
-		}
+	for task := range p.tasks {
+		task()
 	}
 }
 
 // Stop gracefully stops the worker pool
 func (p *WorkerPool) Stop() {
-	close(p.stopChan)
-	close(p.tasks)
+	p.stopOnce.Do(func() {
+		// Wake blocked submitters before closing the queue. Workers drain
+		// accepted tasks instead of abandoning queued work during shutdown.
+		close(p.stopChan)
+		p.mu.Lock()
+		close(p.tasks)
+		p.mu.Unlock()
+	})
 	p.wg.Wait()
 }
 

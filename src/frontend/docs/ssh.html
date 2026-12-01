@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH tunnels: no install needed – ProxVN Docs</title>
+<meta name="description" content="Open an HTTP or TCP tunnel with the ssh command already on Linux, macOS and Windows: one line, no download, optional password, IP allowlist, QR code and request inspector.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/docs/ssh">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/ssh">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/ssh">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/ssh">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:title" content="SSH tunnels: no install needed – ProxVN Docs">
+<meta property="og:description" content="Open an HTTP or TCP tunnel with the ssh command already on Linux, macOS and Windows: one line, no download, optional password, IP allowlist, QR code and request inspector.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/docs/ssh">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — connect localhost to the world">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SSH tunnels: no install needed – ProxVN Docs">
+<meta name="twitter:description" content="Open an HTTP or TCP tunnel with the ssh command already on Linux, macOS and Windows: one line, no download, optional password, IP allowlist, QR code and request inspector.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "SSH tunnels: no install needed"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "SSH tunnels: no install needed", "description": "Open an HTTP or TCP tunnel with the ssh command already on Linux, macOS and Windows: one line, no download, optional password, IP allowlist, QR code and request inspector.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/ssh"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/vi/docs/ssh" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/docs/ssh" hreflang="vi">Tiếng Việt</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/glossary">Terms explained simply</a><a href="/docs/client">Complete client guide</a><a href="/docs/cli">Commands & options</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Account dashboard</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/ssh" aria-current="page">SSH tunnels (no install)</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / SSH tunnels: no install needed</nav>
+
+<h1>SSH tunnels: no install needed</h1>
+<p class="lead">If a computer has the <code>ssh</code> command (built into Linux, macOS and Windows 10/11), it can publish a local app with one line. Nothing to download, no account needed to try it.</p>
+<div class="callout warn" data-ssh-state="__SSH_STATE__"><p><b>This server has not enabled SSH tunnels.</b> The commands below will not work here; use the <a href="/download">ProxVN client</a>, or ask the operator to enable the SSH gateway (see <a href="/docs/self-host#ssh">self-hosting</a>).</p></div>
+
+<h2 id="quick">1. Your first tunnel</h2>
+<p>Start your app (here on port 3000), then run:</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<p>The terminal prints a link such as <code>https://abc123.__HTTP_DOMAIN__</code>, the limits that apply and then every request as it arrives. Keep the window open; press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop.</p>
+<div class="callout"><p><code>-R0:localhost:3000</code> means “publish my local port 3000”. Change <code>3000</code> to your app’s port. The <code>-p</code> port goes through firewalls that only allow web traffic.</p></div>
+
+<h2 id="modes">2. HTTP, TCP and your own name</h2>
+<div class="table-wrap"><table>
+<tr><th>You want</th><th>Command</th></tr>
+<tr><td>Website, API, webhook</td><td><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code></td></tr>
+<tr><td>SSH, RDP, database, Minecraft Java (TCP)</td><td><code>ssh __SSH_P__-R0:localhost:22 tcp@__TUNNEL_HOST__</code></td></tr>
+<tr><td>Use your account (type the API key when asked)</td><td><code>ssh __SSH_P__-R0:localhost:3000 login@__TUNNEL_HOST__</code></td></tr>
+<tr><td>Fixed name <code>myshop</code> (account)</td><td><code>ssh __SSH_P__-R myshop:80:localhost:3000 pvn_KEY@__TUNNEL_HOST__</code></td></tr>
+<tr><td>QR code for your phone</td><td><code>ssh __SSH_P__-R0:localhost:3000 qr@__TUNNEL_HOST__</code></td></tr>
+</table></div>
+<p>HTTP tunnels share the HTTPS port and are told apart by name, so they never use a public TCP port. Only <code>tcp@</code> receives a port, shown as <code>tcp://__TUNNEL_HOST__:PORT</code>. Words in the user name can be combined with <code>+</code>, e.g. <code>tcp+qr+login@</code>.</p>
+
+<h2 id="anonymous">3. Without an account vs. with an API key</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Without an account</th><th>With an API key</th></tr>
+<tr><td>Time limit</td><td>Ends automatically (60 minutes by default)</td><td>Unlimited</td></tr>
+<tr><td>Tunnels at once</td><td>2 per IP by default</td><td>Your account limit</td></tr>
+<tr><td>Speed / traffic</td><td>Capped per tunnel</td><td>Unlimited</td></tr>
+<tr><td>Name</td><td>Random</td><td>Your choice</td></tr>
+<tr><td>Visitors with a browser</td><td>See a safety warning page first</td><td>Go straight to your app</td></tr>
+</table></div>
+<p>The exact limits of this server are printed when the tunnel opens. The warning page protects visitors from phishing on anonymous links; API clients, webhooks and <code>curl</code> are not affected. Get an API key by <a href="/docs/account">creating a free account</a>.</p>
+
+<h2 id="options">4. Password, IP allowlist, headers and more</h2>
+<p>Write options after the host name. The server applies them before the first visitor gets through, and the terminal lists any option it did not understand.</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__ &#x27;b:team:Mat-Khau-Manh&#x27; &#x27;w:203.0.113.0/24&#x27; co qr</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<div class="table-wrap"><table>
+<tr><th>Option</th><th>What it does</th><th>Example</th></tr>
+<tr><td><code>b:user:pass</code></td><td>Ask visitors for a username and password (basic auth). Repeat for more users.</td><td><code>'b:team:Mat-Khau-Manh'</code></td></tr><tr><td><code>k:token</code></td><td>Require <code>Authorization: Bearer token</code>, handy for APIs and webhooks. At least 8 characters.</td><td><code>'k:s3cret-token'</code></td></tr><tr><td><code>w:ip/cidr,…</code></td><td>Only these addresses may connect. Works for HTTP, TCP and TLS.</td><td><code>'w:203.0.113.0/24,198.51.100.7'</code></td></tr><tr><td><code>a:Name:Value</code></td><td>Add a request header for your app.</td><td><code>'a:X-Env:staging'</code></td></tr><tr><td><code>u:Name:Value</code></td><td>Replace a request header. <code>u:Host:…</code> changes the Host your app sees.</td><td><code>'u:Host:myapp.local'</code></td></tr><tr><td><code>r:Name</code></td><td>Remove a request header.</td><td><code>'r:Cookie'</code></td></tr><tr><td><code>co</code></td><td>Answer CORS preflight requests and add <code>Access-Control-Allow-Origin</code>.</td><td><code>co</code></td></tr><tr><td><code>x:passpreflight</code></td><td>Let CORS preflight (OPTIONS) through without the password or token.</td><td><code>x:passpreflight</code></td></tr><tr><td><code>x:xff[:Header]</code></td><td>Put the visitor IP in a header of your choice (<code>X-Forwarded-For</code> is always sent).</td><td><code>x:xff:X-Client-IP</code></td></tr><tr><td><code>x:localtls[:sni]</code></td><td>Your local app speaks HTTPS (self-signed is fine).</td><td><code>x:localtls</code></td></tr><tr><td><code>qr</code></td><td>Print a QR code of the public URL, to open it on a phone.</td><td><code>qr</code></td></tr><tr><td><code>x:nolog</code></td><td>Do not print each request in the terminal.</td><td><code>x:nolog</code></td></tr>
+</table></div>
+<div class="callout"><p>Wrap options in single quotes so your shell keeps them intact. Options that only make sense for HTTP are ignored for <code>tcp@</code> tunnels, with a note in the terminal.</p></div>
+
+<h2 id="inspector">5. See every request in the browser</h2>
+<p>Add <code>-L4300:localhost:4300</code> and open <a href="http://localhost:4300">http://localhost:4300</a> on your computer: the last 200 requests with method, path, status, timing and headers, updated live.</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-L4300:localhost:4300 -R0:localhost:3000 __TUNNEL_HOST__</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<p>The inspector exists only inside your own SSH connection. Nobody else can open it, and ProxVN does not accept any other <code>-L</code> forward.</p>
+
+<h2 id="keep-running">6. Keep it running and reconnect automatically</h2>
+<p><b>Linux / macOS</b></p>
+<div class="cmd"><span class="p">$</span><code>while true; do ssh __SSH_P__-o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R0:localhost:3000 __TUNNEL_HOST__; sleep 3; done</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<p><b>Windows (PowerShell)</b></p>
+<div class="cmd"><span class="p">PS></span><code>while ($true) { ssh __SSH_P__-o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R0:localhost:3000 __TUNNEL_HOST__; Start-Sleep 3 }</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<p>Anonymous tunnels get a new random name after each reconnect. For a link that never changes, use an API key with your own name (<code>-R myshop:80:…</code>) or the <a href="/download">ProxVN client</a>, which also reconnects by itself.</p>
+
+<h2 id="verify">7. Check the server key</h2>
+<p>The first time, ssh asks whether to trust the server. Continue only if the fingerprint it shows matches this one:</p>
+<pre><code>ED25519 __SSH_FINGERPRINT__</code></pre>
+
+<h2 id="client-or-ssh">8. SSH or the ProxVN client?</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>SSH</th><th>ProxVN client</th></tr>
+<tr><td>Install</td><td>Nothing</td><td>One small file</td></tr>
+<tr><td>HTTP / TCP</td><td>✓</td><td>✓</td></tr>
+<tr><td>UDP (game servers, VoIP)</td><td>Not possible over SSH</td><td>✓</td></tr>
+<tr><td>Folder sharing, MCP, background service</td><td>—</td><td>✓</td></tr>
+<tr><td>Best for</td><td>Quick demos, borrowed or locked-down machines</td><td>Daily use, best speed</td></tr>
+</table></div>
+<p><b>Advanced:</b> <code>tls+login@</code> relays raw TLS to your own HTTPS server (end-to-end encryption, your own certificate). It needs an API key and only works on servers whose tunnel names are not behind a CDN proxy.</p>
+
+<h2 id="problems">9. Common problems</h2>
+<div class="table-wrap"><table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td><code>Connection refused</code> / <code>timed out</code></td><td>Check the <code>-p</code> port and the host name. Without <code>-p</code>, ssh uses port 22, which is not ProxVN.</td></tr>
+<tr><td><code>Permission denied</code></td><td>Wrong API key, or this server only accepts accounts. Try <code>login@</code> and paste the key again.</td></tr>
+<tr><td><code>remote port forwarding failed</code></td><td>A limit was reached (tunnels per IP, server capacity) or <code>tcp@</code> is not allowed without an account. The terminal shows the reason when opened without <code>-N</code>.</td></tr>
+<tr><td>Browser shows 502</td><td>Your app is not running on the port after <code>localhost:</code>, or it only speaks HTTPS (add <code>x:localtls</code>).</td></tr>
+<tr><td>Tunnel closed after a while</td><td>Anonymous time or traffic limit; use an API key or the reconnect loop above.</td></tr>
+</table></div>
+
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/docs/addresses">← Addresses & reconnects</a><a href="/docs/webhook">Test webhooks locally →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
+      </div>
+      <div><h4>Product</h4><a href="/download">Install</a><a href="/docs/">Quick start</a><a href="/docs/glossary">Plain-language glossary</a><a href="/docs/self-host">Run your own server</a><a href="/console/">Account dashboard</a></div>
+      <div><h4>Guides</h4><a href="/docs/client">Client handbook</a><a href="/blog/self-host-server">VPS installation walkthrough</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a></div>
+      <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+</body>
+</html>

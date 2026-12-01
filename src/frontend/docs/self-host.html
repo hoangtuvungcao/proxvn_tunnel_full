@@ -3,37 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Self-host a ProxVN server – ProxVN Docs</title>
-<meta name="description" content="Install ProxVN Server on an Ubuntu/Debian VPS with one command: Cloudflare-fronted HTTPS, systemd hardening, kernel tuning and automatic port-conflict avoidance.">
+<title>Self-host ProxVN: complete server setup and operations – ProxVN Docs</title>
+<meta name="description" content="A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/docs/self-host">
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/self-host">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/self-host">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/self-host">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="vi_VN">
-<meta property="og:title" content="Self-host a ProxVN server – ProxVN Docs">
-<meta property="og:description" content="Install ProxVN Server on an Ubuntu/Debian VPS with one command: Cloudflare-fronted HTTPS, systemd hardening, kernel tuning and automatic port-conflict avoidance.">
+<meta property="og:title" content="Self-host ProxVN: complete server setup and operations – ProxVN Docs">
+<meta property="og:description" content="A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/docs/self-host">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — connect localhost to the world">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Self-host a ProxVN server – ProxVN Docs">
-<meta name="twitter:description" content="Install ProxVN Server on an Ubuntu/Debian VPS with one command: Cloudflare-fronted HTTPS, systemd hardening, kernel tuning and automatic port-conflict avoidance.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "Self-host a ProxVN server"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Self-host a ProxVN server", "description": "Install ProxVN Server on an Ubuntu/Debian VPS with one command: Cloudflare-fronted HTTPS, systemd hardening, kernel tuning and automatic port-conflict avoidance.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/self-host"}</script>
+<meta name="twitter:title" content="Self-host ProxVN: complete server setup and operations – ProxVN Docs">
+<meta name="twitter:description" content="A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "Self-host ProxVN: complete server setup and operations"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Self-host ProxVN: complete server setup and operations", "description": "A command-by-command Ubuntu/Debian and Docker guide covering DNS, TLS, client trust, firewall ports, SMTP, backups, upgrades and recovery.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/self-host"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,66 +43,298 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/vi/docs/self-host" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Get ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Download</a><a href="/blog/">Blog</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a><a href="/vi/docs/self-host" hreflang="vi">Tiếng Việt</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/docs/self-host" hreflang="vi">Tiếng Việt</a></nav>
 </header>
 <main id="main">
 <div class="container docs">
-<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/cli">CLI reference</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Console (web dashboard)</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host" aria-current="page">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
+<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/glossary">Terms explained simply</a><a href="/docs/client">Complete client guide</a><a href="/docs/cli">Commands & options</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Account dashboard</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/ssh">SSH tunnels (no install)</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host" aria-current="page">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
 <article class="prose">
-<nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / Self-host a ProxVN server</nav>
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / Self-host ProxVN: complete server setup and operations</nav>
 
-<h1>Self-host a server</h1>
-<p class="lead">Run ProxVN for your company or community. Minimum: 1 vCPU / 1 GB RAM, Ubuntu 22.04+ or Debian 12+, and a domain managed by Cloudflare.</p>
-<h2 id="dns">1. Cloudflare DNS</h2>
-<div class="table-wrap"><table>
-<tr><th>Type</th><th>Name</th><th>Value</th><th>Proxy</th><th>Used for</th></tr>
-<tr><td>A</td><td><code>@</code></td><td>VPS IP</td><td>On (orange)</td><td>Website, Console</td></tr>
-<tr><td>A</td><td><code>*</code></td><td>VPS IP</td><td>On (orange)</td><td>HTTP tunnels <code>*.domain</code></td></tr>
-<tr><td>A</td><td><code>tunnel</code></td><td>VPS IP</td><td><b>Off</b> (grey)</td><td>Client control :8882 + TCP/UDP</td></tr>
-</table></div>
-<p>Under <b>SSL/TLS → Overview</b> choose <b>Full</b>. The server generates its own origin certificate — nothing to create by hand.</p>
-<h2 id="install">2. Install with one command</h2>
-<div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install-server.sh | sudo bash -s -- --domain example.com</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div>
-<p>The installer:</p>
-<ul>
-<li>Creates a <code>proxvn</code> system user and <code>/opt/proxvn</code>.</li>
-<li>Writes <code>/etc/proxvn/proxvn.env</code> with a random JWT secret and admin password.</li>
-<li><b>Detects ports already used by other services</b> and adds them to <code>PORT_EXCLUDE</code>; at runtime the server also skips any busy port.</li>
-<li>Installs a hardened systemd service with memory/CPU limits and automatic restart.</li>
-<li>Tunes the kernel (BBR, backlogs, UDP buffers, file descriptors) without touching other services.</li>
-<li>If nginx already owns port 80, adds a bridge only for your domain.</li>
-</ul>
-<h2 id="firewall">3. Firewall (if enabled)</h2>
-<pre><code>sudo ufw allow 443/tcp
+<h1>Self-host ProxVN: complete server setup and operations</h1>
+<p class="lead">Run the public ProxVN 9.x server that connects visitors to your users’ local apps, with your own website and Console management page. This reference covers installation, daily operation, backups and recovery.</p>
+<p><b>Do you need to self-host?</b> If you only want to share an app, test a webhook or play with friends, start with the <a href="/blog/run-client">client tutorial</a>; you can use the public ProxVN server without renting a VPS. Self-host when you want your own server/domain and are ready to maintain accounts, updates, security and backups. A <b>VPS</b> is an Internet-connected computer you rent from a hosting provider; its rental/domain costs are separate from the ProxVN software. The <b>client</b> runs on the computer containing your app. See the <a href="/docs/glossary">plain-language glossary</a> for unfamiliar terms.</p>
+<div class="callout"><b>Example values:</b> all installation domains, IPs and SSH usernames below are placeholders for your own setup. Replace <code>example.com</code>, <code>tunnel.example.com</code>, documentation IP <code>203.0.113.10</code> and SSH user with your own values before running commands. Commands marked <b>VPS</b> run on the rented server; commands marked <b>local</b> run on the computer hosting your app. Choose either systemd or Docker for one server, not both on the same ports.</div>
+<nav aria-label="On this page"><p><a href="#prepare">Prepare</a> · <a href="#dns">DNS / TLS</a> · <a href="#install">Install</a> · <a href="#ports">Ports</a> · <a href="#verify">Verify</a> · <a href="#client">Client</a> · <a href="#config">Configuration</a> · <a href="#smtp">SMTP</a> · <a href="#backup">Backup / restore</a> · <a href="#upgrade">Upgrade</a> · <a href="#docker">Docker</a> · <a href="#troubleshoot">Troubleshoot</a></p></nav>
+
+<h2 id="prepare">1. Prepare a VPS and inspect existing services</h2>
+<p>The automatic installer supports Ubuntu/Debian with systemd on amd64 or arm64 and requires root through sudo. Use a publicly reachable VPS, a domain you control and an SSH session you can keep open. A small deployment can start with 1 GiB RAM, but measure your actual traffic, concurrent streams, disk space and backup needs; this is a starting recommendation, not a capacity guarantee.</p>
+<p><b>VPS:</b></p>
+<pre><code>sudo apt-get update
+sudo apt-get install -y curl ca-certificates openssl iproute2 dnsutils sqlite3 less
+uname -m
+free -h
+df -h / /var
+sudo ss -lntup
+timedatectl status</code></pre>
+<p>Port 443 must be available to ProxVN. The installer refuses another owner on 443; it does not automatically move an existing HTTPS reverse proxy or share that listener. For an existing nginx on port 80, it can create a domain-specific HTTP bridge to <code>127.0.0.1:8880</code>. Review its generated nginx configuration for conflicts with your own rules. Use a dedicated IP/VPS or design and test your own front proxy if 443 is already required by another site.</p>
+
+<h2 id="dns">2. DNS and the two separate TLS certificates</h2>
+<p><b>DNS</b> is the Internet’s address book: it connects a name such as <code>example.com</code> to a server IP. In this table, <code>A</code> means an IPv4 address, <code>@</code> means the main domain and <code>*</code> covers names such as <code>demo.example.com</code>. <b>HTTPS/TLS</b> encrypts a connection; a trusted <b>certificate</b> lets the browser check the website’s identity. Here <b>origin</b> means your VPS and <b>edge</b> means Cloudflare’s public gateway in front of it.</p>
+<p>For the simplest HTTPS setup, put the website and wildcard HTTP tunnels behind Cloudflare and point the tunnel control hostname directly to your VPS. Create these records, replacing the example IP:</p>
+<div class="table-wrap"><table><thead><tr><th>Record</th><th>Value</th><th>Cloudflare proxy</th></tr></thead><tbody><tr><td><code>A @</code></td><td><code>203.0.113.10</code></td><td>Proxied for this Cloudflare setup</td></tr><tr><td><code>A *</code></td><td><code>203.0.113.10</code></td><td>Proxied for HTTPS tunnel names</td></tr><tr><td><code>A tunnel</code></td><td><code>203.0.113.10</code></td><td><b>DNS only</b></td></tr></tbody></table></div>
+<p>Keep <code>tunnel</code> DNS only: the client needs direct TCP/UDP access on 8882 and public TCP/UDP tunnel ports. Do not leave an old AAAA record pointing to a different or unreachable IPv6 server. Check DNS after propagation; proxied website records normally return Cloudflare addresses, while the DNS-only tunnel record must resolve to your origin.</p>
+<pre><code>dig +short example.com A
+dig +short check-dns.example.com A
+dig +short tunnel.example.com A
+dig +short tunnel.example.com AAAA</code></pre>
+<p>In Cloudflare choose SSL/TLS mode <b>Full</b> for the installer’s generated self-signed origin certificate and wait until the edge certificate covers your domain and wildcard. Full encrypts the edge-to-origin connection but does not validate the origin certificate. For origin authentication use <b>Full (strict)</b> with a valid Cloudflare Origin CA or publicly trusted certificate covering both <code>example.com</code> and <code>*.example.com</code>. A Cloudflare Origin CA certificate is for the proxied origin; browsers do not trust it when accessing the origin directly.</p>
+<p>If you use DNS-only website records instead of Cloudflare proxying, install a publicly trusted certificate yourself. ProxVN does not run an automatic ACME issuance workflow. The default self-signed HTTPS certificate will otherwise trigger a browser trust error; do not treat bypassing that warning as a finished production setup.</p>
+<p>There are <b>two certificate pairs</b>: <code>wildcard.crt/key</code> for browser HTTPS on 443, and <code>server.crt/key</code> for the client’s connection to the server on 8882. A <b>control certificate pin</b> is the public hash the client compares to the server certificate so it can recognize the expected server. Get that hash through a trusted channel; it is safe to share, while the matching private key must stay secret. Renewing the website certificate is separate from changing this client-server identity. The <a href="/docs/glossary">glossary</a> explains these terms together.</p>
+
+<h2 id="install">3. Install the systemd server</h2>
+<p><b>VPS:</b> download and inspect the installer, then execute it with explicit domain and source flags. The upstream source below is intentional even when reading this page on a self-hosted copy.</p>
+<pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
+less install-server.sh
+sudo bash install-server.sh \
+  --domain example.com \
+  --public-host tunnel.example.com \
+  --ports 10000-20000 \
+  --source https://proxvn.io.vn</code></pre>
+<p>The installer stages the server, website archive and client binaries, verifies their SHA-256 entries from the HTTPS source, then installs them. Hashes detect transfer/file mismatches; trust still depends on the download source. It creates the <code>proxvn</code> service user, private configuration and persistent state, generates initial credentials and a JWT secret, writes the hardened systemd unit, and starts the service.</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><code>--domain example.com</code></td><td>Required on first install; site and HTTP tunnel base domain.</td></tr><tr><td><code>--public-host tunnel.example.com</code></td><td>Hostname advertised to clients and TCP/UDP visitors; defaults to tunnel.DOMAIN.</td></tr><tr><td><code>--ports 10000-20000</code></td><td>Inclusive public allocation range, between 1024 and 65535.</td></tr><tr><td><code>--no-tune</code></td><td>Skip kernel/sysctl and journald tuning. The systemd limits are still installed.</td></tr><tr><td><code>--no-swap</code></td><td>Do not create a swap file; separate from --no-tune.</td></tr><tr><td><code>--no-nginx</code></td><td>Do not create the optional nginx HTTP bridge.</td></tr><tr><td><code>--no-clients</code></td><td>Skip client downloads; the website’s download links then need binaries provisioned separately.</td></tr><tr><td><code>--from-dir /path/to/bundle</code></td><td>Use a trusted local bundle containing executable proxvn-server, frontend/ and optionally bin/. No downloads from --source in this mode.</td></tr></tbody></table></div>
+<p>By default, the script writes network settings under <code>/etc/sysctl.d/90-proxvn.conf</code>, selects BBR when available (otherwise cubic), raises queues/buffers/file limits, adjusts the ephemeral-port range if it overlaps your public range, and limits journald disk use. If there is no active swap and no <code>/swapfile</code>, it attempts to create 512–2048 MiB swap. On a shared machine inspect these host-wide changes first; use the skip flags if you manage tuning yourself.</p>
+<p>The unit sets <code>MemoryMax</code> to 40% of host RAM with a 512 MiB minimum, <code>MemoryHigh</code> to 85% of that and <code>GOMEMLIMIT</code> to 75% of MemoryMax, plus <code>LimitNOFILE=1048576</code>. These are resource policies, not a promise that the workload cannot run out of memory.</p>
+<div class="callout"><b>Configuration precedence:</b> installer flags populate the first generated environment file. On later runs the existing <code>/etc/proxvn/proxvn.env</code> is kept, so changing <code>--domain</code> or <code>--ports</code> is not a configuration migration. Edit the saved file and restart. Do not pre-create a partial environment file, or assume <code>HTTP_DOMAIN=... curl ... | sudo bash</code> configures the service; that variable belongs to the curl process and the installer generates its own file.</div>
+
+<h2 id="ports">4. Open the correct firewall ports</h2>
+<div class="table-wrap"><table><thead><tr><th>Port / protocol</th><th>Purpose and exposure</th></tr></thead><tbody><tr><td><code>443/tcp</code></td><td>Public HTTPS website, Console and HTTP tunnels. The installer needs this port free.</td></tr><tr><td><code>80/tcp</code></td><td>Plain HTTP front door, when enabled. An existing nginx can bridge only the selected domain to loopback port 8880.</td></tr><tr><td><code>8882/tcp</code></td><td>Public TLS control and TCP/HTTP data connections from clients; DNS-only hostname.</td></tr><tr><td><code>8882/udp</code></td><td>Public UDP control/data transport used by UDP clients.</td></tr><tr><td><code>10000–20000/tcp</code><br><code>10000–20000/udp</code></td><td>Default public tunnel allocation range. Open only the range you actually configure and exclude ports belonging to other services.</td></tr><tr><td><code>127.0.0.1:8881/tcp</code></td><td>Private API, dashboard, health and metrics. Keep the loopback bind; Console is already reachable through HTTPS 443.</td></tr><tr><td><code>127.0.0.1:8880/tcp</code></td><td>Optional local HTTP bridge when another service already owns port 80. Do not expose it publicly.</td></tr></tbody></table></div>
+<p>Apply equivalent allow rules in both the VPS provider’s security group/firewall and the host firewall. Keep your real SSH port allowed and keep the current session open. Do not reset or blindly enable a firewall on a remote host. If UFW is already your active firewall, inspect it first and add only the rules your selected listeners need:</p>
+<pre><code>sudo ufw status verbose
+sudo ufw allow 443/tcp
+sudo ufw allow 80/tcp
 sudo ufw allow 8882/tcp
 sudo ufw allow 8882/udp
 sudo ufw allow 10000:20000/tcp
-sudo ufw allow 10000:20000/udp</code></pre>
-<h2 id="config">4. Main settings</h2>
-<div class="table-wrap"><table>
-<tr><th>Variable</th><th>Example</th><th>Meaning</th></tr>
-<tr><td><code>HTTP_DOMAIN</code></td><td><code>example.com</code></td><td>HTTP tunnels are <code>https://id.example.com</code></td></tr>
-<tr><td><code>PUBLIC_HOST</code></td><td><code>tunnel.example.com</code></td><td>Address shown for TCP/UDP tunnels</td></tr>
-<tr><td><code>PUBLIC_PORT_START/END</code></td><td><code>10000</code> / <code>20000</code></td><td>Public port range</td></tr>
-<tr><td><code>PORT_EXCLUDE</code></td><td><code>3000,18787</code></td><td>Ports never assigned to tunnels</td></tr>
-<tr><td><code>MAX_TUNNELS_PER_IP</code></td><td><code>20</code></td><td>Limit for anonymous users</td></tr>
-<tr><td><code>DASHBOARD_BIND</code></td><td><code>127.0.0.1</code></td><td>Keep port 8881 private</td></tr>
-</table></div>
-<p>After editing: <code>sudo systemctl restart proxvn</code>. Logs: <code>journalctl -u proxvn -f</code>. Re-running the installer upgrades binaries and keeps your config and data.</p>
-<h2 id="console">5. Sign in to the Console</h2>
-<p>Clients trust your server automatically on first connect and refuse to connect if its certificate ever changes, so no pin needs to be distributed. Open <code>https://example.com/console/</code>. The initial admin password is stored in <code>/var/lib/proxvn/admin-password.txt</code> — change it after your first login.</p>
+sudo ufw allow 10000:20000/udp
+<span class="cm"># only with a dedicated SSH gateway port (SSH_GATEWAY_PORT=2222):</span>
+sudo ufw allow 2222/tcp</code></pre>
+<p>The installer detects already-bound ports inside the selected public range on first configuration and saves them in <code>PORT_EXCLUDE</code>. The running allocator checks busy ports again. Explicitly exclude ports that another service may need later, for example <code>PORT_EXCLUDE=18787,25000-25100</code>. Busy-port avoidance does not make ports 443 or 8882 shareable.</p>
+<p><b>DDoS protection has limits.</b> Application request/session limits can reduce some abuse, but cannot stop a distributed attack that saturates the VPS network connection. DDoS means many sources overwhelming a service. Filtering from a CDN such as Cloudflare applies to traffic actually proxied through it: here, the proxied website and HTTP(S) tunnels. Direct TCP/UDP tunnels and client-control connections need network-level mitigation from the VPS provider or upstream network. Discuss that coverage with your provider. Keep required SSH and client-control access reachable, and test changes before tightening limits or firewall rules.</p>
+
+<h2 id="verify">5. Verify startup, HTTPS and administrator access</h2>
+<p><b>VPS:</b></p>
+<pre><code>sudo systemctl is-active proxvn
+sudo systemctl status proxvn --no-pager
+curl --fail --show-error http://127.0.0.1:8881/health
+sudo journalctl -u proxvn -n 80 --no-pager
+sudo ss -lntup | grep -E &#x27;:(80|443|8880|8881|8882)\b&#x27;
+curl --fail --show-error --head https://example.com/
+curl --fail --show-error --head https://example.com/console/</code></pre>
+<p>Expect an active service and health JSON with <code>status: ok</code> and the installed version. The public HTTPS checks must succeed without <code>-k</code> when the edge/public certificate is ready. A loopback health success alone does not prove DNS, firewall, wildcard routing or browser trust works.</p>
+<p>Open <code>https://example.com/console/</code>. Read the bootstrap credentials only in your private SSH terminal:</p>
+<div class="cmd"><span class="p">$</span><code>sudo cat /var/lib/proxvn/admin-password.txt</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Copy</button></div>
+<p>Sign in and change the password in the account settings. This file records the initial password and is not updated after a password change. Setting <code>ADMIN_PASSWORD</code> later is not a password-reset mechanism: admin seeding happens only when the database has no users. Never post the file, the environment, tokens or screenshots containing credentials in a support ticket.</p>
+
+<h2 id="client">6. Connect a local client to your server and verify the pin</h2>
+<h3 id="discovery">Recommended: clients fetch the certificate pin from your website</h3>
+<p>When <code>https://example.com</code> has a publicly trusted certificate (Cloudflare proxy as set up above, or your own certificate), nothing has to be distributed. A 9.x client given <code>--server tunnel.example.com:8882</code> without <code>--cert-pin</code> asks <code>https://tunnel.example.com</code> and then <code>https://example.com</code> for <code>/api/public/connection</code> over verified HTTPS and uses the published pins, but only when the published tunnel address is exactly the server you typed. Rotating <code>server.crt</code> or moving DNS to a new VPS then needs no new client download and no pin edits on users’ computers. If the website cannot be reached, the client falls back to the certificate it last trusted.</p>
+<pre><code>proxvn --server tunnel.example.com:8882 http 3000</code></pre>
+<p>If your tunnel hostname is not <code>tunnel.</code> + your website domain, or if you want clients to follow a change of tunnel hostname too, give the discovery URL instead; the client then takes both the address and the pins from the website:</p>
+<pre><code>proxvn --discovery-url https://example.com/api/public/connection http 3000</code></pre>
+<p>To avoid repeating it, add <code>"discovery_url": "https://example.com/api/public/connection"</code> to <code>~/.proxvn/config.json</code> (without <code>server</code> or <code>cert_pin</code>), or set <code>PROXVN_DISCOVERY_URL</code>. The values come from Console → Connection settings, which also shows this URL. To migrate: publish the new server’s pin as <b>next pin</b>, move DNS or change the tunnel host, check that clients reconnect, then promote the new pin and clear the old one. A client that meets an unknown certificate reloads discovery once before failing, and never falls back to trusting it.</p>
+<p>Use the manual pin below only when the website is not publicly trusted (for example a DNS-only site with the self-signed default), or for an offline/private setup.</p>
+<h3 id="manual-pin">Fallback: distribute the pin manually</h3>
+<p><b>VPS:</b> calculate the control certificate’s SHA-256 over its DER bytes and send only this public hash to your users through a trusted channel:</p>
+<pre><code>sudo openssl x509 -in /var/lib/proxvn/server.crt -outform DER \
+  | sha256sum | awk &#x27;{print $1}&#x27;</code></pre>
+<p>The result is 64 hexadecimal characters without colons. It is the hash of <code>server.crt</code>, not the website certificate. Back up both <code>server.crt</code> and its private key; unexpectedly replacing them changes the identity clients remember.</p>
+<p><b>Local computer:</b> install a 9.x client from the official HTTPS download source, then paste the hash you verified. All examples below use a shell variable named PIN; its value is public, not a password.</p>
+<pre><code>curl -fsSLo install-proxvn.sh https://proxvn.io.vn/install.sh
+PROXVN_BASE=https://proxvn.io.vn sh install-proxvn.sh
+PIN=PASTE_THE_VERIFIED_64_HEX_CHARACTER_HASH</code></pre>
+<pre><code>proxvn version
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; http 3000
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; tcp 22
+proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin &quot;$PIN&quot; udp 19132</code></pre>
+<p>Run one tunnel per terminal and ensure the target service is already listening on that local port. These guest examples explicitly use <code>--token=</code> so an unrelated saved/environment token is not sent to the new server, and <code>--insecure=false</code> so an old <code>insecure: true</code> configuration cannot bypass the pin. On Windows PowerShell use <code>$pin = "..."</code> and <code>proxvn --server tunnel.example.com:8882 --insecure=false --token= --cert-pin $pin http 3000</code>. For a step-by-step local app test and other platforms, see the <a href="/blog/run-client">client tutorial</a> and <a href="/docs/cli">CLI reference</a>.</p>
+<p>Without an explicit pin, a new self-hosted server is trusted on first use and stored by host:port in <code>~/.proxvn/known_servers.json</code>. That does not independently authenticate the first connection. Do not solve a certificate-change warning with <code>--insecure</code>; verify an intended rotation with the operator, then update the explicit/configured pin or only the affected remembered host entry.</p>
+<h3>Use an account on this server</h3>
+<p>Create/sign in to an account on <code>https://example.com/console/</code>, copy that account’s API key from Account, then save it locally. The login subcommand only writes a token; it does not contact or select a server. Do not append <code>--server</code> to login. Keep selecting your self-hosted server on tunnel commands, and do not reuse the official server’s account key here.</p>
+<pre><code>proxvn login YOUR_OWN_SERVER_API_KEY
+proxvn --server tunnel.example.com:8882 --insecure=false --cert-pin &quot;$PIN&quot; http 3000 --subdomain myapp</code></pre>
+<p>The authenticated command intentionally omits <code>--token=</code> so it can use your own server’s saved API key. Check for an inherited <code>PROXVN_TOKEN</code> or a token in a selected/local JSON configuration: either can shadow the user configuration updated by login. Clear an unrelated environment token or select the correct server-specific configuration before connecting. See <a href="/docs/client#config">client configuration precedence</a>.</p>
+<p>Reserve the name in your own Console if you need lasting ownership. To avoid repeating flags, merge <code>server</code> and <code>cert_pin</code> into your existing <code>~/.proxvn/config.json</code> with an editor, preserving its token and other settings; do not overwrite that file with a sample. For several servers use separate <code>--config /path/to/own-server.json</code> files with the correct token per server.</p>
+<pre><code>{
+  &quot;server&quot;: &quot;tunnel.example.com:8882&quot;,
+  &quot;cert_pin&quot;: &quot;PASTE_THE_VERIFIED_64_HEX_CHARACTER_HASH&quot;,
+  &quot;insecure&quot;: false,
+  &quot;token&quot;: &quot;YOUR_OWN_SERVER_API_KEY&quot;,
+  &quot;lang&quot;: &quot;en&quot;
+}</code></pre>
+
+<h2 id="config">7. Files, configuration and HTTPS certificate replacement</h2>
+<div class="table-wrap"><table><thead><tr><th>Path</th><th>Content</th></tr></thead><tbody><tr><td><code>/opt/proxvn/proxvn-server</code></td><td>Installed executable.</td></tr><tr><td><code>/opt/proxvn/frontend/</code></td><td>Generated website, docs and Console.</td></tr><tr><td><code>/opt/proxvn/bin/</code></td><td>Download binaries; verify these match your server major version.</td></tr><tr><td><code>/etc/proxvn/proxvn.env</code></td><td>Service configuration, including secrets; root:proxvn, mode 0640.</td></tr><tr><td><code>/var/lib/proxvn/</code></td><td>Database, SQLite sidecars if present, control/HTTPS keys, initial credentials, optional generated jwt.secret and backups/.</td></tr><tr><td><code>/etc/systemd/system/proxvn.service</code></td><td>Service unit, executable arguments, sandbox and resource limits.</td></tr></tbody></table></div>
+<pre><code>sudoedit /etc/proxvn/proxvn.env
+sudo systemctl restart proxvn
+sudo systemctl is-active proxvn
+curl --fail --show-error http://127.0.0.1:8881/health</code></pre>
+<p>The following are the relevant non-secret entries, not a replacement for your whole environment file. Keep the existing JWT secret and admin/SMTP values. Keep an existing nginx bridge value <code>HTTP_PLAIN_ADDR=127.0.0.1:8880</code> instead of blindly copying <code>:80</code>. Use absolute paths; systemd EnvironmentFile is not a shell script and does not expand <code>$HOME</code> or another variable in a value.</p>
+<pre><code>HTTP_DOMAIN=example.com
+SITE_DOMAIN=example.com
+PUBLIC_HOST=tunnel.example.com
+TUNNEL_HOST=tunnel.example.com
+HTTP_PORT=443
+HTTP_PLAIN_ADDR=:80
+DASHBOARD_BIND=127.0.0.1
+PUBLIC_PORT_START=10000
+PUBLIC_PORT_END=20000
+PORT_EXCLUDE=18787
+DATA_DIR=/var/lib/proxvn
+DB_PATH=/var/lib/proxvn/proxvn.db
+FRONTEND_DIR=/opt/proxvn/frontend
+BIN_DIR=/opt/proxvn/bin
+AUTO_BACKUP=true
+BACKUP_INTERVAL=24h
+BACKUP_RETENTION_DAYS=7
+SSH_ON_HTTPS=true
+SSH_GATEWAY_PORT=0
+SSH_ANONYMOUS=true</code></pre>
+<h3 id="ssh">SSH tunnels without a client</h3>
+<p>With the SSH gateway, users publish an app with the <code>ssh</code> command already on their computer (<a href="/docs/ssh">user guide</a>). <code>SSH_ON_HTTPS=true</code> accepts SSH on port 443 next to HTTPS, so no extra firewall rule is needed and users behind strict networks can connect. Users must connect to the DNS-only <code>tunnel</code> name, because a CDN proxy only forwards web traffic. New installations enable it; on an existing server, add these lines and restart:</p>
+<pre><code><span class="cm"># SSH tunnels: ssh -p 443 -R0:localhost:3000 tunnel.example.com</span>
+<span class="cm"># Accept SSH on the HTTPS port (no extra firewall rule needed).</span>
+SSH_ON_HTTPS=true
+<span class="cm"># Optional dedicated port, e.g. 2222 (then also: ufw allow 2222/tcp). 0 = none.</span>
+SSH_GATEWAY_PORT=0
+<span class="cm"># false = an API key is required.</span>
+SSH_ANONYMOUS=true
+SSH_ANON_TCP=true
+<span class="cm"># Limits for anonymous tunnels only.</span>
+SSH_ANON_TTL=60m
+SSH_ANON_MAX_PER_IP=2
+SSH_ANON_MAX_TOTAL=300
+SSH_ANON_BANDWIDTH_KBPS=2048
+SSH_ANON_QUOTA_MB=1024
+<span class="cm"># Safety page for browser visitors of anonymous tunnels.</span>
+SSH_ANON_WARNING=true</code></pre>
+<p>Anonymous tunnels run under the strict limits above, use random names only and show browser visitors a warning page; API-key tunnels have no such limits. Only <code>-R</code> forwards are accepted (no shell, command execution, sftp or other <code>-L</code> targets), and repeated invalid API keys block the source IP for 30 minutes. If abuse appears, set <code>SSH_ANONYMOUS=false</code>: account users keep working. The host key is created once in <code>/var/lib/proxvn/ssh_host_ed25519_key</code>; keep it in backups so users do not see a changed-key warning. Its fingerprint appears in Console → System and on the <a href="/docs/ssh#verify">SSH page</a>.</p>
+<p>To install an already-issued HTTPS certificate covering both apex and wildcard, put its files on the VPS and copy them into the service’s readable state directory. Replace both source paths below. For a Cloudflare Origin CA certificate, create/download it for the two names in Cloudflare first, then switch to Full (strict) only after these files are active.</p>
+<pre><code>sudo install -o proxvn -g proxvn -m 0644 /path/to/fullchain.pem /var/lib/proxvn/wildcard.crt
+sudo install -o proxvn -g proxvn -m 0600 /path/to/privkey.pem /var/lib/proxvn/wildcard.key
+sudo systemctl restart proxvn
+sudo journalctl -u proxvn -n 40 --no-pager
+curl --fail --show-error --head https://example.com/</code></pre>
+<p>Alternatively set both <code>HTTPS_CERT_FILE</code> and <code>HTTPS_KEY_FILE</code> to readable absolute paths. The systemd sandbox cannot read files under your home directory. The HTTPS reloader checks certificate changes, but your renewal process must deliver a matching readable pair; verify the public result after every renewal. Leave <code>TLS_CERT_FILE/TLS_KEY_FILE</code> alone unless you intentionally rotate the separate control certificate.</p>
+
+<h2 id="smtp">8. Optional SMTP and account email</h2>
+<p>SMTP is off by default. Add your own relay settings to the private environment file; every value below is an example. Use the relay’s SMTP password or app password, not a website/API key unrelated to SMTP. Port 465 uses implicit TLS; other supported relay ports require STARTTLS.</p>
+<pre><code>SMTP_ENABLED=true
+SMTP_HOST=smtp.example.net
+SMTP_PORT=587
+SMTP_USER=operator@example.com
+SMTP_PASSWORD=REPLACE_WITH_RELAY_PASSWORD
+SMTP_FROM=operator@example.com
+SMTP_FROM_NAME=ProxVN
+SMTP_DAILY_LIMIT=450</code></pre>
+<pre><code>sudo systemctl restart proxvn
+sudo systemctl is-active proxvn
+sudo journalctl -u proxvn -n 40 --no-pager</code></pre>
+<p>In Console → Website settings → Email & security, inspect the SMTP status and send one test to your own address. Successful SMTP acceptance is not proof of Inbox delivery: check Inbox/Spam. Enable mandatory verification only after the full link flow works; it is a separate saved policy and only becomes effective with SMTP enabled. Do not publish your filled environment file. The local daily limit is separate from provider quotas.</p>
+
+<h2 id="backup">9. Consistent backup and restore</h2>
+<p>Automatic maintenance creates consistent SQLite database snapshots with VACUUM INTO under <code>/var/lib/proxvn/backups/</code> every 24 hours by default, retaining seven days. Those files alone do not include your environment, JWT/control keys or website release. For an upgrade/rollback snapshot, stop the service and archive the complete state and matching application together. Never copy only a live <code>proxvn.db</code> while WAL writes may be pending.</p>
+<p><b>VPS:</b> this block restarts the service on exit, including when archiving fails. A stop briefly interrupts active tunnels.</p>
+<pre><code>backup_dir=&quot;/var/backups/proxvn/manual-$(date -u +%Y%m%dT%H%M%SZ)&quot;
+sudo install -d -m 0700 &quot;$backup_dir&quot;
+(
+  set -eu
+  trap &#x27;sudo systemctl start proxvn&#x27; EXIT
+  sudo systemctl stop proxvn
+  sudo tar -C / -czf &quot;$backup_dir/proxvn-host.tar.gz&quot; \
+    opt/proxvn etc/proxvn var/lib/proxvn \
+    etc/systemd/system/proxvn.service
+  sudo chmod 0600 &quot;$backup_dir/proxvn-host.tar.gz&quot;
+  sudo tar -tzf &quot;$backup_dir/proxvn-host.tar.gz&quot; &gt;/dev/null
+)
+sudo systemctl is-active proxvn
+sudo sha256sum &quot;$backup_dir/proxvn-host.tar.gz&quot;</code></pre>
+<p>Keep the printed archive path and hash, and copy the archive to a separate private/off-site backup location. It contains usable secrets; restrict access and encrypt it when storing elsewhere. Include any externally configured certificate/key paths and systemd overrides separately. Test recovery on another machine before you need it.</p>
+<h3>Restore the complete matching snapshot</h3>
+<p>For a systemd installation with the standard paths, set <code>archive</code> to the exact trusted backup. The fail-fast block checks that the archive exists, can be read completely and contains the required application/configuration/database/unit entries before stopping the service or moving anything. It creates a new private recovery directory and refuses to reuse an existing one. Current paths are moved aside instead of mixing old SQLite WAL/SHM files with a restored database. It restores the saved application, configuration and data together; do not use it for Docker. Schedule downtime and ensure enough disk space for both copies. If any later step fails, stop and inspect the error and preserved recovery directory; do not blindly rerun the block.</p>
+<pre><code>(
+  set -eu
+  archive=/var/backups/proxvn/manual-YYYYMMDDTHHMMSSZ/proxvn-host.tar.gz
+  sudo test -f &quot;$archive&quot;
+  sudo test -s &quot;$archive&quot;
+  sudo tar -tzf &quot;$archive&quot; &gt;/dev/null
+  sudo tar -tzf &quot;$archive&quot; \
+    opt/proxvn/proxvn-server etc/proxvn/proxvn.env \
+    var/lib/proxvn/proxvn.db etc/systemd/system/proxvn.service
+  for current_path in /opt/proxvn /etc/proxvn /var/lib/proxvn \
+    /etc/systemd/system/proxvn.service; do
+    sudo test -e &quot;$current_path&quot;
+  done
+  rollback=&quot;/var/backups/proxvn/before-restore-$(date -u +%Y%m%dT%H%M%SZ)-$$&quot;
+  sudo mkdir -m 0700 &quot;$rollback&quot;
+  sudo systemctl stop proxvn
+  sudo mv -T -- /opt/proxvn &quot;$rollback/application&quot;
+  sudo mv -T -- /etc/proxvn &quot;$rollback/config&quot;
+  sudo mv -T -- /var/lib/proxvn &quot;$rollback/data&quot;
+  sudo mv -T -- /etc/systemd/system/proxvn.service &quot;$rollback/proxvn.service&quot;
+  sudo tar -C / -xzf &quot;$archive&quot;
+  sudo systemctl daemon-reload
+  sudo systemctl start proxvn
+  curl --fail --show-error http://127.0.0.1:8881/health
+)</code></pre>
+<p>If restoring only an automatic database snapshot instead, stop first, preserve the current whole data directory, then restore the snapshot to <code>proxvn.db</code> with owner <code>proxvn:proxvn</code> and mode 0600. Do not leave sidecars from a different database beside it. Preserve existing control certificates and JWT identity unless restoring those deliberately. Never run an older executable against a database already migrated by a newer schema.</p>
+
+<h2 id="upgrade">10. Upgrade a 9.x deployment safely</h2>
+<ol><li>Take the complete stopped-service snapshot above. Check release notes and stage the change if this server carries important traffic.</li><li>Keep the environment, database, control certificate/key and JWT secret. The installer preserves the existing environment/data and replaces the binary, frontend/download bundle and generated unit.</li><li>Re-run the explicit official-source installer, then repeat health, HTTPS, account login and real HTTP/TCP/UDP checks from another network.</li></ol>
+<pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
+sudo bash install-server.sh --source https://proxvn.io.vn
+sudo systemctl is-active proxvn
+curl --fail --show-error http://127.0.0.1:8881/health
+sudo journalctl -u proxvn -n 80 --no-pager</code></pre>
+<p>For this security release, upgrade <b>all</b> HTTP/TCP/UDP clients and the server to matching 9.x releases. An 8.x or unversioned peer is rejected; 9.x minor/patch releases are compatible. Existing old Console sessions must sign in again. Database migration 7 rejects duplicate emails after trimming and case folding instead of merging accounts; resolve any reported conflict with the owners. Keep client/server clocks synchronized within 30 seconds for UDP authentication. Roll back with the matching application and pre-upgrade database snapshot together.</p>
+
+<h2 id="docker">11. Docker Compose alternative on Linux</h2>
+<p>Use this instead of the systemd installer. Install Docker Engine and the Compose plugin for your Linux distribution first. The supplied Compose file uses <code>network_mode: host</code>: it needs the same free host ports and firewall rules as the native server. The container runs as UID/GID 1000 and needs a writable persistent <code>./data</code> directory. The server image builds Go inside Docker, while a complete client-download set from <code>build-all.sh</code> additionally requires the Go version declared in <code>src/backend/go.mod</code>, Python 3, tar and sha256sum on the build machine.</p>
+<p><b>VPS / Linux build host:</b> use a fresh checkout, set your domains and public range in <code>.env</code> before starting. Leave <code>ADMIN_PASSWORD</code> empty to generate a private bootstrap password; never commit the filled file.</p>
+<pre><code>git clone https://github.com/hoangtuvungcao/proxvn_tunnel_full.git
+cd proxvn_tunnel_full
+cp .env.server.example .env
+chmod 600 .env
+nano .env
+bash build-all.sh
+mkdir -p bin
+sudo install -d -o 1000 -g 1000 -m 0700 data
+docker compose up -d --build proxvn-server
+docker compose ps
+docker compose logs --tail=80 proxvn-server
+curl --fail --show-error http://127.0.0.1:8881/health</code></pre>
+<p><code>build-all.sh</code> generates the bilingual website, server/client bundles and checksum manifests. If you skip it and only build the server image, packaged server/Console functionality can run, but the bind-mounted <code>./bin</code> must be populated separately for client download links to work. Compose reads <code>.env</code> through <code>env_file</code> and explicitly overrides storage to <code>DATA_DIR=/data</code>, <code>DB_PATH=/data/proxvn.db</code>, website to <code>/app/frontend</code> and downloads to <code>/app/bin</code>. Do not substitute a different relative storage path.</p>
+<pre><code>docker compose exec proxvn-server cat /data/admin-password.txt
+docker compose exec proxvn-server id
+docker compose restart proxvn-server
+docker compose logs -f proxvn-server</code></pre>
+<p>The bootstrap-password command is for a private terminal only. For an existing <code>data/</code>, inspect ownership before changing anything; do not blindly chown unrelated files or overwrite a valid database. After an environment change recreate the service with <code>docker compose up -d --force-recreate proxvn-server</code>; restart alone does not reload Compose’s changed container environment.</p>
+<h3>Docker backup and older storage migration</h3>
+<p>Stop the container and archive <code>data/</code>, private <code>.env</code>, Compose file and the exact release/image identity before recreating it. Keep SQLite WAL/SHM files with that stopped data directory. Older setups may have stored state inside <code>/app/data</code> rather than the bind mount: recover it from the stopped container before removal, verify its database/keys, and migrate into a separately backed-up host <code>data/</code> with UID/GID 1000. Do not remove the old container until the recovered data is verified.</p>
+<pre><code>docker compose stop proxvn-server
+<span class="cm"># Only when inspection confirms the old state is inside /app/data:</span>
+docker cp proxvn-server:/app/data ./data-container-backup-UNIQUE_NAME
+<span class="cm"># After verifying/migrating the correct host data and preserving a backup:</span>
+docker compose up -d --build proxvn-server</code></pre>
+<p>For optional monitoring set a private <code>GRAFANA_PASSWORD</code> of at least 16 characters in <code>.env</code>, then run <code>docker compose --profile monitoring up -d</code>. Prometheus 9090 and Grafana 3000 bind to loopback. Reach them with an SSH tunnel, not public firewall rules:</p>
+<pre><code>ssh -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 ubuntu@203.0.113.10</code></pre>
+
+<h2 id="troubleshoot">12. Troubleshoot by layer</h2>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check and action</th></tr></thead><tbody><tr><td>Installer stops on 443</td><td>Run <code>sudo ss -lntp 'sport = :443'</code>; identify the owner and plan a dedicated listener/IP. Do not kill an unknown website process.</td></tr><tr><td>Service not active</td><td>Read <code>journalctl -u proxvn -n 100</code>, verify env syntax, state ownership and free 443/8882. Check <code>systemctl show proxvn -p MemoryMax -p MemoryCurrent -p NRestarts</code> for memory/restart evidence.</td></tr><tr><td>Health works; website fails</td><td>Check DNS, provider/host firewall, Cloudflare certificate mode and origin certificate. Test the real HTTPS hostname without disabling verification.</td></tr><tr><td>Client timeout</td><td>Check the DNS-only tunnel record, <code>8882/tcp</code>, the selected <code>--server</code>, and the server listener. HTTP/TCP clients do not connect through the website’s proxied hostname.</td></tr><tr><td>Certificate changed</td><td>Stop and independently verify the control certificate pin. Restore the expected certificate/key from backup or coordinate an intended rotation; do not use --insecure.</td></tr><tr><td>Tunnel opens but HTTP returns 502</td><td>On the client machine run <code>curl http://127.0.0.1:3000</code>, check app port/host and <code>--host</code>; opening a tunnel does not start your local app.</td></tr><tr><td>UDP has no traffic</td><td>Verify both peers are 9.x, 8882/udp and the assigned public UDP port are open, the local target speaks UDP, and clock skew is below 30 seconds.</td></tr><tr><td>No public ports available</td><td>Review allocations, PORT_EXCLUDE and busy listeners. Widen the configured range only after updating both firewalls and checking other services.</td></tr></tbody></table></div>
+<p>For a guided fresh installation, follow the <a href="/blog/self-host-server">complete self-host tutorial</a>. For the local side, continue with the <a href="/blog/run-client">client tutorial</a>. Before asking for support collect version, sanitized logs, listener and DNS results; remove passwords, keys, email tokens and private links.</p>
+
 <div class="ad-slot" data-ad="docs_bottom"></div>
 <div class="sponsor" style="margin-top:24px"></div>
 <div class="pager"><a href="/docs/mcp">← MCP for AI agents</a><a href="/docs/troubleshooting">Troubleshooting →</a></div>
@@ -111,17 +345,17 @@ sudo ufw allow 10000:20000/udp</code></pre>
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">The free, stable ngrok alternative. HTTPS, TCP, UDP and file sharing in a single binary.</p>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
       </div>
-      <div><h4>Product</h4><a href="/download">Download</a><a href="/docs/">Quick start</a><a href="/docs/mcp">MCP for AI agents</a><a href="/docs/self-host">Self-host</a><a href="/console/">Console</a></div>
-      <div><h4>Guides</h4><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a><a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Product</h4><a href="/download">Install</a><a href="/docs/">Quick start</a><a href="/docs/glossary">Plain-language glossary</a><a href="/docs/self-host">Run your own server</a><a href="/console/">Account dashboard</a></div>
+      <div><h4>Guides</h4><a href="/docs/client">Client handbook</a><a href="/blog/self-host-server">VPS installation walkthrough</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a></div>
       <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

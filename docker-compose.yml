@@ -3,6 +3,7 @@ services:
   # Single container handles everything:
   #   8881            -> dashboard / API (internal Gin)
   #   8882            -> tunnel control (TCP-TLS) + UDP
+  #   2222            -> SSH gateway (ssh -R), when SSH_GATEWAY_PORT=2222
   #   443             -> HTTPS: website, /console and *.<domain> tunnels
   #   10000-20000     -> public TCP/UDP tunnel ports
   # host networking is required so the full public port range and :443 are
@@ -19,6 +20,15 @@ services:
     network_mode: host
     env_file:
       - .env
+    # Host-oriented relative paths from .env must not move container state out
+    # of the persistent /data mount or hide the packaged website/downloads.
+    environment:
+      DATA_DIR: /data
+      DB_PATH: /data/proxvn.db
+      FRONTEND_DIR: /app/frontend
+      BIN_DIR: /app/bin
+      # Recreate the immutable image during a chosen maintenance window.
+      PROXVN_AUTO_UPDATE: "false"
     volumes:
       # Database, generated certificates, JWT secret, backups.
       - ./data:/data
@@ -44,7 +54,7 @@ services:
   # ===== Monitoring (optional) =====
   # Enable with:  docker compose --profile monitoring up -d
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: proxvn-prometheus
     restart: unless-stopped
     network_mode: host
@@ -54,19 +64,31 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
+      - '--web.listen-address=127.0.0.1:9090'
     profiles:
       - monitoring
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: proxvn-grafana
     restart: unless-stopped
     network_mode: host
     volumes:
       - grafana-data:/var/lib/grafana
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_SERVER_HTTP_ADDR=127.0.0.1
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-}
       - GF_USERS_ALLOW_SIGN_UP=false
+    # Fail only this optional service when no strong initial password was set;
+    # interpolation must still permit the default profile without monitoring.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ "$${#GF_SECURITY_ADMIN_PASSWORD}" -lt 16 ]; then
+          echo 'Set GRAFANA_PASSWORD to at least 16 characters in .env before enabling monitoring.' >&2
+          exit 1
+        fi
+        exec /run.sh
     depends_on:
       - prometheus
     profiles:

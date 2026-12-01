@@ -2,9 +2,12 @@ package middleware
 
 import (
 	"compress/gzip"
+	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -15,23 +18,52 @@ import (
 	"proxvn/backend/internal/models"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/time/rate"
+	"github.com/gorilla/websocket"
 )
 
+const sessionContextKey = "proxvn.authenticated_session"
+
+type authenticatedSession struct {
+	authService *auth.AuthService
+	db          *database.Database
+	claims      *auth.Claims
+}
+
+// SessionAuthorized rechecks the current account for long-lived responses.
+// A WebSocket must call this before sending protected data because middleware
+// runs only at the initial HTTP upgrade, before later account changes.
+func SessionAuthorized(c *gin.Context, requiredRole string) bool {
+	value, exists := c.Get(sessionContextKey)
+	session, ok := value.(*authenticatedSession)
+	if !exists || !ok || session == nil || session.authService == nil || session.db == nil ||
+		session.claims == nil || session.claims.ExpiresAt == nil || !time.Now().Before(session.claims.ExpiresAt.Time) {
+		return false
+	}
+	user, err := session.db.GetUserByID(session.claims.UserID)
+	return err == nil && session.authService.MatchesUser(session.claims, user) &&
+		(requiredRole == "" || user.Role == requiredRole)
+}
+
 // AuthMiddleware xác thực JWT token
-func AuthMiddleware(authService *auth.AuthService) gin.HandlerFunc {
+func AuthMiddleware(authService *auth.AuthService, databases ...*database.Database) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
 		authHeader := c.GetHeader("Authorization")
 		tokenString := ""
 		if authHeader != "" {
-			tokenString = strings.TrimPrefix(authHeader, "Bearer ")
+			parts := strings.Fields(authHeader)
+			if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+				tokenString = parts[1]
+			}
 		}
 
-		if tokenString == "" {
+		// Browser WebSocket clients cannot set Authorization. Do not accept
+		// credentials in ordinary URLs, where proxies/history may disclose them.
+		if authHeader == "" && c.Request.Method == http.MethodGet && websocket.IsWebSocketUpgrade(c.Request) {
 			tokenString = c.Query("token")
 		}
 
-		if tokenString == "" {
+		if tokenString == "" || len(tokenString) > 8192 {
 			c.JSON(http.StatusUnauthorized, models.APIResponse{
 				Success: false,
 				Error:   "Authorization required",
@@ -50,9 +82,23 @@ func AuthMiddleware(authService *auth.AuthService) gin.HandlerFunc {
 			return
 		}
 
-		c.Set("user_id", claims.UserID)
-		c.Set("username", claims.Username)
-		c.Set("role", claims.Role)
+		if len(databases) == 0 || databases[0] == nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, models.APIResponse{Success: false, Error: "Authentication unavailable"})
+			return
+		}
+		user, err := databases[0].GetUserByID(claims.UserID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, models.APIResponse{Success: false, Error: "Authentication temporarily unavailable"})
+			return
+		}
+		if err != nil || !authService.MatchesUser(claims, user) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, models.APIResponse{Success: false, Error: "Invalid token"})
+			return
+		}
+		c.Set("user_id", user.ID.String())
+		c.Set("username", user.Username)
+		c.Set("role", user.Role)
+		c.Set(sessionContextKey, &authenticatedSession{authService: authService, db: databases[0], claims: claims})
 		c.Next()
 	}
 }
@@ -108,27 +154,12 @@ func AdminMiddleware() gin.HandlerFunc {
 func CORSMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		origin := c.Request.Header.Get("Origin")
-		allowed := false
-		if origin != "" {
-			if strings.HasPrefix(origin, "http://localhost") || strings.HasPrefix(origin, "http://127.0.0.1") || strings.HasPrefix(origin, "https://localhost") {
-				allowed = true
-			} else {
-				httpDomain := os.Getenv("HTTP_DOMAIN")
-				if httpDomain != "" {
-					cleanDomain := strings.TrimPrefix(httpDomain, ".")
-					if strings.HasSuffix(origin, cleanDomain) {
-						allowed = true
-					}
-				}
-			}
-		}
+		allowed := corsOriginAllowed(origin, os.Getenv("HTTP_DOMAIN"))
+		c.Writer.Header().Add("Vary", "Origin")
 
 		if allowed && origin != "" {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Credentials", "true")
-		} else {
-			c.Header("Access-Control-Allow-Origin", "*")
-			c.Header("Access-Control-Allow-Credentials", "false")
 		}
 
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH")
@@ -142,6 +173,22 @@ func CORSMiddleware() gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+func corsOriginAllowed(origin, domain string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") ||
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+		return true
+	}
+	domain = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(domain)), ".")
+	// Tunnel subdomains are user controlled and must never inherit the site's
+	// credentialed CORS trust. Match only the configured public site origin.
+	return domain != "" && host == domain && u.Scheme == "https" && (u.Port() == "" || u.Port() == "443")
 }
 
 // SecurityHeadersMiddleware thêm security headers
@@ -172,169 +219,6 @@ func SecurityHeadersMiddleware() gin.HandlerFunc {
 	}
 }
 
-// Advanced rate limiter với token bucket algorithm
-type advancedRateLimiter struct {
-	visitors map[string]*visitorInfo
-	mu       sync.RWMutex
-	cleanup  *time.Ticker
-}
-
-type visitorInfo struct {
-	limiter    *rate.Limiter
-	lastSeen   time.Time
-	attempts   int // Failed login attempts
-	blocked    bool
-	blockUntil time.Time
-}
-
-var advLimiter *advancedRateLimiter
-
-func init() {
-	advLimiter = &advancedRateLimiter{
-		visitors: make(map[string]*visitorInfo),
-		cleanup:  time.NewTicker(5 * time.Minute),
-	}
-
-	// Cleanup old visitors
-	go func() {
-		for range advLimiter.cleanup.C {
-			advLimiter.cleanupOldVisitors()
-		}
-	}()
-}
-
-func (rl *advancedRateLimiter) cleanupOldVisitors() {
-	rl.mu.Lock()
-	defer rl.mu.Unlock()
-
-	cutoff := time.Now().Add(-30 * time.Minute)
-	for ip, info := range rl.visitors {
-		if info.lastSeen.Before(cutoff) && !info.blocked {
-			delete(rl.visitors, ip)
-		}
-	}
-}
-
-func (rl *advancedRateLimiter) getVisitor(ip string, rps int, burst int) *visitorInfo {
-	rl.mu.Lock()
-	defer rl.mu.Unlock()
-
-	v, exists := rl.visitors[ip]
-	if !exists {
-		limiter := rate.NewLimiter(rate.Limit(rps), burst)
-		v = &visitorInfo{
-			limiter:  limiter,
-			lastSeen: time.Now(),
-			attempts: 0,
-			blocked:  false,
-		}
-		rl.visitors[ip] = v
-	}
-
-	v.lastSeen = time.Now()
-	return v
-}
-
-func (rl *advancedRateLimiter) blockIP(ip string, duration time.Duration) {
-	rl.mu.Lock()
-	defer rl.mu.Unlock()
-
-	if v, exists := rl.visitors[ip]; exists {
-		v.blocked = true
-		v.blockUntil = time.Now().Add(duration)
-	} else {
-		limiter := rate.NewLimiter(rate.Limit(1), 1)
-		rl.visitors[ip] = &visitorInfo{
-			limiter:    limiter,
-			lastSeen:   time.Now(),
-			blocked:    true,
-			blockUntil: time.Now().Add(duration),
-		}
-	}
-}
-
-func (rl *advancedRateLimiter) isBlocked(ip string) bool {
-	rl.mu.RLock()
-	defer rl.mu.RUnlock()
-
-	if v, exists := rl.visitors[ip]; exists {
-		if v.blocked {
-			if time.Now().Before(v.blockUntil) {
-				return true
-			}
-			// Unblock
-			v.blocked = false
-			v.attempts = 0
-		}
-	}
-	return false
-}
-
-// RateLimitMiddleware với token bucket algorithm
-func RateLimitMiddleware(rps, burst int) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ip := c.ClientIP()
-
-		// Check if IP is blocked
-		if advLimiter.isBlocked(ip) {
-			c.JSON(http.StatusTooManyRequests, models.APIResponse{
-				Success: false,
-				Error:   "IP temporarily blocked due to excessive requests",
-			})
-			c.Abort()
-			return
-		}
-
-		visitor := advLimiter.getVisitor(ip, rps, burst)
-
-		if !visitor.limiter.Allow() {
-			c.Header("X-RateLimit-Limit", fmt.Sprintf("%d", burst))
-			c.Header("X-RateLimit-Remaining", "0")
-			c.Header("Retry-After", "60")
-
-			c.JSON(http.StatusTooManyRequests, models.APIResponse{
-				Success: false,
-				Error:   "Rate limit exceeded. Please try again later.",
-			})
-			c.Abort()
-			return
-		}
-
-		c.Next()
-	}
-}
-
-// BruteForceProtectionMiddleware chống brute force attack
-func BruteForceProtectionMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ip := c.ClientIP()
-
-		c.Next()
-
-		// Check if login failed
-		if c.Writer.Status() == http.StatusUnauthorized {
-			advLimiter.mu.Lock()
-			if v, exists := advLimiter.visitors[ip]; exists {
-				v.attempts++
-
-				// Block after 5 failed attempts
-				if v.attempts >= 5 {
-					v.blocked = true
-					v.blockUntil = time.Now().Add(15 * time.Minute)
-				}
-			}
-			advLimiter.mu.Unlock()
-		} else if c.Writer.Status() == http.StatusOK {
-			// Reset attempts on successful login
-			advLimiter.mu.Lock()
-			if v, exists := advLimiter.visitors[ip]; exists {
-				v.attempts = 0
-			}
-			advLimiter.mu.Unlock()
-		}
-	}
-}
-
 // RequestSizeLimitMiddleware giới hạn kích thước request
 func RequestSizeLimitMiddleware(maxSizeMB int) gin.HandlerFunc {
 	maxSize := int64(maxSizeMB * 1024 * 1024)
@@ -347,10 +231,15 @@ func RequestSizeLimitMiddleware(maxSizeMB int) gin.HandlerFunc {
 // LoggingMiddleware với format tùy chỉnh
 func LoggingMiddleware() gin.HandlerFunc {
 	return gin.LoggerWithFormatter(func(param gin.LogFormatterParams) string {
+		path := param.Path
+		if param.Request != nil && param.Request.URL != nil {
+			// Never log credentials carried by WebSocket query strings.
+			path = param.Request.URL.EscapedPath()
+		}
 		return fmt.Sprintf("[%s] %s %s %d %s %s %s\n",
 			param.TimeStamp.Format("2006-01-02 15:04:05"),
 			param.Method,
-			param.Path,
+			path,
 			param.StatusCode,
 			param.Latency,
 			param.ClientIP,

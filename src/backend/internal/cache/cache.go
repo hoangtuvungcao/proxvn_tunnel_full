@@ -15,11 +15,12 @@ type CacheItem struct {
 
 // Cache is an in-memory cache with TTL and LRU eviction
 type Cache struct {
-	items    map[string]*CacheItem
-	mu       sync.RWMutex
-	maxSize  int
-	ttl      time.Duration
-	cleanupC chan struct{}
+	items     map[string]*CacheItem
+	mu        sync.RWMutex
+	maxSize   int
+	ttl       time.Duration
+	cleanupC  chan struct{}
+	closeOnce sync.Once
 }
 
 // NewCache creates a new cache with size limit and TTL
@@ -39,8 +40,8 @@ func NewCache(maxSize int, ttl time.Duration) *Cache {
 
 // Get retrieves a value from cache
 func (c *Cache) Get(key string) (interface{}, bool) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
 	item, exists := c.items[key]
 	if !exists {
@@ -48,12 +49,14 @@ func (c *Cache) Get(key string) (interface{}, bool) {
 	}
 
 	// Check expiry
-	if time.Now().After(item.Expiry) {
+	now := time.Now()
+	if !now.Before(item.Expiry) {
+		delete(c.items, key)
 		return nil, false
 	}
 
 	// Update access stats
-	item.AccessTime = time.Now()
+	item.AccessTime = now
 	item.Hits++
 
 	return item.Value, true
@@ -61,18 +64,26 @@ func (c *Cache) Get(key string) (interface{}, bool) {
 
 // Set stores a value in cache
 func (c *Cache) Set(key string, value interface{}) {
+	c.setWithTTL(key, value, c.ttl)
+}
+
+func (c *Cache) setWithTTL(key string, value interface{}, ttl time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.maxSize <= 0 || c.ttl <= 0 || ttl <= 0 {
+		return
+	}
 
 	// Evict if at capacity
-	if len(c.items) >= c.maxSize {
+	if _, exists := c.items[key]; !exists && len(c.items) >= c.maxSize {
 		c.evictLRU()
 	}
 
+	now := time.Now()
 	c.items[key] = &CacheItem{
 		Value:      value,
-		Expiry:     time.Now().Add(c.ttl),
-		AccessTime: time.Now(),
+		Expiry:     now.Add(ttl),
+		AccessTime: now,
 		Hits:       0,
 	}
 }
@@ -123,7 +134,7 @@ func (c *Cache) evictLRU() {
 		}
 	}
 
-	if oldestKey != "" {
+	if !first {
 		delete(c.items, oldestKey)
 	}
 }
@@ -152,5 +163,5 @@ func (c *Cache) cleanup() {
 
 // Close stops the cleanup goroutine
 func (c *Cache) Close() {
-	close(c.cleanupC)
+	c.closeOnce.Do(func() { close(c.cleanupC) })
 }

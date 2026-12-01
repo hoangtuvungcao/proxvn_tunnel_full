@@ -34,14 +34,17 @@
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (btn.disabled) return;
     if (!user.value.trim()) { user.focus(); return; }
     if (!pass.value) { pass.focus(); return; }
     box.hidden = true;
     btn.classList.add("busy");
+    btn.disabled = true;
+    form.setAttribute("aria-busy", "true");
     btn.firstElementChild.textContent = t("signing");
 
     var body = "username=" + encodeURIComponent(user.value.trim()) + "&password=" + encodeURIComponent(pass.value);
-    fetch("/api/login", {
+    PV.request("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       credentials: "same-origin",
@@ -55,6 +58,8 @@
       showError(t("net_err"));
     }).then(function () {
       btn.classList.remove("busy");
+      btn.disabled = false;
+      form.removeAttribute("aria-busy");
       btn.firstElementChild.textContent = t("signin");
     });
   });

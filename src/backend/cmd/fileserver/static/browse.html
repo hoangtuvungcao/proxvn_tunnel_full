@@ -4,13 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#080c16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <title>File Share · ProxVN</title>
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<script src="/assets/common.js"></script>
 <link rel="stylesheet" href="/assets/fs.css">
 </head>
 <body>
@@ -29,10 +27,10 @@
   <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
 
   <div class="toolbar">
-    <button class="btn btn-primary up-btn keep" type="button" id="uploadBtn" data-w><svg aria-hidden="true"><use href="/assets/icons.svg#upload"/></svg><span class="lbl" data-i18n="upload">Upload</span></button>
-    <button class="btn btn-ghost" type="button" id="uploadDirBtn" data-w data-i18n-title="upload_folder"><svg aria-hidden="true"><use href="/assets/icons.svg#folder-up"/></svg><span class="lbl" data-i18n="upload_folder">Upload folder</span></button>
-    <button class="btn btn-ghost" type="button" id="newFolderBtn" data-w data-i18n-title="new_folder"><svg aria-hidden="true"><use href="/assets/icons.svg#folder-plus"/></svg><span class="lbl" data-i18n="new_folder">New folder</span></button>
-    <button class="btn btn-ghost" type="button" id="newFileBtn" data-w data-i18n-title="new_file"><svg aria-hidden="true"><use href="/assets/icons.svg#file-plus"/></svg><span class="lbl" data-i18n="new_file">New file</span></button>
+    <button class="btn btn-primary up-btn keep" type="button" id="uploadBtn" data-w data-i18n-aria-label="upload"><svg aria-hidden="true"><use href="/assets/icons.svg#upload"/></svg><span class="lbl" data-i18n="upload">Upload</span></button>
+    <button class="btn btn-ghost" type="button" id="uploadDirBtn" data-w data-i18n-title="upload_folder" data-i18n-aria-label="upload_folder"><svg aria-hidden="true"><use href="/assets/icons.svg#folder-up"/></svg><span class="lbl" data-i18n="upload_folder">Upload folder</span></button>
+    <button class="btn btn-ghost" type="button" id="newFolderBtn" data-w data-i18n-title="new_folder" data-i18n-aria-label="new_folder"><svg aria-hidden="true"><use href="/assets/icons.svg#folder-plus"/></svg><span class="lbl" data-i18n="new_folder">New folder</span></button>
+    <button class="btn btn-ghost" type="button" id="newFileBtn" data-w data-i18n-title="new_file" data-i18n-aria-label="new_file"><svg aria-hidden="true"><use href="/assets/icons.svg#file-plus"/></svg><span class="lbl" data-i18n="new_file">New file</span></button>
     <div class="grow search">
       <svg aria-hidden="true"><use href="/assets/icons.svg#search"/></svg>
       <input type="search" id="filter" data-i18n-placeholder="search" data-i18n-aria-label="search" autocomplete="off" spellcheck="false">
@@ -59,7 +57,6 @@
   <div><svg aria-hidden="true"><use href="/assets/icons.svg#upload-cloud"/></svg><b data-i18n="drop_title">Drop to upload</b><span data-i18n="drop_sub">Files go into the current folder</span></div>
 </div>
 
-<script src="/assets/common.js"></script>
 <script src="/assets/browse.js"></script>
 </body>
 </html>

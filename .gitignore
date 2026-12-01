@@ -14,6 +14,8 @@ src/backend/cmd/fileserver/fileserver
 *.pem
 wildcard.*
 cloudflare.ini
+jwt.secret
+admin-password.txt
 
 # ===== Environment =====
 .env
@@ -28,6 +30,7 @@ cloudflare.ini
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
 
 # ===== Logs =====
 *.log
@@ -64,3 +67,4 @@ __pycache__/
 bin/client/
 bin/server/
 bin/SHA256SUMS-*.txt
+bin/releases/

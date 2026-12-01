@@ -26,7 +26,7 @@ func ParsePermissions(s string) Permissions {
 	case "rwx", "full":
 		return PermFull
 	default:
-		return PermReadWrite // Default to read-write
+		return PermRead // Fail closed when a permission value is misspelled.
 	}
 }
 
@@ -81,7 +81,7 @@ func PermissionMiddleware(perms Permissions) func(http.Handler) http.Handler {
 					return
 				}
 
-			case "PUT", "POST", "DELETE", "MKCOL", "COPY", "MOVE", "PROPPATCH", "PATCH":
+			case "PUT", "POST", "DELETE", "MKCOL", "COPY", "MOVE", "PROPPATCH", "PATCH", "LOCK", "UNLOCK":
 				// Các method này yêu cầu quyền ghi (rw hoặc rwx)
 				if !perms.HasWrite() {
 					http.Error(w, "Forbidden: Write permission required", http.StatusForbidden)
@@ -101,7 +101,7 @@ func CheckMethodPermission(method string, perms Permissions) error {
 		if !perms.HasRead() {
 			return fmt.Errorf("read permission required")
 		}
-	case "PUT", "POST", "DELETE", "MKCOL", "COPY", "MOVE", "PROPPATCH", "PATCH":
+	case "PUT", "POST", "DELETE", "MKCOL", "COPY", "MOVE", "PROPPATCH", "PATCH", "LOCK", "UNLOCK":
 		if !perms.HasWrite() {
 			return fmt.Errorf("write permission required")
 		}

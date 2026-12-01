@@ -30,7 +30,7 @@ func (d *Database) SaveReservation(clientKey string, port int, subdomain string,
 
 func (d *Database) GetReservation(clientKey string) (int, string, bool, error) {
 	query := `
-		SELECT port, COALESCE(subdomain, ''), expires_at FROM reservations
+		SELECT COALESCE(port, 0), COALESCE(subdomain, ''), expires_at FROM reservations
 		WHERE client_key = $1 AND expires_at > CURRENT_TIMESTAMP
 	`
 	var port int
@@ -60,7 +60,7 @@ func (d *Database) CleanupExpiredReservations() error {
 }
 
 func (d *Database) GetExpiredReservations() ([]int, []string, error) {
-	query := `SELECT port, COALESCE(subdomain, '') FROM reservations WHERE expires_at <= CURRENT_TIMESTAMP`
+	query := `SELECT COALESCE(port, 0), COALESCE(subdomain, '') FROM reservations WHERE expires_at <= CURRENT_TIMESTAMP`
 	rows, err := d.db.Query(query)
 	if err != nil {
 		return nil, nil, err
@@ -72,16 +72,17 @@ func (d *Database) GetExpiredReservations() ([]int, []string, error) {
 	for rows.Next() {
 		var port int
 		var sub string
-		if err := rows.Scan(&port, &sub); err == nil {
-			if port > 0 {
-				ports = append(ports, port)
-			}
-			if sub != "" {
-				subs = append(subs, sub)
-			}
+		if err := rows.Scan(&port, &sub); err != nil {
+			return nil, nil, err
+		}
+		if port > 0 {
+			ports = append(ports, port)
+		}
+		if sub != "" {
+			subs = append(subs, sub)
 		}
 	}
-	return ports, subs, nil
+	return ports, subs, rows.Err()
 }
 
 func (d *Database) IsSubdomainReservedByOther(subdomain, clientKey string) (bool, error) {

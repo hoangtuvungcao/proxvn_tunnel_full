@@ -1,0 +1,467 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
+	"golang.org/x/net/html"
+	"proxvn/backend/internal/database"
+	"proxvn/backend/internal/tunnel"
+)
+
+// Markdown never enables raw HTML. Imported HTML and rendered Markdown share
+// one allowlist, so preview, public HTML and RSS use the same safe content.
+var blogMarkdown = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Strikethrough, extension.Linkify))
+
+func renderBlogContent(post database.BlogPost) (string, error) {
+	source := post.Content
+	switch post.Format {
+	case "", "markdown":
+		var b bytes.Buffer
+		if err := blogMarkdown.Convert([]byte(source), &b); err != nil {
+			return "", err
+		}
+		source = b.String()
+	case "html":
+	default:
+		return "", fmt.Errorf("unsupported article format")
+	}
+	doc, err := html.Parse(strings.NewReader(source))
+	if err != nil {
+		return "", err
+	}
+	allowed := map[string]bool{}
+	for _, tag := range strings.Fields("p br hr h2 h3 h4 h5 h6 strong b em i s del a code pre blockquote ul ol li table thead tbody tfoot tr th td img figure figcaption details summary div span nav time") {
+		allowed[tag] = true
+	}
+	drop := map[string]bool{}
+	for _, tag := range strings.Fields("script style iframe object embed svg math form input textarea button select option template noscript link meta base audio video source") {
+		drop[tag] = true
+	}
+	var clean func(*html.Node)
+	clean = func(n *html.Node) {
+		for child := n.FirstChild; child != nil; {
+			next := child.NextSibling
+			if child.Type == html.CommentNode || (child.Type == html.ElementNode && drop[child.Data]) {
+				n.RemoveChild(child)
+			} else {
+				clean(child)
+				if child.Type == html.ElementNode {
+					if !allowed[child.Data] {
+						for child.FirstChild != nil {
+							grandchild := child.FirstChild
+							child.RemoveChild(grandchild)
+							n.InsertBefore(grandchild, child)
+						}
+						n.RemoveChild(child)
+					} else {
+						attrs := make([]html.Attribute, 0, len(child.Attr))
+						for _, attr := range child.Attr {
+							if attr.Namespace != "" {
+								continue
+							}
+							keep := attr.Key == "title" || attr.Key == "aria-label"
+							switch attr.Key {
+							case "href":
+								keep = child.Data == "a" && safeBlogURL(attr.Val, true)
+							case "src":
+								keep = child.Data == "img" && safeBlogURL(attr.Val, false)
+							case "alt", "width", "height":
+								keep = child.Data == "img"
+							case "id":
+								keep = strings.HasPrefix(child.Data, "h") && len(attr.Val) <= 120
+							case "class":
+								// Preserve the existing article's content conventions only.
+								var classes []string
+								for _, value := range strings.Fields(attr.Val) {
+									switch value {
+									case "lead", "callout", "table-wrap", "cmd", "p", "yes", "no":
+										classes = append(classes, value)
+										keep = true
+									default:
+										if child.Data == "code" && strings.HasPrefix(value, "language-") {
+											classes = append(classes, value)
+											keep = true
+										}
+									}
+								}
+								attr.Val = strings.Join(classes, " ")
+							}
+							if keep {
+								attrs = append(attrs, attr)
+							}
+						}
+						if child.Data == "img" {
+							attrs = append(attrs, html.Attribute{Key: "loading", Val: "lazy"}, html.Attribute{Key: "decoding", Val: "async"})
+						}
+						if child.Data == "a" {
+							attrs = append(attrs, html.Attribute{Key: "rel", Val: "noopener noreferrer"})
+						}
+						child.Attr = attrs
+					}
+				}
+			}
+			child = next
+		}
+	}
+	clean(doc)
+	var b bytes.Buffer
+	for node := doc.FirstChild; node != nil; node = node.NextSibling {
+		if node.Type != html.DoctypeNode {
+			if err := html.Render(&b, node); err != nil {
+				return "", err
+			}
+		}
+	}
+	return b.String(), nil
+}
+
+func safeBlogURL(value string, link bool) bool {
+	if strings.TrimSpace(value) != value || strings.ContainsAny(value, "\\\r\n\t\x00") || strings.HasPrefix(value, "//") {
+		return false
+	}
+	u, err := url.Parse(value)
+	if err != nil || u.User != nil || u.Host != "" && u.Scheme == "" {
+		return false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "":
+		return true
+	case "http", "https":
+		return u.Host != ""
+	case "mailto":
+		return link
+	}
+	return false
+}
+
+func blogPostPath(post database.BlogPost) string {
+	prefix := ""
+	if post.Language == "vi" {
+		prefix = "/vi"
+	}
+	return prefix + "/blog/" + post.Slug
+}
+
+func (st *staticSite) blogPosts() ([]database.BlogPost, error) {
+	if st.s.db != nil {
+		return st.s.db.ListBlogPosts(false)
+	}
+	return st.bundledBlogPosts()
+}
+
+func (st *staticSite) blogPostHTML(post database.BlogPost) (string, error) {
+	post.Content = st.replacements().Replace(post.Content)
+	return renderBlogContent(post)
+}
+
+// Import only once: subsequent frontend builds or upgrades must not overwrite
+// editorial changes or resurrect deleted bundled articles.
+func (st *staticSite) importBlog() error {
+	if st.s.db == nil {
+		return nil
+	}
+	posts, err := st.bundledBlogPosts()
+	if err != nil || len(posts) == 0 {
+		return err
+	}
+	return st.s.db.ImportBlogPosts(posts)
+}
+
+func blogNodeAttr(n *html.Node, name string) string {
+	for _, attr := range n.Attr {
+		if attr.Key == name {
+			return attr.Val
+		}
+	}
+	return ""
+}
+
+func blogNodeText(n *html.Node) string {
+	var b strings.Builder
+	var visit func(*html.Node)
+	visit = func(node *html.Node) {
+		if node.Type == html.TextNode {
+			b.WriteString(node.Data)
+		}
+		for c := node.FirstChild; c != nil; c = c.NextSibling {
+			visit(c)
+		}
+	}
+	visit(n)
+	return strings.TrimSpace(b.String())
+}
+
+func (st *staticSite) bundledBlogPosts() ([]database.BlogPost, error) {
+	posts := make([]database.BlogPost, 0)
+	for _, language := range []string{"en", "vi"} {
+		dir := filepath.Join(st.root, "blog")
+		if language == "vi" {
+			dir = filepath.Join(st.root, "vi", "blog")
+		}
+		entries, err := os.ReadDir(dir)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, entry := range entries {
+			if entry.IsDir() || entry.Name() == "index.html" || !strings.HasSuffix(entry.Name(), ".html") {
+				continue
+			}
+			file := filepath.Join(dir, entry.Name())
+			info, ok := regularFileWithin(st.root, file)
+			if !ok {
+				continue
+			}
+			raw, err := os.ReadFile(file) // #nosec G304 -- enumerated bundled article; regularFileWithin above verifies the resolved regular-file path stays inside the configured static root.
+			if err != nil {
+				return nil, err
+			}
+			doc, err := html.Parse(bytes.NewReader(raw))
+			if err != nil {
+				return nil, err
+			}
+			post := database.BlogPost{Language: language, Slug: strings.TrimSuffix(entry.Name(), ".html"), Status: "published", Format: "html", Author: "ProxVN", CreatedAt: info.ModTime().UTC(), UpdatedAt: info.ModTime().UTC()}
+			var article *html.Node
+			var visit func(*html.Node)
+			visit = func(n *html.Node) {
+				if n.Type == html.ElementNode {
+					switch n.Data {
+					case "article":
+						article = n
+					case "meta":
+						if blogNodeAttr(n, "name") == "description" {
+							post.Description = blogNodeAttr(n, "content")
+						}
+					case "h1":
+						post.Title = blogNodeText(n)
+					case "script":
+						if blogNodeAttr(n, "type") == "application/ld+json" {
+							var meta struct {
+								Type      string `json:"@type"`
+								Published string `json:"datePublished"`
+								Modified  string `json:"dateModified"`
+							}
+							if json.Unmarshal([]byte(blogNodeText(n)), &meta) == nil && meta.Type == "BlogPosting" {
+								for _, layout := range []string{time.RFC3339, "2006-01-02"} {
+									if date, err := time.Parse(layout, meta.Published); err == nil {
+										post.CreatedAt, post.PublishedAt = date, &date
+									}
+									if date, err := time.Parse(layout, meta.Modified); err == nil {
+										post.UpdatedAt = date
+									}
+								}
+							}
+							return
+						}
+					}
+				}
+				for c := n.FirstChild; c != nil; c = c.NextSibling {
+					visit(c)
+				}
+			}
+			visit(doc)
+			if article == nil || post.Title == "" {
+				continue
+			}
+			var content bytes.Buffer
+			for c := article.FirstChild; c != nil; c = c.NextSibling {
+				classes := strings.Fields(blogNodeAttr(c, "class"))
+				skip := c.Data == "h1" || c.Data == "nav" && strings.Contains(blogNodeAttr(c, "class"), "breadcrumb")
+				for _, class := range classes {
+					if class == "meta" || class == "ad-slot" || class == "sponsor" {
+						skip = true
+					}
+				}
+				if !skip {
+					if err := html.Render(&content, c); err != nil {
+						return nil, err
+					}
+				}
+			}
+			post.Content = content.String()
+			if post.PublishedAt == nil {
+				date := post.CreatedAt
+				post.PublishedAt = &date
+			}
+			posts = append(posts, post)
+		}
+	}
+	sort.SliceStable(posts, func(i, j int) bool { return posts[i].PublishedAt.After(*posts[j].PublishedAt) })
+	return posts, nil
+}
+
+func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
+	if st.s.db == nil {
+		return false
+	}
+	p, language, prefix := r.URL.Path, "en", ""
+	if strings.HasPrefix(p, "/vi/") {
+		language, prefix = "vi", "/vi"
+	}
+	base := prefix + "/blog"
+	if p != base && !strings.HasPrefix(p, base+"/") {
+		return false
+	}
+	// Revalidate every response, including formerly published URLs at proxies.
+	w.Header().Set("Cache-Control", "no-cache")
+	index := p == base || p == base+"/" || p == base+"/index.html" || p == base+"/index.md"
+	markdown := strings.HasSuffix(p, ".md")
+	canonical := base + "/"
+	var post *database.BlogPost
+	if !index {
+		slug := strings.TrimPrefix(p, base+"/")
+		slug = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(slug, "/"), ".html"), ".md")
+		var err error
+		post, err = st.s.db.FindBlogPost(language, slug)
+		if errors.Is(err, database.ErrBlogPostNotFound) || err == nil && post.Status != "published" {
+			st.notFound(w, r)
+			return true
+		}
+		if err != nil {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "Articles temporarily unavailable", http.StatusServiceUnavailable)
+			return true
+		}
+		canonical = blogPostPath(*post)
+	}
+	if markdown {
+		w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), canonical))
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
+	if !markdown && p != canonical {
+		target := canonical
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently) // #nosec G710 -- canonical uses a fixed local /blog/ or /vi/blog/ prefix; the request contributes only a query suffix, never a scheme or authority.
+		return true
+	}
+	title, desc := "ProxVN Blog", "Guides, product updates and practical tutorials from ProxVN."
+	if language == "vi" {
+		desc = "Hướng dẫn thực hành, bài viết và cập nhật từ ProxVN."
+	}
+	var content strings.Builder
+	if post != nil {
+		title, desc = post.Title, post.Description
+		body, err := st.blogPostHTML(*post)
+		if err != nil {
+			http.Error(w, "Article temporarily unavailable", http.StatusInternalServerError)
+			return true
+		}
+		if markdown {
+			md, err := publicMarkdownFromHTML("<article>"+body+"</article>", "https://"+st.s.siteDomain()+canonical)
+			if err != nil {
+				http.Error(w, "Article temporarily unavailable", http.StatusInternalServerError)
+				return true
+			}
+			md = "# " + title + "\n\n" + desc + "\n\n" + md
+			serveGenerated(w, r, "text/markdown; charset=utf-8", "no-cache", md)
+			return true
+		}
+		fmt.Fprintf(&content, `<article class="prose"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="%s/">Home</a> / <a href="%s/">Blog</a></nav><h1>%s</h1><p class="meta"><time datetime="%s">%s</time> · %s</p>%s<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article>`, prefix, base, htmlAttr(title), post.UpdatedAt.UTC().Format(time.RFC3339), post.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(post.Author), body)
+	} else {
+		posts, err := st.blogPosts()
+		if err != nil {
+			http.Error(w, "Articles temporarily unavailable", http.StatusServiceUnavailable)
+			return true
+		}
+		var md strings.Builder
+		fmt.Fprintf(&md, "# %s\n\n%s\n\n", title, desc)
+		fmt.Fprintf(&content, `<h1>%s</h1><p class="lead">%s</p><p><a href="%s/rss.xml">RSS</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/llms.txt">AI / Markdown</a></p><div class="grid grid-2">`, htmlAttr(title), htmlAttr(desc), prefix)
+		count := 0
+		for _, item := range posts {
+			if item.Language != language {
+				continue
+			}
+			count++
+			fmt.Fprintf(&content, `<a class="card" href="%s"><span class="pill">%s</span><h2>%s</h2><p>%s</p></a>`, htmlAttr(blogPostPath(item)), item.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(item.Title), htmlAttr(item.Description))
+			fmt.Fprintf(&md, "- [%s](https://%s%s.md): %s\n", item.Title, st.s.siteDomain(), blogPostPath(item), item.Description)
+		}
+		if count == 0 {
+			if language == "vi" {
+				content.WriteString("<p>Chưa có bài viết được xuất bản.</p>")
+			} else {
+				content.WriteString("<p>No published articles yet.</p>")
+			}
+		}
+		content.WriteString("</div>")
+		if markdown {
+			serveGenerated(w, r, "text/markdown; charset=utf-8", "no-cache", md.String())
+			return true
+		}
+	}
+	raw := st.blogDocument(language, canonical, title, desc, content.String(), post)
+	serveGenerated(w, r, "text/html; charset=utf-8", "no-cache", raw)
+	return true
+}
+
+func (st *staticSite) blogDocument(language, canonical, title, desc, body string, post *database.BlogPost) string {
+	prefix, home, docs, install, published := "", "Home", "Docs", "Install", "Blog"
+	if language == "vi" {
+		prefix, home, docs, install, published = "/vi", "Trang chủ", "Tài liệu", "Cài đặt", "Bài viết"
+	}
+	base := "https://" + st.s.siteDomain()
+	var head strings.Builder
+	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/assets/css/site.css?v=%s"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version))
+	rel := strings.TrimPrefix(canonical, "/") + ".html"
+	if strings.HasSuffix(canonical, "/") {
+		rel = strings.TrimPrefix(canonical, "/") + "index.html"
+	}
+	head.WriteString(st.discoveryHead(rel))
+	if post != nil {
+		ld := map[string]any{"@context": "https://schema.org", "@type": "BlogPosting", "headline": title, "description": desc, "inLanguage": language, "mainEntityOfPage": base + canonical, "image": base + "/assets/img/og.png", "author": map[string]string{"@type": "Organization", "name": post.Author}, "dateModified": post.UpdatedAt.UTC().Format(time.RFC3339)}
+		if post.PublishedAt != nil {
+			ld["datePublished"] = post.PublishedAt.UTC().Format(time.RFC3339)
+		}
+		data, _ := json.Marshal(ld)
+		fmt.Fprintf(&head, `<script type="application/ld+json">%s</script>`, data)
+	}
+	alt := "/blog/"
+	if language == "en" {
+		alt = "/vi/blog/"
+	}
+	if post != nil {
+		otherLanguage := "vi"
+		if language == "vi" {
+			otherLanguage = "en"
+		}
+		if other, err := st.s.db.FindBlogPost(otherLanguage, post.Slug); err == nil && other.Status == "published" {
+			alt = blogPostPath(*other)
+			fmt.Fprintf(&head, `<link rel="alternate" hreflang="%s" href="%s"><link rel="alternate" hreflang="%s" href="%s">`, language, htmlAttr(base+canonical), otherLanguage, htmlAttr(base+alt))
+		}
+	}
+	head.WriteString(st.headInjection(serviceSettings()))
+	header, footer, ok := st.blogChrome(language, alt)
+	if !ok {
+		header = fmt.Sprintf(`<header class="container"><nav class="blog-nav" aria-label="Main"><a class="brand" href="%s/">ProxVN</a><a href="%s/">%s</a><a href="%s/docs/">%s</a><a href="%s/download">%s</a><a href="%s/blog/" aria-current="page">%s</a><a href="%s">%s</a><a href="/console/">Console</a></nav></header>`, prefix, prefix, home, prefix, docs, prefix, install, prefix, published, htmlAttr(alt), map[string]string{"en": "Tiếng Việt", "vi": "English"}[language])
+		footer = fmt.Sprintf(`<footer class="site-footer"><div class="container"><p>© %d ProxVN · <a href="%s/privacy">Privacy</a> · <a href="%s/terms">Terms</a></p></div></footer>`, time.Now().Year(), prefix, prefix)
+	}
+	skip := "Skip to content"
+	if language == "vi" {
+		skip = "Đến nội dung"
+	}
+	fmt.Fprintf(&head, `</head><body><a class="skip" href="#main">%s</a><div class="announce" role="status"></div>%s<main id="main" class="container blog-page">%s</main><nav class="container blog-nav" aria-label="Content formats"><a href="%s/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a><a href="/llms.txt">AI / Markdown</a></nav>%s<script src="/assets/js/site.js?v=%s-posts1" defer></script></body></html>`, skip, header, body, prefix, footer, htmlAttr(tunnel.Version))
+	return string(reserveAdSlots([]byte(head.String()), serviceSettings()))
+}
+
+// Log import failure rather than quietly claiming the editor is populated.
+func (st *staticSite) initializeBlog() {
+	if err := st.importBlog(); err != nil {
+		log.Printf("[blog] import bundled articles: %v", err)
+	}
+}

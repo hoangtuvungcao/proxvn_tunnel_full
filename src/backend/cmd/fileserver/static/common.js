@@ -25,6 +25,7 @@
       err_load: "Could not load this folder", err_generic: "Something went wrong", err_forbidden: "This share is read-only",
       err_exists: "An item with that name already exists", err_name: "Names cannot contain / or \\",
       err_auth: "Session expired, please sign in again", err_big: "File is too large to edit in the browser (limit 2 MB)",
+      err_conflict: "This file changed since you opened it. Reopen it before saving to avoid overwriting someone else's changes.", copy_failed: "Could not copy. Select and copy the link manually.",
       drop_title: "Drop to upload", drop_sub: "Files go into the current folder",
       uploading: "Uploading {d}/{t}", uploaded: "Uploaded {d}/{t}", up_fail: "{f} failed", retry: "Retry",
       read_only: "Read only", read_write: "Read & write", unsaved: "Discard unsaved changes?", lines: "{n} lines", dirty: "unsaved", folder: "Folder",
@@ -47,6 +48,7 @@
       err_load: "Không tải được thư mục", err_generic: "Đã có lỗi xảy ra", err_forbidden: "Thư mục này chỉ cho phép xem",
       err_exists: "Đã có mục trùng tên", err_name: "Tên không được chứa / hoặc \\",
       err_auth: "Phiên đăng nhập hết hạn, vui lòng đăng nhập lại", err_big: "File quá lớn để sửa trên trình duyệt (tối đa 2 MB)",
+      err_conflict: "File đã thay đổi sau khi mở. Hãy mở lại trước khi lưu để tránh ghi đè thay đổi của người khác.", copy_failed: "Không thể sao chép. Hãy chọn và chép liên kết thủ công.",
       drop_title: "Thả để tải lên", drop_sub: "File sẽ vào thư mục hiện tại",
       uploading: "Đang tải {d}/{t}", uploaded: "Đã tải {d}/{t}", up_fail: "{f} lỗi", retry: "Thử lại",
       read_only: "Chỉ xem", read_write: "Đọc & ghi", unsaved: "Bỏ các thay đổi chưa lưu?", lines: "{n} dòng", dirty: "chưa lưu", folder: "Thư mục",
@@ -72,6 +74,15 @@
     var a = root.getAttribute("data-theme");
     if (a) return a;
     return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function syncThemeChrome() {
+    var dark = currentTheme() === "dark";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-theme-toggle]"), function (b) {
+      b.setAttribute("aria-pressed", dark ? "true" : "false");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      m.setAttribute("content", dark ? "#0b0b0b" : "#fafafa");
+    });
   }
 
   var SPRITE = "/assets/icons.svg";
@@ -130,6 +141,7 @@
         var next = currentTheme() === "dark" ? "light" : "dark";
         root.setAttribute("data-theme", next);
         store.set("pv-theme", next);
+        syncThemeChrome();
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang-toggle]"), function (b) {
@@ -142,7 +154,54 @@
       });
     });
     applyI18n();
+    syncThemeChrome();
+  }
+  if (window.matchMedia) {
+    var themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+    if (themeMedia.addEventListener) themeMedia.addEventListener("change", syncThemeChrome);
+    else if (themeMedia.addListener) themeMedia.addListener(syncThemeChrome);
+  }
+  window.addEventListener("storage", function (event) {
+    if (event.key !== "pv-theme") return;
+    if (event.newValue === "light" || event.newValue === "dark") root.setAttribute("data-theme", event.newValue);
+    else root.removeAttribute("data-theme");
+    syncThemeChrome();
+  });
+
+  function request(url, options) {
+    options = options || {};
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
+    if (controller) options.signal = controller.signal;
+    return fetch(url, options).then(function (response) { clearTimeout(timer); return response; }, function (err) { clearTimeout(timer); throw err; });
   }
 
-  window.PV = { t: t, lang: lang, icon: icon, el: el, toast: toast, store: store, applyI18n: applyI18n, wireChrome: wireChrome };
+  // Cap streamed reads as well as metadata: a file may grow after the listing loads.
+  function readTextLimited(response, limit) {
+    if (Number(response.headers.get("Content-Length")) > limit) {
+      if (response.body && response.body.cancel) response.body.cancel().catch(function () {});
+      return Promise.reject(new Error(t("err_big")));
+    }
+    if (!response.body || !response.body.getReader || typeof TextDecoder === "undefined") {
+      return response.text().then(function (text) { if (new Blob([text]).size > limit) throw new Error(t("err_big")); return text; });
+    }
+    var reader = response.body.getReader(), decoder = new TextDecoder(), length = 0, chunks = [];
+    function nextPart() {
+      return new Promise(function (resolve, reject) {
+        var timer = setTimeout(function () { reject(new Error(t("net_err"))); reader.cancel().catch(function () {}); }, 30000);
+        reader.read().then(function (part) { clearTimeout(timer); resolve(part); }, function (err) { clearTimeout(timer); reject(err); });
+      });
+    }
+    function read() {
+      return nextPart().then(function (part) {
+        if (part.done) { chunks.push(decoder.decode()); return chunks.join(""); }
+        length += part.value.byteLength;
+        if (length > limit) { reader.cancel().catch(function () {}); throw new Error(t("err_big")); }
+        chunks.push(decoder.decode(part.value, { stream: true })); return read();
+      });
+    }
+    return read();
+  }
+
+  window.PV = { t: t, lang: lang, icon: icon, el: el, toast: toast, store: store, applyI18n: applyI18n, wireChrome: wireChrome, request: request, readTextLimited: readTextLimited };
 })();

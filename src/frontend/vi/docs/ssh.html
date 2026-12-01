@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel bằng SSH: không cần cài gì – Tài liệu ProxVN</title>
+<meta name="description" content="Mở tunnel HTTP hoặc TCP bằng lệnh ssh có sẵn trên Linux, macOS, Windows: một dòng lệnh, không cần tải gì, có mật khẩu, giới hạn IP, mã QR và xem request.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/ssh">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/ssh">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/ssh">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/ssh">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Tunnel bằng SSH: không cần cài gì – Tài liệu ProxVN">
+<meta property="og:description" content="Mở tunnel HTTP hoặc TCP bằng lệnh ssh có sẵn trên Linux, macOS, Windows: một dòng lệnh, không cần tải gì, có mật khẩu, giới hạn IP, mã QR và xem request.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/ssh">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tunnel bằng SSH: không cần cài gì – Tài liệu ProxVN">
+<meta name="twitter:description" content="Mở tunnel HTTP hoặc TCP bằng lệnh ssh có sẵn trên Linux, macOS, Windows: một dòng lệnh, không cần tải gì, có mật khẩu, giới hạn IP, mã QR và xem request.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Tunnel bằng SSH: không cần cài gì"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Tunnel bằng SSH: không cần cài gì", "description": "Mở tunnel HTTP hoặc TCP bằng lệnh ssh có sẵn trên Linux, macOS, Windows: một dòng lệnh, không cần tải gì, có mật khẩu, giới hạn IP, mã QR và xem request.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/ssh"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/vi/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/" aria-current="page">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/docs/ssh" hreflang="en" title="English" data-lang-switch>EN</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/docs/ssh" hreflang="en">English</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh" aria-current="page">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Tunnel bằng SSH: không cần cài gì</nav>
+
+<h1>Tunnel bằng SSH: không cần cài gì</h1>
+<p class="lead">Máy nào có lệnh <code>ssh</code> (có sẵn trên Linux, macOS và Windows 10/11) là đưa được ứng dụng local ra Internet bằng một dòng lệnh. Không cần tải gì, không cần tài khoản để dùng thử.</p>
+<div class="callout warn" data-ssh-state="__SSH_STATE__"><p><b>Server này chưa bật tunnel SSH.</b> Các lệnh bên dưới sẽ không chạy ở đây; hãy dùng <a href="/vi/download">ProxVN client</a>, hoặc nhờ người quản trị bật SSH gateway (xem <a href="/vi/docs/self-host#ssh">tự dựng server</a>).</p></div>
+
+<h2 id="quick">1. Tunnel đầu tiên</h2>
+<p>Chạy ứng dụng của bạn (ví dụ ở cổng 3000), rồi chạy:</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Terminal in ra link dạng <code>https://abc123.__HTTP_DOMAIN__</code>, các giới hạn đang áp dụng, rồi từng request khi có người truy cập. Giữ cửa sổ mở; bấm <kbd>Ctrl</kbd>+<kbd>C</kbd> để dừng.</p>
+<div class="callout"><p><code>-R0:localhost:3000</code> nghĩa là “đưa cổng 3000 trên máy tôi ra ngoài”. Đổi <code>3000</code> thành cổng của ứng dụng. Cổng sau <code>-p</code> đi qua được cả mạng chỉ cho phép truy cập web.</p></div>
+
+<h2 id="modes">2. HTTP, TCP và tên riêng</h2>
+<div class="table-wrap"><table>
+<tr><th>Bạn muốn</th><th>Lệnh</th></tr>
+<tr><td>Web, API, webhook</td><td><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code></td></tr>
+<tr><td>SSH, RDP, database, Minecraft Java (TCP)</td><td><code>ssh __SSH_P__-R0:localhost:22 tcp@__TUNNEL_HOST__</code></td></tr>
+<tr><td>Dùng tài khoản (nhập API key khi được hỏi)</td><td><code>ssh __SSH_P__-R0:localhost:3000 login@__TUNNEL_HOST__</code></td></tr>
+<tr><td>Tên cố định <code>myshop</code> (tài khoản)</td><td><code>ssh __SSH_P__-R myshop:80:localhost:3000 pvn_KEY@__TUNNEL_HOST__</code></td></tr>
+<tr><td>Mã QR để mở trên điện thoại</td><td><code>ssh __SSH_P__-R0:localhost:3000 qr@__TUNNEL_HOST__</code></td></tr>
+</table></div>
+<p>Tunnel HTTP dùng chung cổng HTTPS và được phân biệt theo tên, nên không chiếm cổng TCP công khai nào. Chỉ <code>tcp@</code> mới được cấp cổng, hiển thị dạng <code>tcp://__TUNNEL_HOST__:PORT</code>. Các từ trong tên người dùng ghép được bằng <code>+</code>, ví dụ <code>tcp+qr+login@</code>.</p>
+
+<h2 id="anonymous">3. Không tài khoản và có API key</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Không tài khoản</th><th>Có API key</th></tr>
+<tr><td>Thời gian</td><td>Tự hết hạn (mặc định 60 phút)</td><td>Không giới hạn</td></tr>
+<tr><td>Số tunnel cùng lúc</td><td>Mặc định 2 mỗi IP</td><td>Theo giới hạn tài khoản</td></tr>
+<tr><td>Tốc độ / dung lượng</td><td>Có giới hạn mỗi tunnel</td><td>Không giới hạn</td></tr>
+<tr><td>Tên miền con</td><td>Ngẫu nhiên</td><td>Tự chọn</td></tr>
+<tr><td>Người xem bằng trình duyệt</td><td>Thấy trang cảnh báo an toàn trước</td><td>Vào thẳng ứng dụng</td></tr>
+</table></div>
+<p>Giới hạn chính xác của server này được in ra khi tunnel mở. Trang cảnh báo giúp người xem tránh lừa đảo qua link ẩn danh; API, webhook và <code>curl</code> không bị ảnh hưởng. Lấy API key bằng cách <a href="/vi/docs/account">tạo tài khoản miễn phí</a>.</p>
+
+<h2 id="options">4. Mật khẩu, giới hạn IP, header và hơn nữa</h2>
+<p>Viết tùy chọn sau tên host. Server áp dụng chúng trước khi người xem đầu tiên vào được, và terminal liệt kê tùy chọn nào bị viết sai.</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__ &#x27;b:team:Mat-Khau-Manh&#x27; &#x27;w:203.0.113.0/24&#x27; co qr</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<div class="table-wrap"><table>
+<tr><th>Tùy chọn</th><th>Tác dụng</th><th>Ví dụ</th></tr>
+<tr><td><code>b:user:pass</code></td><td>Bắt người xem nhập tài khoản/mật khẩu (basic auth). Lặp lại để thêm người.</td><td><code>'b:team:Mat-Khau-Manh'</code></td></tr><tr><td><code>k:token</code></td><td>Yêu cầu header <code>Authorization: Bearer token</code>, hợp cho API và webhook. Tối thiểu 8 ký tự.</td><td><code>'k:s3cret-token'</code></td></tr><tr><td><code>w:ip/cidr,…</code></td><td>Chỉ các địa chỉ này được kết nối. Dùng được cho HTTP, TCP và TLS.</td><td><code>'w:203.0.113.0/24,198.51.100.7'</code></td></tr><tr><td><code>a:Name:Value</code></td><td>Thêm header vào request gửi tới ứng dụng.</td><td><code>'a:X-Env:staging'</code></td></tr><tr><td><code>u:Name:Value</code></td><td>Thay header. <code>u:Host:…</code> đổi Host mà ứng dụng nhìn thấy.</td><td><code>'u:Host:myapp.local'</code></td></tr><tr><td><code>r:Name</code></td><td>Xóa một header.</td><td><code>'r:Cookie'</code></td></tr><tr><td><code>co</code></td><td>Tự trả lời CORS preflight và thêm <code>Access-Control-Allow-Origin</code>.</td><td><code>co</code></td></tr><tr><td><code>x:passpreflight</code></td><td>Cho CORS preflight (OPTIONS) đi qua mà không cần mật khẩu/token.</td><td><code>x:passpreflight</code></td></tr><tr><td><code>x:xff[:Header]</code></td><td>Đưa IP người xem vào header bạn chọn (<code>X-Forwarded-For</code> luôn có sẵn).</td><td><code>x:xff:X-Client-IP</code></td></tr><tr><td><code>x:localtls[:sni]</code></td><td>Ứng dụng local chạy HTTPS (chứng chỉ tự ký vẫn được).</td><td><code>x:localtls</code></td></tr><tr><td><code>qr</code></td><td>In mã QR của URL để mở nhanh trên điện thoại.</td><td><code>qr</code></td></tr><tr><td><code>x:nolog</code></td><td>Không in từng request ra terminal.</td><td><code>x:nolog</code></td></tr>
+</table></div>
+<div class="callout"><p>Đặt tùy chọn trong dấu nháy đơn để shell giữ nguyên. Tùy chọn chỉ dành cho HTTP sẽ bị bỏ qua với tunnel <code>tcp@</code>, kèm thông báo trong terminal.</p></div>
+
+<h2 id="inspector">5. Xem từng request trên trình duyệt</h2>
+<p>Thêm <code>-L4300:localhost:4300</code> rồi mở <a href="http://localhost:4300">http://localhost:4300</a> trên máy bạn: 200 request gần nhất với method, đường dẫn, mã trạng thái, thời gian và header, tự cập nhật.</p>
+<div class="cmd"><span class="p">$</span><code>ssh __SSH_P__-L4300:localhost:4300 -R0:localhost:3000 __TUNNEL_HOST__</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Trang xem request chỉ tồn tại trong kết nối SSH của bạn. Người khác không mở được, và ProxVN không chấp nhận <code>-L</code> nào khác.</p>
+
+<h2 id="keep-running">6. Chạy liên tục và tự kết nối lại</h2>
+<p><b>Linux / macOS</b></p>
+<div class="cmd"><span class="p">$</span><code>while true; do ssh __SSH_P__-o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R0:localhost:3000 __TUNNEL_HOST__; sleep 3; done</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p><b>Windows (PowerShell)</b></p>
+<div class="cmd"><span class="p">PS></span><code>while ($true) { ssh __SSH_P__-o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R0:localhost:3000 __TUNNEL_HOST__; Start-Sleep 3 }</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Tunnel ẩn danh nhận tên ngẫu nhiên mới sau mỗi lần kết nối lại. Muốn link không đổi, dùng API key với tên riêng (<code>-R myshop:80:…</code>) hoặc <a href="/vi/download">ProxVN client</a>, vốn tự kết nối lại.</p>
+
+<h2 id="verify">7. Kiểm tra khóa của server</h2>
+<p>Lần đầu kết nối, ssh hỏi có tin server không. Chỉ đồng ý nếu dấu vân tay hiện ra trùng với:</p>
+<pre><code>ED25519 __SSH_FINGERPRINT__</code></pre>
+
+<h2 id="client-or-ssh">8. Dùng SSH hay ProxVN client?</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>SSH</th><th>ProxVN client</th></tr>
+<tr><td>Cài đặt</td><td>Không cần</td><td>Một file nhỏ</td></tr>
+<tr><td>HTTP / TCP</td><td>✓</td><td>✓</td></tr>
+<tr><td>UDP (server game, VoIP)</td><td>SSH không hỗ trợ</td><td>✓</td></tr>
+<tr><td>Chia sẻ thư mục, MCP, chạy nền</td><td>—</td><td>✓</td></tr>
+<tr><td>Hợp nhất khi</td><td>Demo nhanh, máy mượn hoặc máy không được cài phần mềm</td><td>Dùng hằng ngày, tốc độ tốt nhất</td></tr>
+</table></div>
+<p><b>Nâng cao:</b> <code>tls+login@</code> chuyển nguyên luồng TLS tới server HTTPS của bạn (mã hóa đầu-cuối, chứng chỉ của bạn). Cần API key và chỉ chạy trên server mà tên tunnel không đi qua proxy CDN.</p>
+
+<h2 id="problems">9. Lỗi thường gặp</h2>
+<div class="table-wrap"><table>
+<tr><th>Thông báo</th><th>Cách xử lý</th></tr>
+<tr><td><code>Connection refused</code> / <code>timed out</code></td><td>Kiểm tra cổng <code>-p</code> và tên host. Thiếu <code>-p</code> thì ssh dùng cổng 22, không phải ProxVN.</td></tr>
+<tr><td><code>Permission denied</code></td><td>Sai API key, hoặc server chỉ nhận tài khoản. Thử <code>login@</code> và dán lại key.</td></tr>
+<tr><td><code>remote port forwarding failed</code></td><td>Đã chạm giới hạn (số tunnel mỗi IP, sức chứa server) hoặc <code>tcp@</code> không cho phép khi không có tài khoản. Chạy không kèm <code>-N</code> để terminal hiện lý do.</td></tr>
+<tr><td>Trình duyệt báo 502</td><td>Ứng dụng chưa chạy ở cổng sau <code>localhost:</code>, hoặc chỉ chạy HTTPS (thêm <code>x:localtls</code>).</td></tr>
+<tr><td>Tunnel tự đóng sau một lúc</td><td>Hết thời gian hoặc dung lượng ẩn danh; dùng API key hoặc vòng lặp kết nối lại ở trên.</td></tr>
+</table></div>
+
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/vi/docs/addresses">← Địa chỉ & kết nối lại</a><a href="/vi/docs/webhook">Test webhook thanh toán →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
+      </div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
+      <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+</body>
+</html>

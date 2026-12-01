@@ -21,14 +21,17 @@ func updateUserConfig(mut func(m map[string]any)) (string, error) {
 	path := userConfigPath()
 	m := map[string]any{}
 	if b, err := os.ReadFile(path); err == nil { // #nosec G304 -- user's own config
-		_ = json.Unmarshal(b, &m)
-	}
-	mut(m)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		if err := json.Unmarshal(b, &m); err != nil {
+			return path, fmt.Errorf("invalid existing config: %w", err)
+		}
+		if m == nil {
+			return path, fmt.Errorf("existing config must be a JSON object")
+		}
+	} else if !os.IsNotExist(err) {
 		return path, err
 	}
-	b, _ := json.MarshalIndent(m, "", "  ")
-	return path, os.WriteFile(path, append(b, '\n'), 0o600)
+	mut(m)
+	return path, writePrivateJSON(path, m)
 }
 
 func runLogin(args []string) {

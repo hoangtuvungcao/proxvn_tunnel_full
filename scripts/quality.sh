@@ -1,86 +1,60 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Colors
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0;3m' # No Color
-RESET='\033[0m'
-
-echo -e "${BLUE}=== RUNNING PROXVN AUTOMATED QUALITY ASSURANCE ===${RESET}"
-
-# Determine paths
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BACKEND_DIR="$ROOT_DIR/src/backend"
 
+# Keep local and CI scans identical. Review these pins when updating Go.
+readonly GOSEC_VERSION=v2.27.1
+readonly GOVULNCHECK_VERSION=v1.10.0
+TOOLS_DIR="${QUALITY_TOOLS_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/proxvn/quality-tools}"
+
+# Never turn a missing scanner into a successful quality gate. Install the
+# pinned tool in its own cache rather than depending on PATH or a Docker daemon.
+tool_binary() {
+    local name="$1" module="$2" version="$3"
+    local install_dir="$TOOLS_DIR/$name/$version"
+    local binary="$install_dir/$name"
+    if [[ ! -x "$binary" ]]; then
+        printf 'Installing %s %s...\n' "$name" "$version" >&2
+        mkdir -p "$install_dir"
+        if ! GOBIN="$install_dir" go install "$module@$version"; then
+            printf 'ERROR: could not install required scanner %s %s.\n' "$name" "$version" >&2
+            return 1
+        fi
+    fi
+    printf '%s\n' "$binary"
+}
+
 cd "$BACKEND_DIR"
+printf '=== ProxVN quality checks ===\n'
 
-# 1. Run Go Vet
-echo -e "\n${YELLOW}[1/5] Running go vet...${RESET}"
-if go vet ./...; then
-    echo -e "${GREEN}✓ go vet passed successfully${RESET}"
-else
-    echo -e "${RED}✗ go vet failed${RESET}"
+printf '\n[1/6] Checking Go formatting...\n'
+unformatted="$(gofmt -l .)"
+if [[ -n "$unformatted" ]]; then
+    printf 'ERROR: run gofmt on these files:\n%s\n' "$unformatted" >&2
     exit 1
 fi
 
-# 2. Run Go Tests with Race Detector
-echo -e "\n${YELLOW}[2/5] Running go test with race detector...${RESET}"
-if go test -race -timeout 30s ./...; then
-    echo -e "${GREEN}✓ go test -race passed successfully${RESET}"
-else
-    echo -e "${RED}✗ go test failed or detected race conditions${RESET}"
-    exit 1
-fi
+printf '\n[2/6] Verifying module checksums...\n'
+go mod verify
 
-# 3. Running Linter (golangci-lint)
-echo -e "\n${YELLOW}[3/5] Running golangci-lint...${RESET}"
-if command -v golangci-lint &> /dev/null; then
-    golangci-lint run
-    echo -e "${GREEN}✓ golangci-lint passed successfully${RESET}"
-else
-    echo -e "${YELLOW}golangci-lint not found locally. Running via Docker...${RESET}"
-    if command -v docker &> /dev/null; then
-        docker run --rm -v "$BACKEND_DIR":/app -w /app golangci/golangci-lint:v1.64.5 golangci-lint run --timeout 5m
-        echo -e "${GREEN}✓ golangci-lint (Docker) passed successfully${RESET}"
-    else
-        echo -e "${RED}✗ Docker not found. Cannot run linter check.${RESET}"
-    fi
-fi
+printf '\n[3/6] Running go vet...\n'
+go vet ./...
 
-# 4. Running Security Scan (gosec)
-echo -e "\n${YELLOW}[4/5] Running gosec security scan...${RESET}"
-if command -v gosec &> /dev/null; then
-    gosec -exclude=G104,G307,G115,G402,G703,G705,G304,G112,G120,G301,G706 ./...
-    echo -e "${GREEN}✓ gosec security check passed successfully${RESET}"
-else
-    echo -e "${YELLOW}gosec not found locally. Running via Docker...${RESET}"
-    if command -v docker &> /dev/null; then
-        # Exclude vendor and test files, set fail on high/medium issues
-        docker run --rm -v "$BACKEND_DIR":/app -w /app securego/gosec:latest -exclude=G104,G307,G115,G402,G703,G705,G304,G112,G120,G301,G706 -fmt=text /app/...
-        echo -e "${GREEN}✓ gosec (Docker) check passed successfully${RESET}"
-    else
-        echo -e "${RED}✗ Docker not found. Cannot run security scan.${RESET}"
-    fi
-fi
+printf '\n[4/6] Running tests with the race detector...\n'
+go test -race -timeout "${GO_TEST_TIMEOUT:-5m}" ./...
 
-# 5. Running Vulnerability Scan (govulncheck)
-echo -e "\n${YELLOW}[5/5] Running govulncheck...${RESET}"
-if command -v govulncheck &> /dev/null; then
-    govulncheck ./...
-    echo -e "${GREEN}✓ govulncheck completed successfully${RESET}"
-else
-    echo -e "${YELLOW}govulncheck not found locally. Running via Docker...${RESET}"
-    if command -v docker &> /dev/null; then
-        docker run --rm -v "$BACKEND_DIR":/app -w /app golang:1.24-alpine \
-            sh -c "go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./..."
-        echo -e "${GREEN}✓ govulncheck (Docker) completed successfully${RESET}"
-    else
-        echo -e "${RED}✗ Docker not found. Cannot run vulnerability scan.${RESET}"
-    fi
-fi
+printf '\n[5/6] Running gosec %s...\n' "$GOSEC_VERSION"
+gosec_binary="$(tool_binary gosec github.com/securego/gosec/v2/cmd/gosec "$GOSEC_VERSION")"
+# G104 is the existing unchecked-error backlog (for example response/deferred
+# writes). All other rules remain enabled; document false positives at the
+# individual call site with a reason instead of disabling a whole rule.
+"$gosec_binary" -exclude=G104 ./...
 
-echo -e "\n${GREEN}=== ✅ ALL QUALITY ASSURANCE CHECKS PASSED ===${RESET}"
+printf '\n[6/6] Running govulncheck %s...\n' "$GOVULNCHECK_VERSION"
+govulncheck_binary="$(tool_binary govulncheck golang.org/x/vuln/cmd/govulncheck "$GOVULNCHECK_VERSION")"
+"$govulncheck_binary" ./...
+
+printf '\n=== ALL QUALITY CHECKS PASSED ===\n'

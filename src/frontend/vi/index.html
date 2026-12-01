@@ -3,37 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ProxVN – Giải pháp thay thế ngrok miễn phí: tunnel HTTPS, TCP, UDP</title>
-<meta name="description" content="Đưa localhost ra Internet trong 1 lệnh. ProxVN là giải pháp thay thế ngrok miễn phí và ổn định, hỗ trợ HTTPS, TCP, UDP, WebSocket và chia sẻ file. Không cần đăng ký.">
+<title>ProxVN – Chia sẻ web, game và thư mục từ máy tính của bạn</title>
+<meta name="description" content="Cài ProxVN bằng lệnh để chia sẻ ứng dụng web, game hoặc thư mục trên máy bạn. Hướng dẫn dễ hiểu, dịch vụ công cộng miễn phí và lựa chọn tự vận hành máy chủ.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/vi/">
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="ProxVN – Giải pháp thay thế ngrok miễn phí: tunnel HTTPS, TCP, UDP">
-<meta property="og:description" content="Đưa localhost ra Internet trong 1 lệnh. ProxVN là giải pháp thay thế ngrok miễn phí và ổn định, hỗ trợ HTTPS, TCP, UDP, WebSocket và chia sẻ file. Không cần đăng ký.">
+<meta property="og:title" content="ProxVN – Chia sẻ web, game và thư mục từ máy tính của bạn">
+<meta property="og:description" content="Cài ProxVN bằng lệnh để chia sẻ ứng dụng web, game hoặc thư mục trên máy bạn. Hướng dẫn dễ hiểu, dịch vụ công cộng miễn phí và lựa chọn tự vận hành máy chủ.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ProxVN – Giải pháp thay thế ngrok miễn phí: tunnel HTTPS, TCP, UDP">
-<meta name="twitter:description" content="Đưa localhost ra Internet trong 1 lệnh. ProxVN là giải pháp thay thế ngrok miễn phí và ổn định, hỗ trợ HTTPS, TCP, UDP, WebSocket và chia sẻ file. Không cần đăng ký.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN Tunnel", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"}, "description": "Công cụ tunnel miễn phí, ổn định thay thế ngrok: đưa localhost ra Internet qua HTTPS, TCP, UDP.", "url": "https://__SITE_DOMAIN__/vi/", "downloadUrl": "https://__SITE_DOMAIN__/vi/download", "softwareVersion": "__VERSION__"}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ProxVN có miễn phí không?", "acceptedAnswer": {"@type": "Answer", "text": "Có. Server công cộng miễn phí cho cá nhân và học tập, không giới hạn thời gian phiên và không chèn trang cảnh báo vào tunnel. Chi phí vận hành được hỗ trợ bằng quảng cáo trên website và tài trợ."}}, {"@type": "Question", "name": "ProxVN khác ngrok thế nào?", "acceptedAnswer": {"@type": "Answer", "text": "Hỗ trợ cả TCP, UDP và chia sẻ thư mục ngay ở bản miễn phí, không có trang cảnh báo, có tên miền con cố định khi đăng nhập, và bạn có thể tự host toàn bộ hệ thống."}}, {"@type": "Question", "name": "Có an toàn không?", "acceptedAnswer": {"@type": "Answer", "text": "Kết nối giữa máy bạn và server được mã hóa TLS và chứng chỉ server được ghim tự động nên không ai giả mạo được server; UDP được mã hóa AES-GCM. ProxVN không lưu nội dung traffic của bạn."}}, {"@type": "Question", "name": "Có hỗ trợ WebSocket, upload file lớn không?", "acceptedAnswer": {"@type": "Answer", "text": "Có. HTTP tunnel truyền dạng stream nên hỗ trợ WebSocket, Server-Sent Events, long polling và upload/download file lớn mà không bị giới hạn bởi RAM server."}}, {"@type": "Question", "name": "Dùng được trên Windows, macOS, Android không?", "acceptedAnswer": {"@type": "Answer", "text": "Có bản cho Windows, macOS (Intel và Apple Silicon), Linux (x86-64, ARM64) và Android (Termux). Mỗi bản là một file chạy duy nhất."}}, {"@type": "Question", "name": "Tôi có thể tự dựng server riêng không?", "acceptedAnswer": {"@type": "Answer", "text": "Có. Một lệnh cài đặt trên VPS Ubuntu/Debian, kèm Console quản trị, tài khoản người dùng, chặn IP và thống kê realtime."}}]}</script>
+<meta name="twitter:title" content="ProxVN – Chia sẻ web, game và thư mục từ máy tính của bạn">
+<meta name="twitter:description" content="Cài ProxVN bằng lệnh để chia sẻ ứng dụng web, game hoặc thư mục trên máy bạn. Hướng dẫn dễ hiểu, dịch vụ công cộng miễn phí và lựa chọn tự vận hành máy chủ.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN Tunnel", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"}, "description": "Chia sẻ ứng dụng web, game hoặc thư mục từ máy tính của bạn bằng kết nối chuyển tiếp công khai.", "url": "https://__SITE_DOMAIN__/vi/", "downloadUrl": "https://__SITE_DOMAIN__/vi/download", "softwareVersion": "__VERSION__"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ProxVN dùng để làm gì?", "acceptedAnswer": {"@type": "Answer", "text": "Cho người khác truy cập một ứng dụng, game hoặc thư mục bạn chọn đang chạy trên máy của mình. Với ứng dụng web, họ mở link HTTPS trong trình duyệt; bạn không cần tải cả dự án lên website này."}}, {"@type": "Question", "name": "Tôi phải cài ở máy nào?", "acceptedAnswer": {"@type": "Answer", "text": "Cài chương trình ProxVN client trên máy chạy ứng dụng, hoặc máy có thể kết nối tới ứng dụng đó. Người xem web chỉ cần trình duyệt. Dùng dịch vụ công cộng thì không cần tự thuê hay cài máy chủ."}}, {"@type": "Question", "name": "Tắt máy rồi link còn hoạt động không?", "acceptedAnswer": {"@type": "Answer", "text": "Không. Ứng dụng, ProxVN và kết nối Internet đều phải hoạt động; máy không được ngủ. Tên miền đã giữ chỗ cũng không làm ứng dụng đã tắt tiếp tục chạy."}}, {"@type": "Question", "name": "Dùng miễn phí hay phải thuê VPS?", "acceptedAnswer": {"@type": "Answer", "text": "Phần mềm và dịch vụ công cộng hiện được cung cấp miễn phí. Nếu tự vận hành máy chủ riêng, bạn tự trả chi phí VPS, tên miền và mạng theo nhà cung cấp mình chọn. VPS là một máy tính thuê chạy trên Internet."}}, {"@type": "Question", "name": "Có cần tài khoản và xác thực email không?", "acceptedAnswer": {"@type": "Answer", "text": "Tài khoản giúp quản lý kết nối và giữ tên dễ nhớ. Khả năng dùng không đăng nhập và yêu cầu xác thực email phụ thuộc chính sách dịch vụ. Hãy làm theo thông báo trong trang tài khoản trước khi dùng khóa kết nối."}}, {"@type": "Question", "name": "Link HTTPS có bảo vệ dữ liệu riêng của tôi không?", "acceptedAnswer": {"@type": "Answer", "text": "HTTPS bảo vệ đường truyền, nhưng link công khai không tự thêm màn hình đăng nhập cho ứng dụng. Chỉ chia sẻ dịch vụ đã sẵn sàng công khai; với thư mục, dùng mật khẩu và chọn quyền chỉ đọc khi không cần cho sửa hoặc xóa."}}, {"@type": "Question", "name": "Tốc độ và thời gian hoạt động có được bảo đảm không?", "acceptedAnswer": {"@type": "Answer", "text": "Không có cam kết dịch vụ luôn sẵn sàng hoặc băng thông không giới hạn. Tốc độ còn phụ thuộc mạng của bạn, ứng dụng đích và dung lượng dịch vụ. Xem giới hạn tài khoản trên trang này và thử truy cập thật trước khi gửi link."}}, {"@type": "Question", "name": "Tôi chưa biết localhost, port hay tunnel là gì?", "acceptedAnswer": {"@type": "Answer", "text": "Localhost là chính máy đang chạy lệnh; port là số cổng của ứng dụng, ví dụ 3000. Tunnel là đường chuyển tiếp giữa máy đó và địa chỉ công khai. Mục Giải thích từ ngữ có ví dụ dễ hiểu cho từng khái niệm."}}, {"@type": "Question", "name": "ProxVN có chống được DDoS không?", "acceptedAnswer": {"@type": "Answer", "text": "Server có giới hạn kết nối, phiên và yêu cầu để giảm một phần lạm dụng. Các giới hạn này không ngăn được tấn công từ nhiều nguồn làm đầy đường truyền Internet của server. CDN chỉ lọc lưu lượng thực sự đi qua nó; kết nối TCP, UDP và cổng điều khiển trực tiếp cần bảo vệ từ nhà cung cấp máy chủ hoặc mạng. Có link công khai không đồng nghĩa được bảo đảm chống DDoS."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ProxVN", "url": "https://__SITE_DOMAIN__/", "logo": "https://__SITE_DOMAIN__/assets/img/icon-512.png", "sameAs": ["https://github.com/hoangtuvungcao/proxvn_tunnel_full"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ProxVN", "url": "https://__SITE_DOMAIN__/vi/", "inLanguage": "vi"}</script>
 </head>
@@ -43,19 +45,19 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/vi/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/vi/" aria-current="page">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/" aria-current="page">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/" hreflang="en" title="English" data-lang-switch>EN</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/" hreflang="en">English</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/" hreflang="en">English</a></nav>
 </header>
 <main id="main">
 
@@ -63,8 +65,8 @@
   <div class="container hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span><span data-status>Đang kiểm tra trạng thái server…</span></span>
-      <h1>Đưa localhost ra Internet <span class="hl">trong 1 lệnh</span></h1>
-      <p class="lead">ProxVN là giải pháp thay thế ngrok <b>miễn phí và ổn định</b>. HTTPS, TCP, UDP và chia sẻ thư mục trong một file chạy duy nhất. Không cần đăng ký, không có trang cảnh báo, không giới hạn thời gian phiên.</p>
+      <h1>Chia sẻ ứng dụng trên máy bạn <span class="hl">bằng một đường link</span></h1>
+      <p class="lead">Cho bạn bè xem web, thử ứng dụng, chơi game hoặc lấy file từ thư mục bạn chọn. Cài ProxVN trên máy chứa ứng dụng, giữ máy kết nối Internet rồi gửi địa chỉ được cấp. Dùng dịch vụ công cộng thì không cần thuê máy chủ.</p>
       <div class="install" data-tabs data-os>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="linux">Linux</button>
@@ -72,20 +74,20 @@
           <button class="tab" role="tab" data-tab="win">Windows</button>
           <button class="tab" role="tab" data-tab="android">Android</button>
         </div>
-        <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-        <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-        <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-        <div data-panel="android" hidden><div class="cmd"><span class="p">$</span><code>pkg install curl &amp;&amp; curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-        <p class="install-note">Sau đó chạy <code>proxvn http 3000</code>, hoặc chỉ <code>proxvn</code> để được hướng dẫn từng bước.</p>
+        <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+        <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+        <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+        <div data-panel="android" hidden><div class="cmd"><span class="p">$</span><code>pkg install curl &amp;&amp; curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+        <p class="install-note">Ví dụ ứng dụng đã chạy ở <code>localhost:3000</code> (cổng 3000 trên chính máy bạn), mở cửa sổ lệnh khác và chạy <code>proxvn http 3000</code>. <a href="/vi/download">Xem lệnh cài và kiểm tra từng hệ điều hành</a>.</p>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="/vi/docs/">Bắt đầu nhanh <svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#arrow"/></svg></a>
-        <a class="btn btn-ghost" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải file chạy</a>
+        <a class="btn btn-primary" href="/vi/docs/">Bắt đầu nhanh <svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#arrow"/></svg></a>
+        <a class="btn btn-ghost" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg> Cài theo hệ điều hành</a>
       </div>
       <div class="trust">
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Miễn phí, không giới hạn thời gian</span>
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Windows · macOS · Linux · Android</span>
-        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#check"/></svg> Mã nguồn mở, tự host được</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Dịch vụ công cộng miễn phí</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Windows · macOS · Linux · Android</span>
+        <span><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#check"/></svg> Mã nguồn mở, tự host được</span>
       </div>
     </div>
     <div class="term" data-term>
@@ -99,21 +101,18 @@
   </div>
 </section>
 
-<section class="band" aria-label="Số liệu">
+<section class="band" aria-label="Cách hoạt động">
   <div class="container">
-    <div class="stats">
-      <div class="stat"><b data-stat="tunnels">–</b><span>Tunnel đang chạy</span></div>
-      <div class="stat"><b data-stat="by_protocol.http">–</b><span>Tunnel HTTP</span></div>
-      <div class="stat"><b data-stat="by_protocol.tcp">–</b><span>Tunnel TCP</span></div>
-      <div class="stat"><b data-stat="uptime_seconds">–</b><span>Thời gian hoạt động</span></div>
-    </div>
+    <h2>Web của bạn vẫn chạy trên máy của bạn</h2>
+    <p>Người xem mở link công khai → máy chủ ProxVN chuyển yêu cầu → chương trình trên máy bạn nhận yêu cầu → ứng dụng trả kết quả. Đường chuyển tiếp này gọi là <b>tunnel</b>. Cả ứng dụng và ProxVN phải tiếp tục chạy.</p>
+    <p><a href="/vi/blog/run-client">Làm thử từng bước từ thư mục trống</a> · <a href="/vi/docs/glossary">Giải thích từ ngữ cho người mới</a></p>
   </div>
 </section>
 
 <section id="tinh-nang">
   <div class="container">
-    <div class="section-head"><span class="kicker">Tính năng</span><h2>Mọi thứ bạn cần để chia sẻ dịch vụ local</h2><p>Một công cụ duy nhất thay cho ngrok, frp và port forwarding. Đơn giản cho người mới, đủ mạnh cho đội kỹ thuật.</p></div>
-    <div class="grid grid-3"><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#globe"/></svg></div><h3>HTTPS tức thì</h3><p>Mỗi tunnel có link <code>https://ten.__HTTP_DOMAIN__</code> với chứng chỉ hợp lệ. Hỗ trợ WebSocket, SSE, HTTP/1.1 keep-alive.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#terminal"/></svg></div><h3>TCP cho mọi dịch vụ</h3><p>SSH, Remote Desktop, MySQL, PostgreSQL, Redis… Port công khai được cấp ngẫu nhiên và tự bỏ qua port đang bận.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#game"/></svg></div><h3>UDP cho game</h3><p>Minecraft Bedrock, Palworld, CS. UDP được mã hóa AES-GCM và chuyển tiếp trực tiếp, không bọc qua TCP.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#folder"/></svg></div><h3>Chia sẻ thư mục</h3><p>Gửi một link để người khác xem, tải hoặc tải lên file. Gắn thành ổ đĩa mạng qua WebDAV.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#bot"/></svg></div><h3>MCP cho AI agent</h3><p><code>proxvn mcp</code> cho phép Claude Code, Cursor tự mở tunnel để test webhook và demo.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#shield"/></svg></div><h3>Bảo mật mặc định</h3><p>TLS 1.2+ với ghim chứng chỉ tự động, giới hạn tốc độ, chặn IP lạm dụng. Không chèn script hay trang cảnh báo vào traffic.</p></div></div>
+    <div class="section-head"><span class="kicker">Bạn có thể làm gì?</span><h2>Chọn đúng cách chia sẻ</h2><p>Web, game và thư mục dùng các chế độ khác nhau. Mỗi hướng dẫn đều chỉ rõ lệnh chạy ở máy nào và cách kiểm tra kết quả.</p></div>
+    <div class="grid grid-3"><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#globe"/></svg></div><h3>Cho người khác xem web</h3><p>Ứng dụng web đang chạy trên máy bạn có một link HTTPS để mở trong trình duyệt. HTTP/HTTPS là cách trình duyệt trao đổi dữ liệu với website.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#terminal"/></svg></div><h3>Kết nối tới ứng dụng</h3><p>Chuyển tiếp dịch vụ dùng TCP, chẳng hạn đăng nhập máy từ xa. Giữ cơ chế đăng nhập của dịch vụ đó; chỉ công khai khi bạn hiểu phạm vi truy cập.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#game"/></svg></div><h3>Chơi game cùng bạn bè</h3><p>Chuyển tiếp kết nối UDP cho game cần loại kết nối này. Hãy chọn đúng chế độ và số cổng theo tài liệu game, không phải game nào cũng dùng giống nhau.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#folder"/></svg></div><h3>Chia sẻ thư mục đã chọn</h3><p>Gửi link kèm mật khẩu để xem hoặc tải file. Quyền chỉ đọc tránh cho người nhận sửa hay xóa; WebDAV là lựa chọn gắn thư mục thành ổ mạng.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#bot"/></svg></div><h3>Tự động hóa khi cần</h3><p>MCP là cách công cụ AI gọi chương trình để mở hoặc dừng kết nối. Đây là chức năng nâng cao, không cần thiết khi bạn chỉ muốn chia sẻ một trang web.</p></div><div class="card"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#shield"/></svg></div><h3>Biết mình đang chia sẻ gì</h3><p>Kết nối được bảo vệ khi truyền dữ liệu, nhưng ứng dụng vẫn cần đăng nhập riêng nếu chứa dữ liệu cá nhân. Không chia sẻ thư mục chứa mật khẩu hoặc khóa tài khoản.</p></div></div>
   </div>
 </section>
 
@@ -121,11 +120,11 @@
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">3 bước</span><h2>Từ máy bạn ra Internet trong 1 phút</h2></div>
+    <div class="section-head"><span class="kicker">3 bước</span><h2>Bắt đầu bằng ứng dụng đang chạy</h2></div>
     <div class="steps">
-      <div class="step"><h3>Cài đặt</h3><p>Một lệnh trên Linux/macOS/Windows, hoặc tải file chạy.</p><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-      <div class="step"><h3>Chạy tunnel</h3><p>Chỉ định port ứng dụng đang chạy.</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-      <div class="step"><h3>Chia sẻ link</h3><p>Gửi link HTTPS cho bất kỳ ai. Đăng nhập để giữ tên miền cố định.</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000 --subdomain myapp</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+      <div class="step"><h3>Cài đặt</h3><p>Lệnh này dành cho Linux/macOS. Xem lệnh Windows ở trên hoặc <a href="/vi/download">chọn hệ điều hành của bạn</a>.</p><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+      <div class="step"><h3>Mở kết nối</h3><p>Ứng dụng phải mở được ở <code>http://localhost:3000</code> trước. Đổi 3000 nếu ứng dụng dùng cổng khác.</p><div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div></div>
+      <div class="step"><h3>Thử rồi chia sẻ</h3><p>Giữ lệnh vừa chạy, mở link được in ra trên điện thoại dùng mạng khác. Muốn giữ tên dễ nhớ thì đăng nhập và đăng ký tên trong trang tài khoản.</p><a href="/vi/blog/run-client">Xem đầy đủ từ cài đặt đến kiểm tra →</a></div>
     </div>
   </div>
 </section>
@@ -133,42 +132,47 @@
 <section>
   <div class="container">
     <div class="section-head"><span class="kicker">Ứng dụng</span><h2>Dùng ProxVN để làm gì?</h2></div>
-    <div class="grid grid-4"><a class="card" href="/vi/docs/webhook"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#webhook"/></svg></div><h3>Test webhook thanh toán</h3><p>payOS, VNPay, MoMo, Stripe, Telegram bot ngay trên máy dev.</p></a><a class="card" href="/vi/docs/game-server"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#game"/></svg></div><h3>Mở server game</h3><p>Chơi cùng bạn bè, không cần mở port modem.</p></a><a class="card" href="/vi/docs/file-sharing"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#folder"/></svg></div><h3>Gửi file dung lượng lớn</h3><p>Chia sẻ thư mục qua link có mật khẩu.</p></a><a class="card" href="/vi/docs/mcp"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#bot"/></svg></div><h3>AI agent tự test</h3><p>Agent tự mở URL công khai cho ứng dụng đang code.</p></a></div>
+    <div class="grid grid-4"><a class="card" href="/vi/docs/webhook"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#webhook"/></svg></div><h3>Test webhook thanh toán</h3><p>payOS, VNPay, MoMo, Stripe, Telegram bot ngay trên máy dev.</p></a><a class="card" href="/vi/docs/game-server"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#game"/></svg></div><h3>Mở server game</h3><p>Chơi cùng bạn bè, không cần mở port modem.</p></a><a class="card" href="/vi/docs/file-sharing"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#folder"/></svg></div><h3>Gửi file dung lượng lớn</h3><p>Chia sẻ thư mục qua link có mật khẩu.</p></a><a class="card" href="/vi/docs/mcp"><div class="ic"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#bot"/></svg></div><h3>AI agent tự test</h3><p>Agent tự mở URL công khai cho ứng dụng đang code.</p></a></div>
   </div>
 </section>
 
 <section>
   <div class="container">
-    <div class="section-head"><span class="kicker">Console</span><h2>Mọi thứ hiển thị theo thời gian thực</h2><p>Trang quản lý tunnel của bạn và, với người vận hành, toàn bộ server: số liệu realtime, người dùng, chặn IP, quảng cáo và SEO. <a href="/vi/docs/console">Xem Console →</a></p></div>
-    <div class="showcase">
-      <figure class="shot"><img src="/assets/img/screens/console-system.webp?v=__VERSION__" alt="Tổng quan hệ thống theo thời gian thực" loading="lazy" width="1440" height="900"><figcaption>Tổng quan hệ thống theo thời gian thực</figcaption></figure>
-      <div class="stack-shots">
-        <figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v=__VERSION__" alt="Mọi tunnel, tìm kiếm nhanh, ngắt bằng một cú bấm" loading="lazy" width="1440" height="900"><figcaption>Mọi tunnel, tìm kiếm nhanh, ngắt bằng một cú bấm</figcaption></figure>
-        <figure class="shot"><img src="/assets/img/screens/console-mobile.webp?v=__VERSION__" alt="Dùng tốt trên điện thoại" loading="lazy" width="390" height="844" style="max-width:220px;margin:0 auto"><figcaption>Dùng tốt trên điện thoại</figcaption></figure>
-      </div>
+    <div class="section-head"><span class="kicker">Tài khoản của bạn</span><h2>Quản lý kết nối trên trình duyệt</h2><p>Console là tên trang quản lý tài khoản. Bạn đăng nhập để xem phần việc của mình; trang quản trị toàn hệ thống dành riêng cho người vận hành. <a href="/vi/docs/console">Hướng dẫn từng mục →</a></p></div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Xem và dừng kết nối của mình</h3><p>Chép lại địa chỉ đã cấp và dừng kết nối khi không cần chia sẻ. Để thấy kết nối thuộc tài khoản, chạy client bằng khóa kết nối của chính bạn.</p></div>
+      <div class="card"><h3>Giữ tên dễ nhớ</h3><p>Đăng ký tên còn trống trước khi dùng. Việc giữ tên không giữ máy tính hoặc ứng dụng đang tắt tiếp tục hoạt động.</p></div>
+      <div class="card"><h3>Bảo vệ tài khoản</h3><p>Xác thực email theo yêu cầu, đổi mật khẩu và thay khóa kết nối nếu bị lộ. Không gửi khóa hoặc ảnh chụp chứa khóa cho người khác.</p></div>
     </div>
   </div>
 </section>
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">So sánh</span><h2>ProxVN và ngrok (bản miễn phí)</h2><p>Chi tiết hơn tại bài viết <a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a>.</p></div>
+    <div class="section-head"><span class="kicker">Chọn cách dùng</span><h2>Dùng dịch vụ có sẵn hay tự vận hành?</h2><p>Đa số người mới chỉ cần cài client trên máy của mình. Phần mềm ProxVN miễn phí; tự vận hành có thể phát sinh chi phí thuê máy và tên miền.</p></div>
     <div class="table-wrap"><table>
-      <tr><th></th><th>ProxVN</th><th>ngrok Free</th></tr>
-      <tr><td>Trang cảnh báo trước khi vào link</td><td class="yes">Không có</td><td class="no">Có</td></tr>
-      <tr><td>Tên miền con cố định</td><td class="yes">Có (khi đăng nhập)</td><td class="no">1 domain ngẫu nhiên cố định</td></tr>
-      <tr><td>Tunnel TCP / UDP</td><td class="yes">Có / Có</td><td class="no">Cần thẻ / Không</td></tr>
-      <tr><td>Chia sẻ thư mục (WebDAV)</td><td class="yes">Có</td><td class="no">Không</td></tr>
-      <tr><td>MCP cho AI agent</td><td class="yes">Có sẵn</td><td class="no">Không</td></tr>
-      <tr><td>Tự host toàn bộ</td><td class="yes">Có, mã nguồn mở</td><td class="no">Không</td></tr>
+      <tr><th>Bạn cần biết</th><th>Dịch vụ công cộng</th><th>Máy chủ riêng</th></tr>
+      <tr><td>Cài ở đâu?</td><td>Chỉ cài client trên máy chứa ứng dụng</td><td>Cài thêm server trên VPS của bạn</td></tr>
+      <tr><td>Ai vận hành máy chủ?</td><td>Người vận hành dịch vụ ProxVN</td><td>Bạn tự lo cập nhật, mạng, tên miền và sao lưu</td></tr>
+      <tr><td>Chi phí</td><td>Dịch vụ hiện miễn phí, áp dụng chính sách sử dụng chung</td><td>Phần mềm miễn phí; hạ tầng theo giá nhà cung cấp</td></tr>
+      <tr><td>Nên bắt đầu ở đâu?</td><td><a href="/vi/blog/run-client">Bài thực hành client</a></td><td><a href="/vi/blog/self-host-server">Bài thực hành server Ubuntu</a></td></tr>
     </table></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="container">
+    <div class="section-head"><span class="kicker">Chính sách sử dụng</span><h2>Giới hạn tài khoản và những điều cần giữ chạy</h2><p>Các mức dưới được lấy từ chính sách dịch vụ hiện tại; chủ máy chủ riêng có thể đặt mức khác. Đây không phải cam kết tốc độ hay thời gian hoạt động.</p></div>
+    <ul><li>Kết nối chạy đồng thời mỗi tài khoản: <b data-policy="tunnels_per_account">Xem trong tài khoản</b>.</li><li>Tên dễ nhớ mỗi tài khoản: <b data-policy="reserved_names_per_account">Xem trong tài khoản</b>.</li><li>Thời gian không dùng trước khi tên có thể được thu hồi: <b data-policy="reserved_name_idle_days">Xem trong tài khoản</b>.</li></ul>
+    <p>Máy của bạn, ứng dụng và ProxVN phải tiếp tục hoạt động. Link công khai không thay thế đăng nhập ứng dụng, cũng không phải nơi lưu trữ dự án. Chỉ chia sẻ dữ liệu bạn được phép công khai.</p>
+    <p><a href="/vi/docs/account">Tài khoản và xác thực email</a> · <a href="/vi/docs/troubleshooting">Làm gì khi kết nối không hoạt động?</a> · <a href="/vi/docs/glossary">Giải thích từ ngữ</a></p>
   </div>
 </section>
 
 <section id="faq">
   <div class="container">
     <div class="section-head"><span class="kicker">FAQ</span><h2>Câu hỏi thường gặp</h2></div>
-    <div class="faq"><details><summary>ProxVN có miễn phí không?</summary><p>Có. Server công cộng miễn phí cho cá nhân và học tập, không giới hạn thời gian phiên và không chèn trang cảnh báo vào tunnel. Chi phí vận hành được hỗ trợ bằng quảng cáo trên website và tài trợ.</p></details><details><summary>ProxVN khác ngrok thế nào?</summary><p>Hỗ trợ cả TCP, UDP và chia sẻ thư mục ngay ở bản miễn phí, không có trang cảnh báo, có tên miền con cố định khi đăng nhập, và bạn có thể tự host toàn bộ hệ thống.</p></details><details><summary>Có an toàn không?</summary><p>Kết nối giữa máy bạn và server được mã hóa TLS và chứng chỉ server được ghim tự động nên không ai giả mạo được server; UDP được mã hóa AES-GCM. ProxVN không lưu nội dung traffic của bạn.</p></details><details><summary>Có hỗ trợ WebSocket, upload file lớn không?</summary><p>Có. HTTP tunnel truyền dạng stream nên hỗ trợ WebSocket, Server-Sent Events, long polling và upload/download file lớn mà không bị giới hạn bởi RAM server.</p></details><details><summary>Dùng được trên Windows, macOS, Android không?</summary><p>Có bản cho Windows, macOS (Intel và Apple Silicon), Linux (x86-64, ARM64) và Android (Termux). Mỗi bản là một file chạy duy nhất.</p></details><details><summary>Tôi có thể tự dựng server riêng không?</summary><p>Có. Một lệnh cài đặt trên VPS Ubuntu/Debian, kèm Console quản trị, tài khoản người dùng, chặn IP và thống kê realtime.</p></details></div>
+    <div class="faq"><details><summary>ProxVN dùng để làm gì?</summary><p>Cho người khác truy cập một ứng dụng, game hoặc thư mục bạn chọn đang chạy trên máy của mình. Với ứng dụng web, họ mở link HTTPS trong trình duyệt; bạn không cần tải cả dự án lên website này.</p></details><details><summary>Tôi phải cài ở máy nào?</summary><p>Cài chương trình ProxVN client trên máy chạy ứng dụng, hoặc máy có thể kết nối tới ứng dụng đó. Người xem web chỉ cần trình duyệt. Dùng dịch vụ công cộng thì không cần tự thuê hay cài máy chủ.</p></details><details><summary>Tắt máy rồi link còn hoạt động không?</summary><p>Không. Ứng dụng, ProxVN và kết nối Internet đều phải hoạt động; máy không được ngủ. Tên miền đã giữ chỗ cũng không làm ứng dụng đã tắt tiếp tục chạy.</p></details><details><summary>Dùng miễn phí hay phải thuê VPS?</summary><p>Phần mềm và dịch vụ công cộng hiện được cung cấp miễn phí. Nếu tự vận hành máy chủ riêng, bạn tự trả chi phí VPS, tên miền và mạng theo nhà cung cấp mình chọn. VPS là một máy tính thuê chạy trên Internet.</p></details><details><summary>Có cần tài khoản và xác thực email không?</summary><p>Tài khoản giúp quản lý kết nối và giữ tên dễ nhớ. Khả năng dùng không đăng nhập và yêu cầu xác thực email phụ thuộc chính sách dịch vụ. Hãy làm theo thông báo trong trang tài khoản trước khi dùng khóa kết nối.</p></details><details><summary>Link HTTPS có bảo vệ dữ liệu riêng của tôi không?</summary><p>HTTPS bảo vệ đường truyền, nhưng link công khai không tự thêm màn hình đăng nhập cho ứng dụng. Chỉ chia sẻ dịch vụ đã sẵn sàng công khai; với thư mục, dùng mật khẩu và chọn quyền chỉ đọc khi không cần cho sửa hoặc xóa.</p></details><details><summary>Tốc độ và thời gian hoạt động có được bảo đảm không?</summary><p>Không có cam kết dịch vụ luôn sẵn sàng hoặc băng thông không giới hạn. Tốc độ còn phụ thuộc mạng của bạn, ứng dụng đích và dung lượng dịch vụ. Xem giới hạn tài khoản trên trang này và thử truy cập thật trước khi gửi link.</p></details><details><summary>Tôi chưa biết localhost, port hay tunnel là gì?</summary><p>Localhost là chính máy đang chạy lệnh; port là số cổng của ứng dụng, ví dụ 3000. Tunnel là đường chuyển tiếp giữa máy đó và địa chỉ công khai. Mục Giải thích từ ngữ có ví dụ dễ hiểu cho từng khái niệm.</p></details><details><summary>ProxVN có chống được DDoS không?</summary><p>Server có giới hạn kết nối, phiên và yêu cầu để giảm một phần lạm dụng. Các giới hạn này không ngăn được tấn công từ nhiều nguồn làm đầy đường truyền Internet của server. CDN chỉ lọc lưu lượng thực sự đi qua nó; kết nối TCP, UDP và cổng điều khiển trực tiếp cần bảo vệ từ nhà cung cấp máy chủ hoặc mạng. Có link công khai không đồng nghĩa được bảo đảm chống DDoS.</p></details></div>
     <div class="sponsor" style="margin-top:28px;max-width:52rem"></div>
   </div>
 </section>
@@ -178,17 +182,17 @@
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
       </div>
-      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
-      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
       <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

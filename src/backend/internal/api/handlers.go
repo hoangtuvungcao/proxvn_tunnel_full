@@ -1,9 +1,12 @@
 package api
 
 import (
+	"errors"
 	"log"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"proxvn/backend/internal/auth"
 	"proxvn/backend/internal/database"
@@ -20,6 +23,23 @@ var startTime = time.Now()
 type Handler struct {
 	db          *database.Database
 	authService *auth.AuthService
+	// Hooks lets the server add email verification and security alerts
+	// without this package knowing about mail or site settings.
+	Hooks Hooks
+}
+
+// Hooks are optional callbacks around account events.
+type Hooks struct {
+	// OnRegistered runs after a self-service sign-up. Returning true means
+	// the account must verify its email before it can sign in.
+	OnRegistered func(c *gin.Context, u *models.User) (verificationRequired bool)
+	// BeforeLogin may refuse a sign-in after the password was checked.
+	// It returns an error message and a machine-readable code.
+	BeforeLogin func(u *models.User) (msg, code string)
+	// OnLogin runs after a successful sign-in.
+	OnLogin func(c *gin.Context, u *models.User)
+	// OnPasswordChanged runs after the user changed their own password.
+	OnPasswordChanged func(c *gin.Context, u *models.User)
 }
 
 func NewHandler(db *database.Database, authService *auth.AuthService) *Handler {
@@ -34,6 +54,7 @@ func NewHandler(db *database.Database, authService *auth.AuthService) *Handler {
 // ============================================
 
 func (h *Handler) Login(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	var req struct {
 		Username string `json:"username" binding:"required"`
 		Password string `json:"password" binding:"required"`
@@ -46,9 +67,20 @@ func (h *Handler) Login(c *gin.Context) {
 		})
 		return
 	}
+	req.Username = strings.TrimSpace(req.Username)
+	if len(req.Username) > 254 || len(req.Password) > 72 {
+		c.JSON(http.StatusUnauthorized, models.APIResponse{Success: false, Error: "Invalid credentials"})
+		return
+	}
 
 	user, err := h.db.GetUserByUsername(req.Username)
+	if err != nil && strings.Contains(req.Username, "@") {
+		user, err = h.db.GetUserByEmail(req.Username)
+	}
 	if err != nil {
+		// Keep the expensive password check on unknown accounts as well, so
+		// response timing cannot trivially enumerate registered usernames.
+		_ = bcrypt.CompareHashAndPassword([]byte(dummyPasswordHash), []byte(req.Password))
 		c.JSON(http.StatusUnauthorized, models.APIResponse{
 			Success: false,
 			Error:   "Invalid credentials",
@@ -65,6 +97,13 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
+	if h.Hooks.BeforeLogin != nil {
+		if msg, code := h.Hooks.BeforeLogin(user); msg != "" {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "error": msg, "code": code})
+			return
+		}
+	}
+
 	// Generate token
 	token, err := h.authService.GenerateToken(user)
 	if err != nil {
@@ -73,6 +112,10 @@ func (h *Handler) Login(c *gin.Context) {
 			Error:   "Failed to generate token",
 		})
 		return
+	}
+
+	if h.Hooks.OnLogin != nil {
+		h.Hooks.OnLogin(c, user)
 	}
 
 	c.JSON(http.StatusOK, models.APIResponse{
@@ -86,18 +129,34 @@ func (h *Handler) Login(c *gin.Context) {
 }
 
 func (h *Handler) Register(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	var req struct {
-		Username string `json:"username" binding:"required"`
-		Email    string `json:"email" binding:"required,email"`
-		Password string `json:"password" binding:"required,min=6"`
+		Username       string `json:"username" binding:"required"`
+		Email          string `json:"email" binding:"required,email"`
+		Password       string `json:"password" binding:"required"`
+		Lang           string `json:"lang"`
+		MarketingOptIn bool   `json:"marketing_opt_in"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, models.APIResponse{
 			Success: false,
-			Error:   "Invalid request: " + err.Error(),
+			Error:   "Invalid request",
 		})
 		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if !validUsername(req.Username) || len(req.Email) > 254 || !ValidPassword(req.Password) {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Username must be 3–50 letters, digits, dots, underscores or hyphens; password must have at least 8 characters and at most 72 bytes"})
+		return
+	}
+	if h.db.EmailInUse(req.Email, "") {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Username or email already exists"})
+		return
+	}
+	if req.Lang != "en" {
+		req.Lang = "vi"
 	}
 
 	// Hash password
@@ -117,6 +176,9 @@ func (h *Handler) Register(c *gin.Context) {
 		Password: string(hashedPassword),
 		Role:     models.UserRoleUser,
 		APIKey:   database.NewAPIKey(),
+		Lang:     req.Lang,
+
+		MarketingOptIn: req.MarketingOptIn,
 	}
 
 	if err := h.db.CreateUser(user); err != nil {
@@ -127,14 +189,14 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, models.APIResponse{
-		Success: true,
-		Data: map[string]interface{}{
-			"user_id":  user.ID,
-			"username": user.Username,
-			"api_key":  user.APIKey,
-		},
-	})
+	data := map[string]interface{}{"user_id": user.ID, "username": user.Username}
+	if h.Hooks.OnRegistered != nil && h.Hooks.OnRegistered(c, user) {
+		// The API key is only handed out after the email is verified.
+		data["verification_required"] = true
+	} else {
+		data["api_key"] = user.APIKey
+	}
+	c.JSON(http.StatusCreated, models.APIResponse{Success: true, Data: data})
 }
 
 func (h *Handler) GetProfile(c *gin.Context) {
@@ -149,14 +211,32 @@ func (h *Handler) GetProfile(c *gin.Context) {
 		return
 	}
 
+	key := user.APIKey
+	if c.GetBool("email_verification_blocked") {
+		key = ""
+	}
+	avatarURL := ""
+	if user.AvatarAvailable {
+		avatarURL = "/api/profile/avatar"
+	}
 	c.JSON(http.StatusOK, models.APIResponse{
 		Success: true,
 		Data: map[string]interface{}{
-			"id":       user.ID,
-			"username": user.Username,
-			"email":    user.Email,
-			"role":     user.Role,
-			"api_key":  user.APIKey,
+			"id":            user.ID,
+			"username":      user.Username,
+			"email":         user.Email,
+			"role":          user.Role,
+			"api_key":       key,
+			"display_name":  user.DisplayName,
+			"avatar_url":    avatarURL,
+			"pending_email": user.PendingEmail,
+
+			"email_verified":               user.EmailVerified,
+			"email_verification_required":  c.GetBool("email_verification_required"),
+			"email_verification_blocked":   c.GetBool("email_verification_blocked"),
+			"verification_email_available": c.GetBool("verification_email_available"),
+			"lang":                         user.Lang,
+			"marketing_opt_in":             user.MarketingOptIn,
 		},
 	})
 }
@@ -169,6 +249,10 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Mật khẩu mới tối thiểu 8 ký tự"})
+		return
+	}
+	if !ValidPassword(req.New) || len(req.Current) > 72 {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Mật khẩu mới cần tối thiểu 8 ký tự và tối đa 72 byte"})
 		return
 	}
 	user, err := h.db.GetUserByUsername(c.GetString("username"))
@@ -188,6 +272,9 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 	if err := h.db.UpdateUserPassword(user.ID.String(), string(hash)); err != nil {
 		c.JSON(http.StatusInternalServerError, models.APIResponse{Success: false, Error: "Không cập nhật được mật khẩu"})
 		return
+	}
+	if h.Hooks.OnPasswordChanged != nil {
+		h.Hooks.OnPasswordChanged(c, user)
 	}
 	c.JSON(http.StatusOK, models.APIResponse{Success: true, Data: "ok"})
 }
@@ -215,6 +302,9 @@ func (h *Handler) GetAllUsers(c *gin.Context) {
 			"email":      user.Email,
 			"role":       user.Role,
 			"created_at": user.CreatedAt,
+
+			"email_verified":   user.EmailVerified,
+			"marketing_opt_in": user.MarketingOptIn,
 		}
 	}
 
@@ -228,15 +318,24 @@ func (h *Handler) CreateUserByAdmin(c *gin.Context) {
 	var req struct {
 		Username string `json:"username" binding:"required"`
 		Email    string `json:"email" binding:"required,email"`
-		Password string `json:"password" binding:"required,min=6"`
-		Role     string `json:"role"`
+		Password string `json:"password" binding:"required"`
+		Role     string `json:"role" binding:"omitempty,oneof=admin user"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, models.APIResponse{
 			Success: false,
 			Error:   "Invalid request",
 		})
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if !validUsername(req.Username) || len(req.Email) > 254 || !ValidPassword(req.Password) {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Invalid username, email or password (minimum 8 characters, maximum 72 bytes)"})
+		return
+	}
+	if h.db.EmailInUse(req.Email, "") {
+		c.JSON(http.StatusConflict, models.APIResponse{Success: false, Error: "Username or email already exists"})
 		return
 	}
 
@@ -261,6 +360,8 @@ func (h *Handler) CreateUserByAdmin(c *gin.Context) {
 		Password: string(hashedPassword),
 		Role:     role,
 		APIKey:   database.NewAPIKey(),
+		// The administrator vouches for addresses they enter themselves.
+		EmailVerified: true,
 	}
 
 	if err := h.db.CreateUser(user); err != nil {
@@ -285,6 +386,10 @@ func (h *Handler) CreateUserByAdmin(c *gin.Context) {
 
 func (h *Handler) DeleteUser(c *gin.Context) {
 	userID := c.Param("id")
+	if id, err := uuid.Parse(userID); err != nil || id == uuid.Nil {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Invalid user ID"})
+		return
+	}
 
 	// Don't allow deleting yourself
 	currentUserID := c.GetString("user_id")
@@ -297,6 +402,14 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 	}
 
 	if err := h.db.DeleteUser(userID); err != nil {
+		if errors.Is(err, database.ErrUserNotFound) {
+			c.JSON(http.StatusNotFound, models.APIResponse{Success: false, Error: "User not found"})
+			return
+		}
+		if errors.Is(err, database.ErrLastAdministrator) {
+			c.JSON(http.StatusConflict, models.APIResponse{Success: false, Error: "Cannot delete the last administrator"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, models.APIResponse{
 			Success: false,
 			Error:   "Failed to delete user",
@@ -334,6 +447,10 @@ func (h *Handler) DeleteTunnelByAdmin(c *gin.Context) {
 	tunnelID := c.Param("id")
 
 	if err := h.db.DeleteTunnelByAdmin(tunnelID); err != nil {
+		if errors.Is(err, database.ErrTunnelNotFound) {
+			c.JSON(http.StatusNotFound, models.APIResponse{Success: false, Error: "Tunnel not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, models.APIResponse{
 			Success: false,
 			Error:   "Failed to delete tunnel",
@@ -430,9 +547,7 @@ func (h *Handler) Health(c *gin.Context) {
 // ============================================
 
 var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		return true
-	},
+	HandshakeTimeout: 10 * time.Second,
 }
 
 func (h *Handler) HandleWebSocket(c *gin.Context) {
@@ -442,19 +557,68 @@ func (h *Handler) HandleWebSocket(c *gin.Context) {
 		return
 	}
 	defer conn.Close()
+	conn.SetReadLimit(1024)
+	_ = conn.SetReadDeadline(time.Now().Add(75 * time.Second))
+	conn.SetPongHandler(func(string) error { return conn.SetReadDeadline(time.Now().Add(75 * time.Second)) })
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}()
 
 	// Send updates every 5 seconds
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
+	heartbeat := time.NewTicker(25 * time.Second)
+	defer heartbeat.Stop()
 
-	for range ticker.C {
-		metrics, err := h.db.GetMetrics()
-		if err != nil {
-			continue
-		}
+	for {
+		select {
+		case <-done:
+			return
+		case <-c.Request.Context().Done():
+			return
+		case <-heartbeat.C:
+			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(10*time.Second)); err != nil {
+				return
+			}
+		case <-ticker.C:
+			metrics, err := h.db.GetMetrics()
+			if err != nil {
+				continue
+			}
 
-		if err := conn.WriteJSON(metrics); err != nil {
-			break
+			if err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+				return
+			}
+			if err := conn.WriteJSON(metrics); err != nil {
+				return
+			}
 		}
 	}
 }
+
+// bcrypt accepts at most 72 bytes. Validate before hashing so a long password
+// cannot silently fail after consuming a password-reset link.
+func ValidPassword(password string) bool {
+	return utf8.ValidString(password) && utf8.RuneCountInString(password) >= 8 && len(password) <= 72
+}
+
+func validUsername(username string) bool {
+	if len(username) < 3 || len(username) > 50 {
+		return false
+	}
+	for _, c := range username {
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// #nosec G101 -- timing-only bcrypt work for unknown users; never an accepted account credential.
+const dummyPasswordHash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"

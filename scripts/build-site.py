@@ -13,9 +13,12 @@ import json
 import os
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "frontend"
 V = "__VERSION__"
+ASSET_REV = "mono20261201"
+ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
 
@@ -31,16 +34,16 @@ def pfx():
 
 def icon(name, cls=""):
     c = f' class="{cls}"' if cls else ""
-    return f'<svg{c} aria-hidden="true"><use href="/assets/img/icons.svg?v={V}#{name}"/></svg>'
+    return f'<svg{c} aria-hidden="true"><use href="/assets/img/icons.svg?v={ASSET_V}#{name}"/></svg>'
 
 
 def nav_items():
     return [
         (pfx() + "/", L("Home", "Trang chủ")),
         (pfx() + "/docs/", L("Docs", "Tài liệu")),
-        (pfx() + "/download", L("Download", "Tải về")),
+        (pfx() + "/download", L("Install", "Cài đặt")),
         (pfx() + "/blog/", "Blog"),
-        (pfx() + "/docs/self-host", L("Self-host", "Tự host")),
+        (pfx() + "/docs/self-host", L("Own server", "Máy chủ riêng")),
     ]
 
 
@@ -57,7 +60,7 @@ def header(active, alt_url):
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="{pfx()}/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v={V}" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v={ASSET_V}" width="30" height="30" alt="">
       ProxVN
     </a>
     <nav class="nav-links" aria-label="Main">{links}</nav>
@@ -65,7 +68,7 @@ def header(active, alt_url):
       <a class="icon-btn lang-btn" href="{alt_url}" hreflang="{"vi" if LANG == "en" else "en"}" title="{other}" data-lang-switch>{other_short}</a>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="{L("Toggle dark mode", "Đổi giao diện sáng/tối")}">{icon("moon")}</button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="{pfx()}/download">{icon("download")}<span>{L("Get ProxVN", "Tải ProxVN")}</span></a>
+      <a class="btn btn-primary btn-sm" href="{pfx()}/download">{icon("download")}<span>{L("Install ProxVN", "Cài ProxVN")}</span></a>
       <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu">{icon("menu")}</button>
     </div>
   </div>
@@ -79,18 +82,18 @@ def footer():
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="{P}/"><img class="brand-mark" src="/assets/img/logo.svg?v={V}" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">{L("The free, stable ngrok alternative. HTTPS, TCP, UDP and file sharing in a single binary.", "Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.")}</p>
+        <a class="brand" href="{P}/"><img class="brand-mark" src="/assets/img/logo.svg?v={ASSET_V}" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">{L("Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.", "Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.")}</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>{L("Checking server status…", "Đang kiểm tra trạng thái…")}</span></p>
       </div>
-      <div><h4>{L("Product", "Sản phẩm")}</h4><a href="{P}/download">{L("Download", "Tải về")}</a><a href="{P}/docs/">{L("Quick start", "Bắt đầu nhanh")}</a><a href="{P}/docs/mcp">{L("MCP for AI agents", "MCP cho AI agent")}</a><a href="{P}/docs/self-host">{L("Self-host", "Tự dựng server")}</a><a href="/console/">Console</a></div>
-      <div><h4>{L("Guides", "Hướng dẫn")}</h4><a href="{P}/docs/webhook">{L("Test webhooks locally", "Test webhook thanh toán")}</a><a href="{P}/docs/game-server">{L("Host a game server", "Mở server game")}</a><a href="{P}/docs/file-sharing">{L("Share a folder", "Chia sẻ thư mục")}</a><a href="{P}/docs/troubleshooting">{L("Troubleshooting", "Xử lý sự cố")}</a><a href="{P}/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>{L("Product", "Sản phẩm")}</h4><a href="{P}/download">{L("Install", "Cài đặt")}</a><a href="{P}/docs/">{L("Quick start", "Bắt đầu nhanh")}</a><a href="{P}/docs/glossary">{L("Plain-language glossary", "Giải thích thuật ngữ")}</a><a href="{P}/docs/self-host">{L("Run your own server", "Tự vận hành máy chủ")}</a><a href="/console/">{L("Account dashboard", "Trang quản lý tài khoản")}</a></div>
+      <div><h4>{L("Guides", "Hướng dẫn")}</h4><a href="{P}/docs/client">{L("Client handbook", "Hướng dẫn client đầy đủ")}</a><a href="{P}/blog/self-host-server">{L("VPS installation walkthrough", "Cài server từng bước trên VPS")}</a><a href="{P}/docs/webhook">{L("Test webhooks locally", "Test webhook thanh toán")}</a><a href="{P}/docs/game-server">{L("Host a game server", "Mở server game")}</a><a href="{P}/docs/file-sharing">{L("Share a folder", "Chia sẻ thư mục")}</a><a href="{P}/docs/troubleshooting">{L("Troubleshooting", "Xử lý sự cố")}</a></div>
       <div><h4>{L("Company", "Thông tin")}</h4><a href="{P}/about">{L("About", "Giới thiệu")}</a><a href="{P}/about#abuse">{L("Report abuse", "Báo cáo lạm dụng")}</a><a href="{P}/privacy">{L("Privacy", "Chính sách bảo mật")}</a><a href="{P}/terms">{L("Terms", "Điều khoản sử dụng")}</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>{L("Support the project", "Ủng hộ dự án")}</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v{V}</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>{L("Open-source software", "Phần mềm mã nguồn mở")}</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v={V}" defer></script>"""
+<script src="/assets/js/site.js?v={ASSET_V}" defer></script>"""
 
 
 INTERNAL = re.compile(r'href="/(?!vi/|vi"|assets/|bin/|console|api/|install|favicon|site\.webmanifest|#)')
@@ -126,10 +129,11 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 <link rel="alternate" hreflang="en" href="{url_en}">
 <link rel="alternate" hreflang="vi" href="{url_vi}">
 <link rel="alternate" hreflang="x-default" href="{url_en}">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v={ASSET_REV}" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v={ASSET_REV}" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v={ASSET_REV}">
+<link rel="manifest" href="/site.webmanifest?v={ASSET_REV}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="{"vi_VN" if LANG == "vi" else "en_US"}">
@@ -137,17 +141,18 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/img/og.png">
+<meta property="og:image" content="{SITE}/assets/img/og.png?v={ASSET_REV}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="{L('ProxVN — connect localhost to the world', 'ProxVN — kết nối localhost với thế giới')}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{t}">
 <meta name="twitter:description" content="{d}">
-<meta name="twitter:image" content="{SITE}/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v={V}">
+<meta name="twitter:image" content="{SITE}/assets/img/og.png?v={ASSET_REV}">
+<meta name="twitter:image:alt" content="{L('ProxVN — connect localhost to the world', 'ProxVN — kết nối localhost với thế giới')}">
+<script>try{{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}}catch(e){{}}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v={ASSET_V}">
 {ld}</head>
 <body>
 {header(pfx() + active if active else "", alt)}
@@ -160,11 +165,19 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 """
     out = ROOT / ("vi/" + path if LANG == "vi" else path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(doc, encoding="utf-8")
+    write_if_changed(out, doc)
+
+
+def write_if_changed(path, content, encoding="utf-8"):
+    """Avoid touching generated pages when their rendered contents are unchanged."""
+    if path.exists() and path.read_text(encoding=encoding) == content:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding=encoding)
 
 
 def cmd(text, prompt="$"):
-    return f'<div class="cmd"><span class="p">{prompt}</span><code>{html.escape(text)}</code><button class="copy" type="button" data-copy>{icon("copy")}Copy</button></div>'
+    return f'<div class="cmd"><span class="p">{prompt}</span><code>{html.escape(text)}</code><button class="copy" type="button" data-copy>{icon("copy")}{L("Copy", "Sao chép")}</button></div>'
 
 
 def pre(text):
@@ -196,8 +209,8 @@ def breadcrumb(items):
 # ---------------------------------------------------------------------------
 def docs_nav():
     return [
-        (L("Getting started", "Bắt đầu"), [("index", L("Quick start", "Bắt đầu nhanh")), ("cli", L("CLI reference", "Lệnh & tùy chọn CLI")), ("account", L("Accounts & reserved names", "Tài khoản & tên miền cố định")), ("console", L("Console (web dashboard)", "Console (trang quản lý)")), ("addresses", L("Addresses & reconnects", "Địa chỉ & kết nối lại"))]),
-        (L("Guides", "Hướng dẫn"), [("webhook", L("Test webhooks locally", "Test webhook thanh toán")), ("game-server", L("Game servers (UDP)", "Mở server game (UDP)")), ("file-sharing", L("Share a folder", "Chia sẻ thư mục")), ("mcp", L("MCP for AI agents", "MCP cho AI agent"))]),
+        (L("Getting started", "Bắt đầu"), [("index", L("Quick start", "Bắt đầu nhanh")), ("glossary", L("Terms explained simply", "Giải thích từ ngữ dễ hiểu")), ("client", L("Complete client guide", "Hướng dẫn client đầy đủ")), ("cli", L("Commands & options", "Lệnh & tùy chọn")), ("account", L("Accounts & reserved names", "Tài khoản & tên miền cố định")), ("console", L("Account dashboard", "Trang quản lý tài khoản")), ("addresses", L("Addresses & reconnects", "Địa chỉ & kết nối lại"))]),
+        (L("Guides", "Hướng dẫn"), [("ssh", L("SSH tunnels (no install)", "Tunnel bằng SSH (không cần cài)")), ("webhook", L("Test webhooks locally", "Test webhook thanh toán")), ("game-server", L("Game servers (UDP)", "Mở server game (UDP)")), ("file-sharing", L("Share a folder", "Chia sẻ thư mục")), ("mcp", L("MCP for AI agents", "MCP cho AI agent"))]),
         (L("Operations", "Vận hành"), [("self-host", L("Self-host a server", "Tự dựng server")), ("troubleshooting", L("Troubleshooting", "Xử lý sự cố"))]),
     ]
 
@@ -246,6 +259,7 @@ def docs_page(slug, title, desc, content):
 
 
 def build_docs_vi():
+    build_client_guide(sys.modules[__name__])
     docs_page("index", "Bắt đầu nhanh", "Cài ProxVN và đưa localhost ra Internet trong 1 phút: HTTP, TCP, UDP và chia sẻ thư mục, không cần đăng ký.", f"""
 <h1>Bắt đầu nhanh</h1>
 <p class="lead">ProxVN đưa một dịch vụ đang chạy trên máy bạn (web, API, SSH, game server…) ra Internet qua một đường hầm mã hóa. Không cần mở port modem, không cần IP tĩnh, không cần đăng ký.</p>
@@ -254,12 +268,12 @@ def build_docs_vi():
 {cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}
 <p><b>Windows</b>, mở PowerShell rồi chạy:</p>
 {cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}
-<p>Hoặc tải file chạy trực tiếp ở trang <a href="/download">Tải về</a>. ProxVN chỉ là <b>một file duy nhất</b>, không cần cài thêm gì.</p>
+<p>Xem <a href="/download">lệnh cài theo hệ điều hành</a> để chuẩn bị công cụ cần thiết, cài trên Android/Termux, kiểm tra phiên bản và xử lý khi chưa tìm thấy lệnh.</p>
 <h2 id="chay">2. Chạy tunnel đầu tiên</h2>
 <p>Giả sử ứng dụng web của bạn đang chạy ở <code>localhost:3000</code>:</p>
 {cmd("proxvn http 3000")}
 <p>Kết quả trả về là một link HTTPS dạng <code>https://abc123.__HTTP_DOMAIN__</code>. Gửi link này cho bất kỳ ai, ở đâu cũng truy cập được.</p>
-<div class="callout ok"><p><b>Không nhớ lệnh?</b> Chạy <code>proxvn</code> không kèm tham số (hoặc nhấp đúp file trên Windows), chương trình sẽ hỏi từng bước bạn muốn chia sẻ gì.</p></div>
+<div class="callout ok"><p><b>Không nhớ lệnh?</b> Chạy <code>proxvn</code> trong terminal, không kèm tham số. Nếu chưa có file cấu hình, chương trình sẽ hỏi từng bước; nếu đã có thì dùng cấu hình đã lưu.</p></div>
 <h2 id="che-do">3. Các chế độ</h2>
 <div class="table-wrap"><table>
 <tr><th>Bạn muốn</th><th>Lệnh</th><th>Kết quả</th></tr>
@@ -268,52 +282,67 @@ def build_docs_vi():
 <tr><td>SSH, Remote Desktop, database</td><td><code>proxvn tcp 22</code></td><td><code>__TUNNEL_HOST__:PORT</code></td></tr>
 <tr><td>Server game (Minecraft, Palworld)</td><td><code>proxvn udp 19132</code></td><td><code>__TUNNEL_HOST__:PORT</code> (UDP)</td></tr>
 <tr><td>Chia sẻ thư mục</td><td><code>proxvn share ./tai-lieu</code></td><td>Link web + WebDAV có mật khẩu</td></tr>
+<tr><td>Không cài gì, chỉ dùng <code>ssh</code></td><td><code>ssh __SSH_P__-R0:localhost:3000 __TUNNEL_HOST__</code></td><td><code>https://xxx.__HTTP_DOMAIN__</code> · <a href="/docs/ssh">xem thêm</a></td></tr>
 </table></div>
 <h2 id="tiep">4. Tiếp theo</h2>
+<p>Cần từng bước kèm kiểm tra kết quả? Đọc <a href="/docs/client">hướng dẫn client đầy đủ</a>, <a href="/blog/run-client">bài thực hành chạy client</a> hoặc <a href="/blog/self-host-server">bài thực hành tự host server trên VPS</a>. Mỗi trang có nút EN/VI để chuyển sang đúng bản dịch tương ứng.</p>
 <ul>
-<li><a href="/docs/account">Tạo tài khoản miễn phí</a> để giữ tên miền con cố định và chạy nhiều tunnel hơn.</li>
+<li><a href="/docs/account">Tạo tài khoản miễn phí</a> để giữ tên miền con cố định và quản lý tunnel theo giới hạn tài khoản.</li>
 <li><a href="/docs/webhook">Test webhook payOS, VNPay, MoMo, Stripe</a> ngay trên máy local.</li>
 <li><a href="/docs/mcp">Dùng ProxVN trong Claude Code, Cursor</a> qua MCP.</li>
-<li><a href="/docs/self-host">Tự dựng server riêng</a> trên VPS của bạn bằng một lệnh.</li>
+<li><a href="/docs/self-host">Tự dựng server riêng</a>: DNS, cổng mạng, cài đặt, chứng chỉ, client, sao lưu và nâng cấp.</li>
 </ul>""")
 
     docs_page("cli", "Lệnh & tùy chọn CLI", "Toàn bộ lệnh, tham số và file cấu hình của ProxVN client: http, tcp, udp, share, login, mcp, chạy nền và tự khởi động.", f"""
 <h1>Lệnh &amp; tùy chọn CLI</h1>
 <p class="lead">Mọi thứ đều có giá trị mặc định hợp lý, nên phần lớn thời gian bạn chỉ cần <code>proxvn http &lt;port&gt;</code>.</p>
+<p>Trang này là bảng tham chiếu. Xem <a href="/docs/client">hướng dẫn client đầy đủ</a> để cài đặt, kiểm tra localhost, đăng nhập, chạy nền và gỡ cài đặt từng bước.</p>
+<div class="callout warn"><p><b>Nâng cấp từ 8.x lên 9.x:</b> nâng cấp server và mọi client cùng đợt. Toàn bộ client TCP, HTTP và UDP bản 8.x không tương thích với bản này. Phiên Console cũ cần đăng nhập lại; đổi mật khẩu cũng vô hiệu hóa các phiên của tài khoản đó.</p></div>
 <h2 id="lenh">Lệnh</h2>
 <div class="table-wrap"><table>
 <tr><th>Lệnh</th><th>Mô tả</th></tr>
-<tr><td><code>proxvn</code></td><td>Trình hướng dẫn từng bước (dành cho người mới)</td></tr>
+<tr><td><code>proxvn</code></td><td>Hướng dẫn từng bước khi chạy trong terminal và chưa có file cấu hình; nếu đã có thì dùng cấu hình đó</td></tr>
 <tr><td><code>proxvn http &lt;port&gt;</code></td><td>Tunnel HTTP/HTTPS, hỗ trợ WebSocket, SSE, upload lớn</td></tr>
 <tr><td><code>proxvn tcp &lt;port&gt;</code></td><td>Tunnel TCP thuần (SSH, RDP, MySQL, PostgreSQL, Redis…)</td></tr>
 <tr><td><code>proxvn udp &lt;port&gt;</code></td><td>Tunnel UDP mã hóa AES-GCM cho game và ứng dụng realtime</td></tr>
 <tr><td><code>proxvn share &lt;thư-mục&gt;</code></td><td>Chia sẻ thư mục qua web và WebDAV, tự tạo mật khẩu</td></tr>
 <tr><td><code>proxvn login &lt;api-key&gt;</code></td><td>Gắn tunnel với tài khoản (lấy key trong Console)</td></tr>
-<tr><td><code>proxvn logout</code></td><td>Xóa API key khỏi máy</td></tr>
+<tr><td><code>proxvn logout</code></td><td>Xóa API key trong <code>~/.proxvn/config.json</code>; không xóa key trong biến môi trường hoặc file khác</td></tr>
+<tr><td><code>proxvn lang en|vi</code></td><td>Đổi ngôn ngữ CLI</td></tr>
 <tr><td><code>proxvn mcp</code></td><td>Chạy MCP server cho AI agent</td></tr>
 <tr><td><code>proxvn version</code></td><td>Xem phiên bản</td></tr>
 </table></div>
 <h2 id="tuy-chon">Tùy chọn</h2>
 <div class="table-wrap"><table>
 <tr><th>Tùy chọn</th><th>Mặc định</th><th>Ý nghĩa</th></tr>
+<tr><td><code>--config</code></td><td>tự tìm</td><td>Đọc giá trị mặc định từ file JSON chỉ định</td></tr>
+<tr><td><code>--proto</code></td><td><code>tcp</code></td><td><code>http</code>, <code>tcp</code> hoặc <code>udp</code>; thường do lệnh con chọn</td></tr>
+<tr><td><code>--port</code></td><td><code>80</code></td><td>Port local; cũng có thể truyền bằng tham số vị trí</td></tr>
+<tr><td><code>--token</code></td><td>biến môi trường/cấu hình</td><td>API key tài khoản; không có key thì chạy ẩn danh</td></tr>
 <tr><td><code>--subdomain</code></td><td>ngẫu nhiên</td><td>Tên miền con mong muốn cho HTTP (3–32 ký tự a-z, 0-9, -)</td></tr>
 <tr><td><code>--host</code></td><td><code>localhost</code></td><td>Chuyển tới máy khác trong mạng LAN, ví dụ <code>192.168.1.10</code></td></tr>
-<tr><td><code>--server</code></td><td><code>__TUNNEL_HOST__:__TUNNEL_PORT__</code></td><td>Địa chỉ server tunnel (khi tự host)</td></tr>
+<tr><td><code>--server</code></td><td><code>tunnel.proxvn.io.vn:8882</code></td><td>Địa chỉ server tunnel; cần đặt khi tự host</td></tr>
 <tr><td><code>--cert-pin</code></td><td>tự động</td><td>Ghi đè pin chứng chỉ server. Thường không cần: server chính thức đã được ghim sẵn trong client, server tự host được ghi nhớ ở lần kết nối đầu</td></tr>
+<tr><td><code>--insecure</code></td><td><code>false</code></td><td>Tắt xác minh chứng chỉ, kể cả ghim pin; chỉ dùng để thử nghiệm</td></tr>
 <tr><td><code>--id</code></td><td>tên máy</td><td>Tên hiển thị trong Console</td></tr>
 <tr><td><code>--ui=false</code></td><td><code>true</code></td><td>Tắt giao diện terminal, chỉ in log (dùng khi chạy nền)</td></tr>
-<tr><td><code>--permissions</code></td><td><code>rw</code></td><td>Quyền chia sẻ thư mục: <code>r</code>, <code>rw</code>, <code>rwx</code></td></tr>
+<tr><td><code>--lang</code></td><td>tự nhận</td><td><code>en</code> hoặc <code>vi</code>; cũng hỗ trợ <code>PROXVN_LANG</code></td></tr>
+<tr><td><code>--file</code></td><td>tắt</td><td>Chia sẻ thư mục, tương đương <code>proxvn share &lt;thư-mục&gt;</code></td></tr>
+<tr><td><code>--permissions</code></td><td><code>rw</code></td><td><code>r</code> chỉ đọc; <code>rw</code> có ghi/xóa; <code>rwx</code> hiện có cùng thao tác file và không chạy chương trình</td></tr>
 <tr><td><code>--user</code>, <code>--pass</code></td><td><code>proxvn</code>, tự tạo</td><td>Tài khoản truy cập thư mục chia sẻ</td></tr>
 </table></div>
 <h2 id="config">File cấu hình</h2>
-<p>ProxVN đọc <code>~/.proxvn/config.json</code> hoặc <code>proxvn.json</code> đặt cạnh file chạy. Thứ tự ưu tiên: <b>tham số dòng lệnh &gt; file cấu hình &gt; mặc định</b>.</p>
+<p>ProxVN dùng file JSON đầu tiên đọc được và hợp lệ: đường dẫn <code>--config</code> chỉ định; nếu không có thì lần lượt thử <code>PROXVN_CONFIG</code>, <code>proxvn.json</code> cạnh file chạy, <code>proxvn.json</code> trong thư mục làm việc, rồi <code>~/.proxvn/config.json</code>. Các file không được gộp. Khi chỉ định <code>--config</code>, chương trình không tìm tiếp ở vị trí khác.</p>
+<p>Tham số dòng lệnh ghi đè file cấu hình, file cấu hình ghi đè mặc định. API key có thứ tự <code>--token</code> → <code>PROXVN_TOKEN</code> → <code>token</code> trong file. Ngôn ngữ có thứ tự <code>--lang</code> → <code>PROXVN_LANG</code> → <code>lang</code> trong file → <code>LC_ALL</code>/<code>LC_MESSAGES</code>/<code>LANG</code>, cuối cùng là tiếng Anh. Mặc định chuyển tiếp tới <code>localhost:80</code>, giao thức TCP, bật giao diện terminal.</p>
 {pre('''{
   "server": "__TUNNEL_HOST__:__TUNNEL_PORT__",
   "proto": "http",
   "port": 3000,
   "subdomain": "myshop",
+  "lang": "vi",
   "token": "pvn_xxx (do proxvn login ghi vào)"
 }''')}
+<p>Thứ tự chọn pin là <code>cert_pin</code> chỉ định qua tham số/cấu hình, pin tích hợp cho server chính thức, rồi mục host:port trong <code>~/.proxvn/known_servers.json</code>. Server tự host mới được tin cậy ở lần đầu; hãy đối chiếu fingerprint SHA-256 ban đầu qua kênh đáng tin cậy khi cần xác thực độc lập.</p>
 <h2 id="chay-nen">Chạy nền &amp; tự khởi động</h2>
 <h3>Linux (systemd)</h3>
 {pre('''# /etc/systemd/system/proxvn-myapp.service
@@ -329,38 +358,59 @@ User=youruser
 
 [Install]
 WantedBy=multi-user.target''')}
-{cmd("sudo systemctl enable --now proxvn-myapp")}
+<p>Thay <code>youruser</code> bằng tài khoản Linux đã cài và đăng nhập ProxVN. Dùng <code>command -v proxvn</code> để điền đúng đường dẫn tuyệt đối ở <code>ExecStart</code>; installer có thể cài vào <code>~/.local/bin</code>. Nếu cần API key, chỉ định file cấu hình tuyệt đối của đúng tài khoản qua <code>--config</code>. Xem <a href="/docs/client#background">ví dụ chạy nền đầy đủ</a>.</p>
+{pre('''sudo systemctl daemon-reload
+sudo systemctl enable --now proxvn-myapp
+sudo systemctl status proxvn-myapp --no-pager
+sudo journalctl -u proxvn-myapp -n 50 --no-pager''')}
 <h3>Windows</h3>
 <p>Tạo shortcut tới <code>proxvn.exe http 3000 --ui=false</code> trong thư mục <code>shell:startup</code>, hoặc dùng Task Scheduler với trigger "At log on".</p>
 <h3>Docker Compose</h3>
+<p>Chuẩn bị trên máy Linux hoặc môi trường Linux/WSL2 có cùng kiến trúc với container. Chạy các lệnh sau trong thư mục dự án Compose; trình cài tự chọn bản Linux phù hợp và kiểm tra SHA-256 trước khi chép chương trình vào file được mount. Không dùng file chạy Windows/macOS cho container Linux.</p>
+{pre('''curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+install -m 0755 "$(command -v proxvn)" ./proxvn-linux
+./proxvn-linux version''')}
+<p>Nhấn <code>q</code> để thoát <code>less</code> sau khi đọc script. Ghép service dưới đây vào Compose đã có service <code>web</code> nghe cổng 80 trên cùng network:</p>
 {pre('''services:
   tunnel:
     image: alpine:3.20
-    command: sh -c "wget -qO /proxvn https://__SITE_DOMAIN__/bin/client/proxvn-linux-amd64 && chmod +x /proxvn && /proxvn http web:80 --ui=false"
+    volumes:
+      - ./proxvn-linux:/usr/local/bin/proxvn:ro
+    command: ["/usr/local/bin/proxvn", "http", "80", "--host", "web", "--ui=false"]
     restart: unless-stopped''')}
+<p>File <code>./proxvn-linux</code> phải giữ cùng kiến trúc với container. Port và <code>--host</code> là hai tham số riêng. Container kết nối ra server; không cần publish cổng của client. Xem <a href="/docs/client#install">hướng dẫn cài và kiểm tra</a> nếu bước chuẩn bị chưa thành công.</p>
 <h2 id="tu-ket-noi">Tự kết nối lại</h2>
-<p>Khi mất mạng, client tự kết nối lại theo backoff (2s → 30s) và <b>giữ nguyên tên miền con / port</b> trong 10 phút, nên link bạn đã gửi đi vẫn dùng được.</p>""")
+<p>Khi mất mạng, client thử lại từ 2 đến 30 giây kèm độ trễ ngẫu nhiên; chế độ chia sẻ thư mục dùng 3 đến 30 giây. Địa chỉ được giữ 10 phút cho khách hoặc 24 giờ cho tunnel gắn tài khoản. Xem <a href="/docs/addresses">quy tắc địa chỉ và kết nối lại</a>.</p>""")
 
-    docs_page("account", "Tài khoản & tên miền cố định", "Tạo tài khoản ProxVN miễn phí để giữ tên miền con cố định, theo dõi tunnel trong Console và tăng giới hạn.", f"""
+    docs_page("account", "Tài khoản & tên miền cố định", "Tạo tài khoản ProxVN miễn phí để giữ tên miền con, quản lý tunnel, xác thực email và khôi phục mật khẩu.", f"""
 <h1>Tài khoản &amp; tên miền cố định</h1>
-<p class="lead">Bạn dùng ProxVN được mà không cần tài khoản. Tài khoản miễn phí giúp bạn <b>giữ tên miền con cố định</b>, xem và tắt tunnel từ trình duyệt, và được giới hạn cao hơn.</p>
+<p class="lead">Bạn dùng ProxVN được mà không cần tài khoản. Tài khoản miễn phí giúp bạn <b>giữ tên miền con cố định</b>, xem và tắt tunnel từ trình duyệt, với giới hạn riêng hiển thị trong Console.</p>
 <h2 id="tao">1. Tạo tài khoản</h2>
 <p>Mở <a href="/console/">Console</a>, chọn <b>Đăng ký</b>, nhập tên đăng nhập, email và mật khẩu.</p>
+<p>Quản trị viên có thể tắt đăng ký. Khi SMTP hoạt động, server gửi liên kết xác thực có hiệu lực 24 giờ. Nếu chính sách bắt buộc xác thực email đang bật, tài khoản thường chưa xác thực chưa thể đăng nhập hoặc dùng các tính năng tài khoản; quản trị viên vẫn có thể đăng nhập. Khi chính sách tắt, bạn vẫn có thể dùng tài khoản chưa xác thực. Nếu chưa nhận được thư, tại màn hình đăng nhập nhập tên đăng nhập hoặc email rồi chọn <b>Gửi lại email xác thực</b>. Nút chờ 60 giây giữa các lần gửi; nếu dịch vụ mail đang tắt hoặc chưa sẵn sàng, thư mới không thể gửi. Bạn vẫn có thể mở liên kết đã nhận trước đó rồi làm mới trạng thái trong Console.</p>
 <h2 id="login">2. Đăng nhập trên máy</h2>
 <p>Trong Console, vào mục <b>Tài khoản → API key</b>, sao chép lệnh rồi chạy một lần:</p>
 {cmd("proxvn login pvn_xxxxxxxxxxxxxxxx")}
-<p>Key được lưu ở <code>~/.proxvn/config.json</code> (quyền 600). Từ lần chạy sau, mọi tunnel sẽ tự gắn với tài khoản của bạn.</p>
+<p>Key được lưu ở <code>~/.proxvn/config.json</code> (quyền 600) và được dùng khi đây là file cấu hình đang có hiệu lực. File <code>proxvn.json</code> cạnh binary/trong thư mục chạy hoặc <code>PROXVN_CONFIG</code> có thể được ưu tiên; các file không được gộp. <code>PROXVN_TOKEN</code> và <code>--token</code> cũng có thể ghi đè key. Xem <a href="/docs/client#config">cách chọn cấu hình rõ ràng</a>. <code>proxvn logout</code> chỉ xóa key trong file người dùng, không xóa biến môi trường hoặc key ở file khác.</p>
 <h2 id="subdomain">3. Đăng ký tên miền con cố định</h2>
 <p>Trong Console, vào <b>Tên miền</b> và đăng ký ví dụ <code>myshop</code>. Từ đó chỉ tài khoản của bạn mới dùng được <code>https://myshop.__HTTP_DOMAIN__</code>:</p>
 {cmd("proxvn http 3000 --subdomain myshop")}
 <div class="callout"><p>Mỗi tài khoản có số lượng tên miền và tunnel đồng thời giới hạn (hiển thị trong Console). Các tên như <code>www</code>, <code>api</code>, <code>admin</code> được hệ thống giữ lại.</p></div>
 <h2 id="console">4. Quản lý trong Console</h2>
-<ul><li>Xem các tunnel đang chạy, băng thông và số kết nối theo thời gian thực.</li><li>Tắt tunnel từ xa.</li><li>Tạo lại API key nếu bị lộ (key cũ mất hiệu lực ngay).</li><li>Đổi mật khẩu.</li></ul>""")
+<ul><li>Xem các tunnel đang chạy, băng thông và số kết nối theo thời gian thực.</li><li>Tắt tunnel từ xa.</li><li>Tạo lại API key nếu bị lộ (key cũ mất hiệu lực ngay).</li><li>Xem email và trạng thái xác thực, gửi lại email xác thực khi mail sẵn sàng, làm mới trạng thái sau khi mở liên kết; xem hồ sơ và đổi mật khẩu. Đổi mật khẩu vô hiệu hóa các phiên Console/API đang có.</li></ul>
+<h2 id="khoi-phuc">5. Email và khôi phục mật khẩu</h2>
+<p>Chọn <a href="/console/#/forgot">Quên mật khẩu?</a> tại màn hình đăng nhập. Khi SMTP hoạt động, server gửi liên kết dùng một lần có hiệu lực 30 phút. Phản hồi không tiết lộ tài khoản có tồn tại hay không. Nếu SMTP chưa được cấu hình hoặc mail tạm thời không khả dụng, yêu cầu gửi/reset sẽ báo mail chưa sẵn sàng; hãy liên hệ quản trị viên.</p>
+<p>Khi bật SMTP, hộp thư đã xác thực có thể nhận cảnh báo đăng nhập từ IP lạ, đổi/đặt lại mật khẩu, đổi email và đổi API key, theo cài đặt cảnh báo của quản trị viên. Thư thông báo chỉ gửi tới email đã xác thực và đồng ý nhận tin; liên kết hủy đăng ký trong thư tắt thông báo nhưng không tắt email bảo mật.</p>
+<h3 id="profile-api">Email và hồ sơ qua API</h3>
+<p>Console hiện cho xem email/trạng thái xác thực, yêu cầu gửi lại liên kết khi dịch vụ mail sẵn sàng, làm mới trạng thái sau khi xác thực và đổi mật khẩu. Các endpoint hồ sơ dưới đây cần Bearer token Console. <code>GET /api/profile</code> trả trạng thái xác thực và địa chỉ email đang chờ (nếu có). <code>PUT /api/profile/email</code> nhận <code>email</code> cùng <code>password</code> hiện tại; server cần SMTP hoạt động để gửi liên kết xác nhận 24 giờ. Trước khi xác nhận, email hiện tại vẫn là email của tài khoản. Người dùng mở liên kết xác nhận để áp dụng email mới; liên kết dùng một lần và hết hạn sau 24 giờ. Có thể hủy yêu cầu đang chờ bằng <code>DELETE /api/profile/email</code>. Máy chủ giới hạn gửi lại trong 60 giây; khi SMTP tắt hoặc không khả dụng, yêu cầu đổi email/gửi xác thực trả lỗi và email hiện tại không đổi. <code>POST /api/profile/resend-verification</code> gửi lại thư cho tài khoản chưa xác thực; <code>PUT /api/profile/prefs</code> nhận <code>lang</code> (<code>en</code>/<code>vi</code>) và <code>marketing_opt_in</code>. <code>GET /api/profile/export</code> tải JSON gồm hồ sơ, tunnel và tên miền đã giữ, không chứa mật khẩu hay API key. Hiện không có thao tác tự xóa tài khoản dành cho người dùng trong trang hoặc API hồ sơ.</p>""")
 
-    docs_page("console", "Console – trang quản lý tunnel", "Console của ProxVN: xem tunnel realtime, đăng ký tên miền cố định, quản lý API key; dành cho admin: số liệu hệ thống, người dùng, chặn IP, port, quảng cáo và SEO.", f"""
-<h1>Console</h1>
-<p class="lead">Console tại <a href="/console/">/console/</a> là trang quản lý trên trình duyệt, dùng tốt trên cả điện thoại. Giao diện đổi theo quyền: người dùng thấy không gian của mình, admin thấy thêm phần quản trị hệ thống. Hỗ trợ tiếng Anh/tiếng Việt và giao diện sáng/tối.</p>
-<figure class="shot"><img src="/assets/img/screens/console-system.webp?v={V}" alt="Console – tổng quan hệ thống" loading="lazy" width="1440" height="900"><figcaption>Tổng quan hệ thống: tunnel, kết nối, CPU, RAM, băng thông theo thời gian thực.</figcaption></figure>
+    docs_page("console", "Trang quản lý tài khoản", "Cách đăng nhập, xem kết nối của mình, giữ tên dễ nhớ, xác thực email và bảo vệ khóa kết nối ProxVN.", f"""
+<h1>Trang quản lý tài khoản</h1>
+<p class="lead">Console là tên trang quản lý tại <a href="/console/">/console/</a>, mở bằng trình duyệt trên máy tính hoặc điện thoại. Nó khác với cửa sổ gõ lệnh. Đăng nhập cùng tài khoản có khóa kết nối đang dùng trên client để quản lý phần việc của mình.</p>
+<p>Chọn EN/VI để đổi ngôn ngữ. Nếu được yêu cầu xác thực email, mở thư gửi tới hộp thư đã đăng ký và làm theo hướng dẫn. Không gửi mật khẩu hoặc API key (khóa nhận diện tài khoản cho chương trình client) cho người khác. <a href="/docs/glossary">Giải thích các từ ngữ</a>.</p>
 <h2 id="nguoi-dung">Dành cho người dùng</h2>
 <div class="table-wrap"><table>
 <tr><th>Mục</th><th>Chức năng</th></tr>
@@ -368,18 +418,12 @@ WantedBy=multi-user.target''')}
 <tr><td><b>Tên miền</b></td><td>Đăng ký / thu hồi tên miền con cố định, kèm lệnh sử dụng sẵn để sao chép.</td></tr>
 <tr><td><b>Tài khoản &amp; API key</b></td><td>Lệnh <code>proxvn login</code> có sẵn key, nút tạo key mới (key cũ mất hiệu lực ngay), lệnh nhanh cho từng chế độ, đổi mật khẩu.</td></tr>
 </table></div>
-<figure class="shot"><img src="/assets/img/screens/console-mine.webp?v={V}" alt="Console – tunnel của tôi" loading="lazy" width="1440" height="900"></figure>
 <h2 id="admin">Dành cho quản trị viên</h2>
-<div class="table-wrap"><table>
-<tr><th>Mục</th><th>Chức năng</th></tr>
-<tr><td><b>Tổng quan hệ thống</b></td><td>Số tunnel theo giao thức, kết nối đang mở, CPU/RAM máy chủ và tiến trình, goroutine, file descriptor, dung lượng đĩa, port còn trống, biểu đồ băng thông và số tunnel trong 6 giờ. Cập nhật mỗi 2 giây qua WebSocket.</td></tr>
-<tr><td><b>Tất cả tunnel</b></td><td>Tìm kiếm, lọc theo HTTP/TCP/UDP, xem chủ sở hữu, IP, phiên bản client. <b>Ngắt kết nối</b> và tùy chọn <b>chặn IP</b> 1 giờ – 30 ngày.</td></tr>
-<tr><td><b>Người dùng</b></td><td>Tạo, xóa, cấp/hạ quyền admin, tạo lại API key, xem số tunnel đang chạy của từng người.</td></tr>
-<tr><td><b>Bảo mật &amp; port</b></td><td>Danh sách IP bị chặn (thêm/bỏ), tên miền cố định của mọi người dùng (thu hồi), dải port: số đang dùng, loại trừ, port bận trên máy.</td></tr>
-<tr><td><b>Quảng cáo, SEO &amp; chính sách</b></td><td>Bật Google AdSense (tự sinh <code>ads.txt</code>), slot quảng cáo, Google Analytics, mã xác minh Search Console/Bing, ô tài trợ (hiện trên web và CLI), thanh thông báo, email liên hệ/báo lạm dụng, link ủng hộ; bật/tắt đăng ký, giới hạn tunnel và tên miền mỗi tài khoản, số ngày tự thu hồi tên miền không dùng. Áp dụng ngay, không cần khởi động lại.</td></tr>
-</table></div>
-<figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v={V}" alt="Console – tất cả tunnel" loading="lazy" width="1440" height="900"></figure>
-<div class="callout"><p>Console dùng chính sách bảo mật nội dung (CSP) nghiêm ngặt, không tải script bên thứ ba, không có quảng cáo hay theo dõi. Phiên đăng nhập hết hạn sau 24 giờ.</p></div>""")
+<p>Quản trị viên là người vận hành máy chủ, có quyền xử lý lạm dụng, quản lý tài khoản và thay chính sách sử dụng. Những chức năng này yêu cầu quyền quản trị ở máy chủ; tài khoản thông thường chỉ quản lý kết nối và thông tin của mình.</p>
+<p>Nếu chỉ dùng dịch vụ công cộng, bạn không cần thiết lập hệ thống, email hay quảng cáo. Nếu tự vận hành, dùng <a href="/docs/self-host">tài liệu máy chủ riêng</a> để chuẩn bị quyền truy cập và dữ liệu sao lưu.</p>
+<h3 id="san-sang">Kiểm tra cấu hình và gửi trang tìm kiếm</h3>
+<p>Người vận hành kiểm tra website, thông tin liên hệ và chính sách tại phần cài đặt sau khi đăng nhập bằng quyền quản trị. Việc lưu quảng cáo hoặc gửi trang tới công cụ tìm kiếm không bảo đảm được phê duyệt, xuất hiện trên kết quả tìm kiếm hay có doanh thu.</p>
+<div class="callout"><p>Luôn giữ riêng mật khẩu và khóa kết nối. Khi dùng máy công cộng, đăng xuất sau khi xong; nếu khóa bị lộ, tạo khóa mới và cập nhật client. Đổi mật khẩu sẽ vô hiệu hóa các phiên đăng nhập đang có của tài khoản.</p></div>""")
 
     docs_page("addresses", "Địa chỉ, port & kết nối lại", "Cách ProxVN cấp tên miền con và port, giữ địa chỉ khi mất mạng hoặc server khởi động lại, và giải phóng địa chỉ khi không còn dùng.", f"""
 <h1>Địa chỉ, port &amp; kết nối lại</h1>
@@ -415,8 +459,9 @@ WantedBy=multi-user.target''')}
 <tr><td>Tunnel đồng thời</td><td>20 / IP</td><td>10 / tài khoản (admin chỉnh được)</td></tr>
 <tr><td>Tên miền cố định</td><td>—</td><td>3</td></tr>
 <tr><td>Giữ địa chỉ khi mất kết nối</td><td>10 phút</td><td>24 giờ</td></tr>
-<tr><td>Tốc độ truy cập vào tunnel HTTP</td><td colspan="2">100 request/giây cho mỗi IP người xem (chống flood)</td></tr>
-</table></div>""")
+<tr><td>Tốc độ yêu cầu HTTP</td><td colspan="2">Giới hạn theo từng IP người xem và theo đợt truy cập ngắn, do người vận hành đặt</td></tr>
+</table></div>
+<p>Đây là mặc định của phần mềm; người vận hành có thể thay đổi. Xem giới hạn tài khoản hiện tại trong trang quản lý. Giới hạn request giảm một phần lạm dụng ở ứng dụng, không ngăn được DDoS làm nghẽn đường truyền Internet. Khi tự vận hành server, xem <a href="/docs/self-host#ports">phạm vi mở cổng và bảo vệ mạng</a>.</p>""")
 
     docs_page("webhook", "Test webhook payOS, VNPay, MoMo, Stripe trên localhost", "Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.", f"""
 <h1>Test webhook thanh toán trên localhost</h1>
@@ -473,16 +518,20 @@ app.listen(8000);''')}
 {cmd("proxvn share ./tai-lieu")}
 <p>ProxVN tự tạo mật khẩu ngẫu nhiên và in ra link. Muốn chỉ cho xem và tải về:</p>
 {cmd("proxvn share ./tai-lieu --permissions r")}
+<h2 id="quyen">Quyền truy cập</h2>
+<p>Mặc định <code>rw</code> cho phép duyệt, tải xuống, tải lên, tạo thư mục, xóa, sao chép và di chuyển file. Chọn <code>r</code> nếu người nhận chỉ được xem và tải xuống. <code>rwx</code> hiện cho phép cùng thao tác file như <code>rw</code>, không thực thi file hay lệnh shell.</p>
 <h2 id="mount">Gắn thành ổ đĩa mạng</h2>
 {pre('''# Windows
-net use Z: https://xxxx.__HTTP_DOMAIN__/webdav /user:proxvn MAT_KHAU
+net use Z: https://xxxx.__HTTP_DOMAIN__/webdav /user:proxvn *
 
 # macOS: Finder → Go → Connect to Server
 https://xxxx.__HTTP_DOMAIN__/webdav
 
 # Linux
 sudo apt install davfs2
+sudo mkdir -p /mnt/proxvn
 sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
+<p>Thay <code>xxxx</code> bằng tên thực tế được client in ra. Trên Windows, dấu <code>*</code> yêu cầu nhập mật khẩu khi được hỏi; trên Linux, nhập tài khoản/mật khẩu chia sẻ khi mount yêu cầu.</p>
 <h2 id="bao-mat">Bảo mật</h2>
 <ul><li>Truy cập luôn đi qua HTTPS và yêu cầu mật khẩu.</li><li>Đường dẫn bị giới hạn trong thư mục được chia sẻ (chống path traversal).</li><li>Tắt cửa sổ là chia sẻ dừng ngay lập tức.</li></ul>""")
 
@@ -495,7 +544,7 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 <tr><td><code>start_tunnel</code></td><td>Mở tunnel <code>http</code>/<code>tcp</code>/<code>udp</code> cho một port, trả về URL công khai</td></tr>
 <tr><td><code>list_tunnels</code></td><td>Liệt kê tunnel đang mở</td></tr>
 <tr><td><code>stop_tunnel</code></td><td>Đóng tunnel theo id</td></tr>
-<tr><td><code>check_local_port</code></td><td>Kiểm tra ứng dụng local đã chạy chưa</td></tr>
+<tr><td><code>check_local_port</code></td><td>Kiểm tra kết nối TCP tới ứng dụng local; không chứng minh dịch vụ UDP đang hoạt động</td></tr>
 <tr><td><code>server_status</code></td><td>Trạng thái server ProxVN</td></tr>
 </table></div>
 <h2 id="claude-code">Claude Code</h2>
@@ -506,49 +555,10 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
     "proxvn": { "command": "proxvn", "args": ["mcp"] }
   }
 }''')}
-<p>Nếu đã chạy <code>proxvn login</code>, các tunnel do agent mở cũng gắn với tài khoản của bạn. Khi dùng server riêng, thêm <code>"--server", "tunnel.domain-cua-ban:8882"</code> vào <code>args</code>.</p>
+<p>Ở bản 9.x, tunnel tạo bằng MCP chạy ẩn danh; MCP chưa chuyển tiếp API key từ <code>proxvn login</code>. Dùng CLI thông thường nếu cần tunnel gắn tài khoản/tên miền đã giữ. Khi dùng server riêng, thêm <code>"--server", "tunnel.example.com:8882", "--cert-pin", "PIN_SHA256_DA_XAC_MINH"</code> sau <code>"mcp"</code> trong <code>args</code>; xem <a href="/docs/self-host#client">cách lấy pin server riêng</a>.</p>
 <div class="callout warn"><p>Tunnel mở ra là công khai. Chỉ cho agent mở tunnel tới ứng dụng dev, không mở dịch vụ chứa dữ liệu thật.</p></div>""")
 
-    docs_page("self-host", "Tự dựng server ProxVN trên VPS", "Cài ProxVN Server trên VPS Ubuntu/Debian bằng một lệnh: HTTPS wildcard qua Cloudflare, systemd, tối ưu kernel, tự bỏ qua port đang dùng.", f"""
-<h1>Tự dựng server trên VPS</h1>
-<p class="lead">Chạy ProxVN cho riêng công ty hoặc cộng đồng của bạn. Yêu cầu tối thiểu: VPS 1 vCPU / 1 GB RAM, Ubuntu 22.04+ hoặc Debian 12+, và một tên miền quản lý trên Cloudflare.</p>
-<h2 id="dns">1. DNS trên Cloudflare</h2>
-<div class="table-wrap"><table>
-<tr><th>Loại</th><th>Tên</th><th>Giá trị</th><th>Proxy</th><th>Dùng cho</th></tr>
-<tr><td>A</td><td><code>@</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Website, Console</td></tr>
-<tr><td>A</td><td><code>*</code></td><td>IP VPS</td><td>Bật (mây cam)</td><td>Tunnel HTTP <code>*.domain</code></td></tr>
-<tr><td>A</td><td><code>tunnel</code></td><td>IP VPS</td><td><b>Tắt</b> (mây xám)</td><td>Client kết nối :8882 + TCP/UDP</td></tr>
-</table></div>
-<p>Trong <b>SSL/TLS → Overview</b>, chọn chế độ <b>Full</b>. Server tự tạo chứng chỉ origin, bạn không cần tạo chứng chỉ thủ công.</p>
-<h2 id="cai">2. Cài server bằng một lệnh</h2>
-{cmd("curl -fsSL https://__SITE_DOMAIN__/install-server.sh | sudo bash -s -- --domain example.com")}
-<p>Script sẽ:</p>
-<ul>
-<li>Tạo user hệ thống <code>proxvn</code> và thư mục <code>/opt/proxvn</code>.</li>
-<li>Tạo cấu hình <code>/etc/proxvn/proxvn.env</code> với JWT secret và mật khẩu admin ngẫu nhiên.</li>
-<li><b>Tự liệt kê các port đang được dịch vụ khác dùng</b> và ghi vào <code>PORT_EXCLUDE</code>. Ngoài ra lúc chạy, server luôn kiểm tra và bỏ qua port bận.</li>
-<li>Cài service systemd có giới hạn RAM/CPU, tự khởi động lại và sandbox bảo mật.</li>
-<li>Tinh chỉnh kernel (BBR, backlog, buffer UDP, file descriptors) mà không đụng tới cấu hình của dịch vụ khác.</li>
-</ul>
-<h2 id="mo-port">3. Mở firewall (nếu có)</h2>
-{pre('''sudo ufw allow 443/tcp
-sudo ufw allow 8882/tcp
-sudo ufw allow 8882/udp
-sudo ufw allow 10000:20000/tcp
-sudo ufw allow 10000:20000/udp''')}
-<h2 id="cau-hinh">4. Cấu hình chính</h2>
-<div class="table-wrap"><table>
-<tr><th>Biến</th><th>Ví dụ</th><th>Ý nghĩa</th></tr>
-<tr><td><code>HTTP_DOMAIN</code></td><td><code>example.com</code></td><td>Tunnel HTTP có dạng <code>https://id.example.com</code></td></tr>
-<tr><td><code>PUBLIC_HOST</code></td><td><code>tunnel.example.com</code></td><td>Địa chỉ hiển thị cho tunnel TCP/UDP</td></tr>
-<tr><td><code>PUBLIC_PORT_START/END</code></td><td><code>10000</code> / <code>20000</code></td><td>Dải port công khai</td></tr>
-<tr><td><code>PORT_EXCLUDE</code></td><td><code>3000,18787</code></td><td>Port không bao giờ cấp cho tunnel</td></tr>
-<tr><td><code>MAX_TUNNELS_PER_IP</code></td><td><code>20</code></td><td>Giới hạn tunnel cho khách chưa đăng nhập</td></tr>
-<tr><td><code>DASHBOARD_BIND</code></td><td><code>127.0.0.1</code></td><td>Không mở cổng 8881 ra ngoài</td></tr>
-</table></div>
-<p>Sau khi sửa file cấu hình: <code>sudo systemctl restart proxvn</code>. Xem log: <code>journalctl -u proxvn -f</code>.</p>
-<h2 id="console">5. Đăng nhập Console</h2>
-<p>Client tự tin cậy server của bạn ở lần kết nối đầu và từ chối kết nối nếu chứng chỉ thay đổi, nên không cần phát mã pin cho người dùng. Mở <code>https://example.com/console/</code>. Mật khẩu admin ban đầu được lưu ở <code>/var/lib/proxvn/admin-password.txt</code>; hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên.</p>""")
+    build_server_guide(sys.modules[__name__])
 
     docs_page("troubleshooting", "Xử lý sự cố", "Cách xử lý các lỗi thường gặp với ProxVN: không kết nối được server, 502 local service, subdomain bị đổi, game lag, rate limit.", f"""
 <h1>Xử lý sự cố</h1>
@@ -557,11 +567,11 @@ sudo ufw allow 10000:20000/udp''')}
 <h2 id="404">"Tunnel không hoạt động" (404)</h2>
 <p>Không có client nào đang giữ tên miền con đó: cửa sổ ProxVN đã bị đóng, hoặc máy đang kết nối lại. Chạy lại lệnh là xong.</p>
 <h2 id="connect">Không kết nối được server</h2>
-<ul><li>Kiểm tra mạng có chặn cổng <code>__TUNNEL_PORT__</code>/TCP ra ngoài không (một số mạng công ty chặn).</li><li>Chạy <code>proxvn version</code> và cập nhật lên bản mới nhất từ trang <a href="/download">Tải về</a>.</li><li>Báo "chứng chỉ server đã thay đổi": server vừa được cài lại hoặc có người chặn kết nối. Nếu bạn tin tưởng thay đổi đó, xóa dòng của server trong <code>~/.proxvn/known_servers.json</code>.</li></ul>
+<ul><li>Kiểm tra mạng có chặn cổng <code>__TUNNEL_PORT__</code>/TCP ra ngoài không (một số mạng công ty chặn).</li><li>Chạy <code>proxvn version</code> và cập nhật từ trang <a href="/download">Tải về</a>; bản 9.x yêu cầu nâng cấp client và server tương ứng.</li><li>Báo "chứng chỉ server đã thay đổi": dừng lại và đối chiếu fingerprint SHA-256 mới với quản trị viên qua kênh đáng tin cậy. Nếu đã xác nhận server tự host đổi chứng chỉ, cập nhật pin chỉ định/cấu hình hoặc xóa đúng mục host:port trong <code>~/.proxvn/known_servers.json</code>. Xóa mục đã nhớ không ghi đè pin tích hợp của server chính thức; cần client mới đã xác minh hoặc <code>--cert-pin</code> đã kiểm chứng độc lập. Không bỏ qua cảnh báo bằng <code>--insecure</code>.</li></ul>
 <h2 id="subdomain">Tên miền con bị đổi sang tên ngẫu nhiên</h2>
 <p>Tên bạn yêu cầu đang được người khác dùng, đã được một tài khoản đăng ký cố định, thuộc danh sách hệ thống giữ lại, hoặc ngắn hơn 3 ký tự. <a href="/docs/account">Đăng ký tên miền cố định</a> để giữ tên lâu dài.</p>
 <h2 id="limit">"Quá số tunnel cho phép" hoặc "rate limit"</h2>
-<p>Để bảo vệ hệ thống, mỗi IP chỉ mở được một số tunnel nhất định và không đăng ký lại quá nhanh. Đăng nhập tài khoản để có giới hạn cao hơn.</p>
+<p>Tunnel khách bị giới hạn theo IP (mặc định 20); tunnel đăng nhập có giới hạn riêng theo tài khoản (mặc định 10). Console hiển thị giới hạn tài khoản hiện tại, không nhất thiết cao hơn khách. Giới hạn đăng ký và tốc độ người truy cập là các biện pháp chống lạm dụng riêng.</p>
 <h2 id="vite">Vite / Next.js báo "Invalid Host header"</h2>
 <p>ProxVN gửi <code>Host: localhost:PORT</code> tới ứng dụng của bạn, nên đa số dev server chạy ngay. Nếu vẫn bị chặn, thêm <code>server.allowedHosts: true</code> (Vite) hoặc dùng <code>X-Forwarded-Host</code> để lấy tên miền công khai.</p>""")
 
@@ -571,12 +581,15 @@ sudo ufw allow 10000:20000/udp''')}
 # ---------------------------------------------------------------------------
 def build_home_vi():
     faq = [
-        ("ProxVN có miễn phí không?", "Có. Server công cộng miễn phí cho cá nhân và học tập, không giới hạn thời gian phiên và không chèn trang cảnh báo vào tunnel. Chi phí vận hành được hỗ trợ bằng quảng cáo trên website và tài trợ."),
-        ("ProxVN khác ngrok thế nào?", "Hỗ trợ cả TCP, UDP và chia sẻ thư mục ngay ở bản miễn phí, không có trang cảnh báo, có tên miền con cố định khi đăng nhập, và bạn có thể tự host toàn bộ hệ thống."),
-        ("Có an toàn không?", "Kết nối giữa máy bạn và server được mã hóa TLS và chứng chỉ server được ghim tự động nên không ai giả mạo được server; UDP được mã hóa AES-GCM. ProxVN không lưu nội dung traffic của bạn."),
-        ("Có hỗ trợ WebSocket, upload file lớn không?", "Có. HTTP tunnel truyền dạng stream nên hỗ trợ WebSocket, Server-Sent Events, long polling và upload/download file lớn mà không bị giới hạn bởi RAM server."),
-        ("Dùng được trên Windows, macOS, Android không?", "Có bản cho Windows, macOS (Intel và Apple Silicon), Linux (x86-64, ARM64) và Android (Termux). Mỗi bản là một file chạy duy nhất."),
-        ("Tôi có thể tự dựng server riêng không?", "Có. Một lệnh cài đặt trên VPS Ubuntu/Debian, kèm Console quản trị, tài khoản người dùng, chặn IP và thống kê realtime."),
+        ("ProxVN dùng để làm gì?", "Cho người khác truy cập một ứng dụng, game hoặc thư mục bạn chọn đang chạy trên máy của mình. Với ứng dụng web, họ mở link HTTPS trong trình duyệt; bạn không cần tải cả dự án lên website này."),
+        ("Tôi phải cài ở máy nào?", "Cài chương trình ProxVN client trên máy chạy ứng dụng, hoặc máy có thể kết nối tới ứng dụng đó. Người xem web chỉ cần trình duyệt. Dùng dịch vụ công cộng thì không cần tự thuê hay cài máy chủ."),
+        ("Tắt máy rồi link còn hoạt động không?", "Không. Ứng dụng, ProxVN và kết nối Internet đều phải hoạt động; máy không được ngủ. Tên miền đã giữ chỗ cũng không làm ứng dụng đã tắt tiếp tục chạy."),
+        ("Dùng miễn phí hay phải thuê VPS?", "Phần mềm và dịch vụ công cộng hiện được cung cấp miễn phí. Nếu tự vận hành máy chủ riêng, bạn tự trả chi phí VPS, tên miền và mạng theo nhà cung cấp mình chọn. VPS là một máy tính thuê chạy trên Internet."),
+        ("Có cần tài khoản và xác thực email không?", "Tài khoản giúp quản lý kết nối và giữ tên dễ nhớ. Khả năng dùng không đăng nhập và yêu cầu xác thực email phụ thuộc chính sách dịch vụ. Hãy làm theo thông báo trong trang tài khoản trước khi dùng khóa kết nối."),
+        ("Link HTTPS có bảo vệ dữ liệu riêng của tôi không?", "HTTPS bảo vệ đường truyền, nhưng link công khai không tự thêm màn hình đăng nhập cho ứng dụng. Chỉ chia sẻ dịch vụ đã sẵn sàng công khai; với thư mục, dùng mật khẩu và chọn quyền chỉ đọc khi không cần cho sửa hoặc xóa."),
+        ("Tốc độ và thời gian hoạt động có được bảo đảm không?", "Không có cam kết dịch vụ luôn sẵn sàng hoặc băng thông không giới hạn. Tốc độ còn phụ thuộc mạng của bạn, ứng dụng đích và dung lượng dịch vụ. Xem giới hạn tài khoản trên trang này và thử truy cập thật trước khi gửi link."),
+        ("Tôi chưa biết localhost, port hay tunnel là gì?", "Localhost là chính máy đang chạy lệnh; port là số cổng của ứng dụng, ví dụ 3000. Tunnel là đường chuyển tiếp giữa máy đó và địa chỉ công khai. Mục Giải thích từ ngữ có ví dụ dễ hiểu cho từng khái niệm."),
+        ("ProxVN có chống được DDoS không?", "Server có giới hạn kết nối, phiên và yêu cầu để giảm một phần lạm dụng. Các giới hạn này không ngăn được tấn công từ nhiều nguồn làm đầy đường truyền Internet của server. CDN chỉ lọc lưu lượng thực sự đi qua nó; kết nối TCP, UDP và cổng điều khiển trực tiếp cần bảo vệ từ nhà cung cấp máy chủ hoặc mạng. Có link công khai không đồng nghĩa được bảo đảm chống DDoS."),
     ]
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
@@ -584,7 +597,7 @@ def build_home_vi():
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ProxVN Tunnel",
         "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux, Android",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"},
-        "description": "Công cụ tunnel miễn phí, ổn định thay thế ngrok: đưa localhost ra Internet qua HTTPS, TCP, UDP.",
+        "description": "Chia sẻ ứng dụng web, game hoặc thư mục từ máy tính của bạn bằng kết nối chuyển tiếp công khai.",
         "url": SITE + "/vi/", "downloadUrl": SITE + "/vi/download", "softwareVersion": V,
     }
     org_ld = {"@context": "https://schema.org", "@type": "Organization", "name": "ProxVN", "url": SITE + "/",
@@ -592,12 +605,12 @@ def build_home_vi():
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "ProxVN", "url": SITE + "/vi/", "inLanguage": "vi"}
 
     features = [
-        ("globe", "HTTPS tức thì", "Mỗi tunnel có link <code>https://ten.__HTTP_DOMAIN__</code> với chứng chỉ hợp lệ. Hỗ trợ WebSocket, SSE, HTTP/1.1 keep-alive."),
-        ("terminal", "TCP cho mọi dịch vụ", "SSH, Remote Desktop, MySQL, PostgreSQL, Redis… Port công khai được cấp ngẫu nhiên và tự bỏ qua port đang bận."),
-        ("game", "UDP cho game", "Minecraft Bedrock, Palworld, CS. UDP được mã hóa AES-GCM và chuyển tiếp trực tiếp, không bọc qua TCP."),
-        ("folder", "Chia sẻ thư mục", "Gửi một link để người khác xem, tải hoặc tải lên file. Gắn thành ổ đĩa mạng qua WebDAV."),
-        ("bot", "MCP cho AI agent", "<code>proxvn mcp</code> cho phép Claude Code, Cursor tự mở tunnel để test webhook và demo."),
-        ("shield", "Bảo mật mặc định", "TLS 1.2+ với ghim chứng chỉ tự động, giới hạn tốc độ, chặn IP lạm dụng. Không chèn script hay trang cảnh báo vào traffic."),
+        ("globe", "Cho người khác xem web", "Ứng dụng web đang chạy trên máy bạn có một link HTTPS để mở trong trình duyệt. HTTP/HTTPS là cách trình duyệt trao đổi dữ liệu với website."),
+        ("terminal", "Kết nối tới ứng dụng", "Chuyển tiếp dịch vụ dùng TCP, chẳng hạn đăng nhập máy từ xa. Giữ cơ chế đăng nhập của dịch vụ đó; chỉ công khai khi bạn hiểu phạm vi truy cập."),
+        ("game", "Chơi game cùng bạn bè", "Chuyển tiếp kết nối UDP cho game cần loại kết nối này. Hãy chọn đúng chế độ và số cổng theo tài liệu game, không phải game nào cũng dùng giống nhau."),
+        ("folder", "Chia sẻ thư mục đã chọn", "Gửi link kèm mật khẩu để xem hoặc tải file. Quyền chỉ đọc tránh cho người nhận sửa hay xóa; WebDAV là lựa chọn gắn thư mục thành ổ mạng."),
+        ("bot", "Tự động hóa khi cần", "MCP là cách công cụ AI gọi chương trình để mở hoặc dừng kết nối. Đây là chức năng nâng cao, không cần thiết khi bạn chỉ muốn chia sẻ một trang web."),
+        ("shield", "Biết mình đang chia sẻ gì", "Kết nối được bảo vệ khi truyền dữ liệu, nhưng ứng dụng vẫn cần đăng nhập riêng nếu chứa dữ liệu cá nhân. Không chia sẻ thư mục chứa mật khẩu hoặc khóa tài khoản."),
     ]
     feat_html = "".join(f'<div class="card"><div class="ic">{icon(i)}</div><h3>{t}</h3><p>{d}</p></div>' for i, t, d in features)
 
@@ -616,8 +629,8 @@ def build_home_vi():
   <div class="container hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span><span data-status>Đang kiểm tra trạng thái server…</span></span>
-      <h1>Đưa localhost ra Internet <span class="hl">trong 1 lệnh</span></h1>
-      <p class="lead">ProxVN là giải pháp thay thế ngrok <b>miễn phí và ổn định</b>. HTTPS, TCP, UDP và chia sẻ thư mục trong một file chạy duy nhất. Không cần đăng ký, không có trang cảnh báo, không giới hạn thời gian phiên.</p>
+      <h1>Chia sẻ ứng dụng trên máy bạn <span class="hl">bằng một đường link</span></h1>
+      <p class="lead">Cho bạn bè xem web, thử ứng dụng, chơi game hoặc lấy file từ thư mục bạn chọn. Cài ProxVN trên máy chứa ứng dụng, giữ máy kết nối Internet rồi gửi địa chỉ được cấp. Dùng dịch vụ công cộng thì không cần thuê máy chủ.</p>
       <div class="install" data-tabs data-os>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="linux">Linux</button>
@@ -629,14 +642,14 @@ def build_home_vi():
         <div data-panel="mac" hidden>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
         <div data-panel="win" hidden>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}</div>
         <div data-panel="android" hidden>{cmd("pkg install curl && curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-        <p class="install-note">Sau đó chạy <code>proxvn http 3000</code>, hoặc chỉ <code>proxvn</code> để được hướng dẫn từng bước.</p>
+        <p class="install-note">Ví dụ ứng dụng đã chạy ở <code>localhost:3000</code> (cổng 3000 trên chính máy bạn), mở cửa sổ lệnh khác và chạy <code>proxvn http 3000</code>. <a href="/download">Xem lệnh cài và kiểm tra từng hệ điều hành</a>.</p>
       </div>
       <div class="hero-cta">
         <a class="btn btn-primary" href="/docs/">Bắt đầu nhanh {icon("arrow")}</a>
-        <a class="btn btn-ghost" href="/download">{icon("download")} Tải file chạy</a>
+        <a class="btn btn-ghost" href="/download">{icon("download")} Cài theo hệ điều hành</a>
       </div>
       <div class="trust">
-        <span>{icon("check")} Miễn phí, không giới hạn thời gian</span>
+        <span>{icon("check")} Dịch vụ công cộng miễn phí</span>
         <span>{icon("check")} Windows · macOS · Linux · Android</span>
         <span>{icon("check")} Mã nguồn mở, tự host được</span>
       </div>
@@ -652,20 +665,17 @@ def build_home_vi():
   </div>
 </section>
 
-<section class="band" aria-label="Số liệu">
+<section class="band" aria-label="Cách hoạt động">
   <div class="container">
-    <div class="stats">
-      <div class="stat"><b data-stat="tunnels">–</b><span>Tunnel đang chạy</span></div>
-      <div class="stat"><b data-stat="by_protocol.http">–</b><span>Tunnel HTTP</span></div>
-      <div class="stat"><b data-stat="by_protocol.tcp">–</b><span>Tunnel TCP</span></div>
-      <div class="stat"><b data-stat="uptime_seconds">–</b><span>Thời gian hoạt động</span></div>
-    </div>
+    <h2>Web của bạn vẫn chạy trên máy của bạn</h2>
+    <p>Người xem mở link công khai → máy chủ ProxVN chuyển yêu cầu → chương trình trên máy bạn nhận yêu cầu → ứng dụng trả kết quả. Đường chuyển tiếp này gọi là <b>tunnel</b>. Cả ứng dụng và ProxVN phải tiếp tục chạy.</p>
+    <p><a href="/blog/run-client">Làm thử từng bước từ thư mục trống</a> · <a href="/docs/glossary">Giải thích từ ngữ cho người mới</a></p>
   </div>
 </section>
 
 <section id="tinh-nang">
   <div class="container">
-    <div class="section-head"><span class="kicker">Tính năng</span><h2>Mọi thứ bạn cần để chia sẻ dịch vụ local</h2><p>Một công cụ duy nhất thay cho ngrok, frp và port forwarding. Đơn giản cho người mới, đủ mạnh cho đội kỹ thuật.</p></div>
+    <div class="section-head"><span class="kicker">Bạn có thể làm gì?</span><h2>Chọn đúng cách chia sẻ</h2><p>Web, game và thư mục dùng các chế độ khác nhau. Mỗi hướng dẫn đều chỉ rõ lệnh chạy ở máy nào và cách kiểm tra kết quả.</p></div>
     <div class="grid grid-3">{feat_html}</div>
   </div>
 </section>
@@ -674,11 +684,11 @@ def build_home_vi():
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">3 bước</span><h2>Từ máy bạn ra Internet trong 1 phút</h2></div>
+    <div class="section-head"><span class="kicker">3 bước</span><h2>Bắt đầu bằng ứng dụng đang chạy</h2></div>
     <div class="steps">
-      <div class="step"><h3>Cài đặt</h3><p>Một lệnh trên Linux/macOS/Windows, hoặc tải file chạy.</p>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-      <div class="step"><h3>Chạy tunnel</h3><p>Chỉ định port ứng dụng đang chạy.</p>{cmd("proxvn http 3000")}</div>
-      <div class="step"><h3>Chia sẻ link</h3><p>Gửi link HTTPS cho bất kỳ ai. Đăng nhập để giữ tên miền cố định.</p>{cmd("proxvn http 3000 --subdomain myapp")}</div>
+      <div class="step"><h3>Cài đặt</h3><p>Lệnh này dành cho Linux/macOS. Xem lệnh Windows ở trên hoặc <a href="/download">chọn hệ điều hành của bạn</a>.</p>{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
+      <div class="step"><h3>Mở kết nối</h3><p>Ứng dụng phải mở được ở <code>http://localhost:3000</code> trước. Đổi 3000 nếu ứng dụng dùng cổng khác.</p>{cmd("proxvn http 3000")}</div>
+      <div class="step"><h3>Thử rồi chia sẻ</h3><p>Giữ lệnh vừa chạy, mở link được in ra trên điện thoại dùng mạng khác. Muốn giữ tên dễ nhớ thì đăng nhập và đăng ký tên trong trang tài khoản.</p><a href="/blog/run-client">Xem đầy đủ từ cài đặt đến kiểm tra →</a></div>
     </div>
   </div>
 </section>
@@ -692,29 +702,34 @@ def build_home_vi():
 
 <section>
   <div class="container">
-    <div class="section-head"><span class="kicker">Console</span><h2>Mọi thứ hiển thị theo thời gian thực</h2><p>Trang quản lý tunnel của bạn và, với người vận hành, toàn bộ server: số liệu realtime, người dùng, chặn IP, quảng cáo và SEO. <a href="/docs/console">Xem Console →</a></p></div>
-    <div class="showcase">
-      <figure class="shot"><img src="/assets/img/screens/console-system.webp?v={V}" alt="Tổng quan hệ thống theo thời gian thực" loading="lazy" width="1440" height="900"><figcaption>Tổng quan hệ thống theo thời gian thực</figcaption></figure>
-      <div class="stack-shots">
-        <figure class="shot"><img src="/assets/img/screens/console-tunnels.webp?v={V}" alt="Mọi tunnel, tìm kiếm nhanh, ngắt bằng một cú bấm" loading="lazy" width="1440" height="900"><figcaption>Mọi tunnel, tìm kiếm nhanh, ngắt bằng một cú bấm</figcaption></figure>
-        <figure class="shot"><img src="/assets/img/screens/console-mobile.webp?v={V}" alt="Dùng tốt trên điện thoại" loading="lazy" width="390" height="844" style="max-width:220px;margin:0 auto"><figcaption>Dùng tốt trên điện thoại</figcaption></figure>
-      </div>
+    <div class="section-head"><span class="kicker">Tài khoản của bạn</span><h2>Quản lý kết nối trên trình duyệt</h2><p>Console là tên trang quản lý tài khoản. Bạn đăng nhập để xem phần việc của mình; trang quản trị toàn hệ thống dành riêng cho người vận hành. <a href="/docs/console">Hướng dẫn từng mục →</a></p></div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Xem và dừng kết nối của mình</h3><p>Chép lại địa chỉ đã cấp và dừng kết nối khi không cần chia sẻ. Để thấy kết nối thuộc tài khoản, chạy client bằng khóa kết nối của chính bạn.</p></div>
+      <div class="card"><h3>Giữ tên dễ nhớ</h3><p>Đăng ký tên còn trống trước khi dùng. Việc giữ tên không giữ máy tính hoặc ứng dụng đang tắt tiếp tục hoạt động.</p></div>
+      <div class="card"><h3>Bảo vệ tài khoản</h3><p>Xác thực email theo yêu cầu, đổi mật khẩu và thay khóa kết nối nếu bị lộ. Không gửi khóa hoặc ảnh chụp chứa khóa cho người khác.</p></div>
     </div>
   </div>
 </section>
 
 <section class="band">
   <div class="container">
-    <div class="section-head"><span class="kicker">So sánh</span><h2>ProxVN và ngrok (bản miễn phí)</h2><p>Chi tiết hơn tại bài viết <a href="/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a>.</p></div>
+    <div class="section-head"><span class="kicker">Chọn cách dùng</span><h2>Dùng dịch vụ có sẵn hay tự vận hành?</h2><p>Đa số người mới chỉ cần cài client trên máy của mình. Phần mềm ProxVN miễn phí; tự vận hành có thể phát sinh chi phí thuê máy và tên miền.</p></div>
     <div class="table-wrap"><table>
-      <tr><th></th><th>ProxVN</th><th>ngrok Free</th></tr>
-      <tr><td>Trang cảnh báo trước khi vào link</td><td class="yes">Không có</td><td class="no">Có</td></tr>
-      <tr><td>Tên miền con cố định</td><td class="yes">Có (khi đăng nhập)</td><td class="no">1 domain ngẫu nhiên cố định</td></tr>
-      <tr><td>Tunnel TCP / UDP</td><td class="yes">Có / Có</td><td class="no">Cần thẻ / Không</td></tr>
-      <tr><td>Chia sẻ thư mục (WebDAV)</td><td class="yes">Có</td><td class="no">Không</td></tr>
-      <tr><td>MCP cho AI agent</td><td class="yes">Có sẵn</td><td class="no">Không</td></tr>
-      <tr><td>Tự host toàn bộ</td><td class="yes">Có, mã nguồn mở</td><td class="no">Không</td></tr>
+      <tr><th>Bạn cần biết</th><th>Dịch vụ công cộng</th><th>Máy chủ riêng</th></tr>
+      <tr><td>Cài ở đâu?</td><td>Chỉ cài client trên máy chứa ứng dụng</td><td>Cài thêm server trên VPS của bạn</td></tr>
+      <tr><td>Ai vận hành máy chủ?</td><td>Người vận hành dịch vụ ProxVN</td><td>Bạn tự lo cập nhật, mạng, tên miền và sao lưu</td></tr>
+      <tr><td>Chi phí</td><td>Dịch vụ hiện miễn phí, áp dụng chính sách sử dụng chung</td><td>Phần mềm miễn phí; hạ tầng theo giá nhà cung cấp</td></tr>
+      <tr><td>Nên bắt đầu ở đâu?</td><td><a href="/blog/run-client">Bài thực hành client</a></td><td><a href="/blog/self-host-server">Bài thực hành server Ubuntu</a></td></tr>
     </table></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="container">
+    <div class="section-head"><span class="kicker">Chính sách sử dụng</span><h2>Giới hạn tài khoản và những điều cần giữ chạy</h2><p>Các mức dưới được lấy từ chính sách dịch vụ hiện tại; chủ máy chủ riêng có thể đặt mức khác. Đây không phải cam kết tốc độ hay thời gian hoạt động.</p></div>
+    <ul><li>Kết nối chạy đồng thời mỗi tài khoản: <b data-policy="tunnels_per_account">Xem trong tài khoản</b>.</li><li>Tên dễ nhớ mỗi tài khoản: <b data-policy="reserved_names_per_account">Xem trong tài khoản</b>.</li><li>Thời gian không dùng trước khi tên có thể được thu hồi: <b data-policy="reserved_name_idle_days">Xem trong tài khoản</b>.</li></ul>
+    <p>Máy của bạn, ứng dụng và ProxVN phải tiếp tục hoạt động. Link công khai không thay thế đăng nhập ứng dụng, cũng không phải nơi lưu trữ dự án. Chỉ chia sẻ dữ liệu bạn được phép công khai.</p>
+    <p><a href="/docs/account">Tài khoản và xác thực email</a> · <a href="/docs/troubleshooting">Làm gì khi kết nối không hoạt động?</a> · <a href="/docs/glossary">Giải thích từ ngữ</a></p>
   </div>
 </section>
 
@@ -726,57 +741,63 @@ def build_home_vi():
   </div>
 </section>
 """
-    page("index.html", "ProxVN – Giải pháp thay thế ngrok miễn phí: tunnel HTTPS, TCP, UDP",
-         "Đưa localhost ra Internet trong 1 lệnh. ProxVN là giải pháp thay thế ngrok miễn phí và ổn định, hỗ trợ HTTPS, TCP, UDP, WebSocket và chia sẻ file. Không cần đăng ký.",
+    page("index.html", "ProxVN – Chia sẻ web, game và thư mục từ máy tính của bạn",
+         "Cài ProxVN bằng lệnh để chia sẻ ứng dụng web, game hoặc thư mục trên máy bạn. Hướng dẫn dễ hiểu, dịch vụ công cộng miễn phí và lựa chọn tự vận hành máy chủ.",
          body, active="/", jsonld=[app_ld, faq_ld, org_ld, site_ld])
 
 
 def build_download_vi():
-    rows = [
-        ("Windows", "x86-64", "client/proxvn-windows-amd64.exe"),
-        ("macOS", "Apple Silicon (M1–M4)", "client/proxvn-darwin-arm64"),
-        ("macOS", "Intel", "client/proxvn-darwin-amd64"),
-        ("Linux", "x86-64", "client/proxvn-linux-amd64"),
-        ("Linux", "ARM64 (Raspberry Pi 4/5, Oracle ARM)", "client/proxvn-linux-arm64"),
-        ("Android", "ARM64 (Termux)", "client/proxvn-android-arm64"),
-    ]
-    srows = [
-        ("Linux", "x86-64", "server/proxvn-server-linux-amd64"),
-        ("Linux", "ARM64", "server/proxvn-server-linux-arm64"),
-        ("Windows", "x86-64", "server/proxvn-server-windows-amd64.exe"),
-    ]
-    tr = lambda rs: "".join(f'<tr><td>{o}</td><td>{a}</td><td><a class="btn btn-ghost btn-sm" href="/bin/{f}" rel="nofollow">{icon("download")} Tải về</a></td></tr>' for o, a, f in rs)
-    bc, bc_ld = breadcrumb([("Tải về", None)])
-    body = f"""<div class="container" style="padding:40px 16px 64px;max-width:900px">
+    bc, bc_ld = breadcrumb([("Cài đặt", None)])
+    body = f"""<div class="container prose" style="padding:40px 16px 64px;max-width:900px">
 {bc}
-<h1>Tải ProxVN</h1>
-<p class="lead">Mỗi bản là một file chạy duy nhất, không cần cài đặt thêm. Cách nhanh nhất là dùng lệnh cài tự động:</p>
+<h1>Cài ProxVN bằng lệnh</h1>
+<p class="lead">Chọn hệ điều hành của <b>máy chạy ứng dụng</b> rồi sao chép lệnh cài. Trình cài tự chọn bản phù hợp, kiểm tra SHA-256 (mã đối chiếu file tải về), đặt chương trình vào thư mục chạy lệnh và báo kết quả. Bạn không phải tự chọn từng file rời.</p>
+<p>Chỉ cần client để dùng dịch vụ có sẵn. Người mở link web không phải cài ProxVN. Nếu bạn thực sự muốn tự vận hành một máy chủ riêng, dùng <a href="#server-install">phần cài server</a> phía dưới.</p>
+<nav aria-label="Trong trang này"><p><a href="#client-install">Cài client</a> · <a href="#verify">Kiểm tra cài đặt</a> · <a href="#first-link">Mở link đầu tiên</a> · <a href="#account">Tài khoản</a> · <a href="#server-install">Máy chủ riêng</a></p></nav>
+<h2 id="client-install">1. Chạy lệnh phù hợp với máy bạn</h2>
+<p>Linux/macOS cần curl, kho chứng chỉ CA và sha256sum hoặc shasum; các lệnh đọc script bên dưới dùng less. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils less</code>. macOS thường đã có curl, shasum và less. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
-  <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux / macOS</button><button class="tab" data-tab="win">Windows</button></div>
-  <div data-panel="linux">{cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}</div>
-  <div data-panel="win" hidden>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}</div>
+  <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux</button><button class="tab" data-tab="mac">macOS</button><button class="tab" data-tab="win">Windows</button><button class="tab" data-tab="android">Termux</button></div>
+  <div data-panel="linux">{pre('curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh\nless /tmp/proxvn-install.sh\nsh /tmp/proxvn-install.sh')}</div>
+  <div data-panel="mac" hidden>{pre('curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh\nless /tmp/proxvn-install.sh\nsh /tmp/proxvn-install.sh')}</div>
+  <div data-panel="win" hidden>{pre('$installer = Join-Path $env:TEMP \'proxvn-install.ps1\'\nInvoke-WebRequest -UseBasicParsing \'https://__SITE_DOMAIN__/install.ps1\' -OutFile $installer\nGet-Content -LiteralPath $installer\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer')}</div>
+  <div data-panel="android" hidden>{pre('pkg update\npkg install curl coreutils less\ncurl -fsSL https://__SITE_DOMAIN__/install.sh -o "$TMPDIR/proxvn-install.sh"\nless "$TMPDIR/proxvn-install.sh"\nsh "$TMPDIR/proxvn-install.sh"')}</div>
 </div>
-<h2>Client</h2>
-<div class="table-wrap"><table><tr><th>Hệ điều hành</th><th>Kiến trúc</th><th></th></tr>{tr(rows)}</table></div>
-<p class="muted" style="margin-top:12px">Kiểm tra toàn vẹn file: <a href="/bin/SHA256SUMS-client.txt" rel="nofollow">SHA256SUMS-client.txt</a>. Trên Linux/macOS, nhớ chạy <code>chmod +x</code> cho file vừa tải.</p>
+<p>Lệnh tải script để bạn đọc trước khi chạy; nhấn <kbd>q</kbd> để thoát <code>less</code>. Windows chỉ dùng tùy chọn bỏ chặn cho tiến trình cài này, không đổi chính sách toàn máy. Không chạy script từ nguồn bạn không tin cậy. Checksum giúp phát hiện file tải lỗi; vì manifest và file đến từ cùng website, đây không phải chữ ký độc lập.</p>
+<h2 id="verify">2. Kiểm tra đã cài đúng</h2>
+<p>Windows: đóng rồi mở PowerShell mới để nhận đường dẫn lệnh vừa thêm. Linux/macOS: đọc đường dẫn trình cài báo; có thể là <code>/usr/local/bin</code> hoặc <code>~/.local/bin</code>. Termux dùng <code>$PREFIX/bin</code>.</p>
+{cmd('proxvn version')}
+{cmd('proxvn --help')}
+<p>Nếu Linux/macOS báo không tìm thấy lệnh, chạy <code>export PATH="$HOME/.local/bin:$PATH"</code> rồi thử lại. Windows có thể kiểm tra trực tiếp bằng <code>&amp; "$env:LOCALAPPDATA\\ProxVN\\proxvn.exe" version</code>. Xem <a href="/docs/client#install">cách xử lý từng hệ điều hành</a> nếu vẫn lỗi.</p>
+<h2 id="first-link">3. Chạy ứng dụng trước, rồi mở kết nối</h2>
+<p>Ví dụ ứng dụng web của bạn đã mở được tại <code>http://localhost:3000</code>. Localhost nghĩa là chính máy bạn; 3000 là cổng của ứng dụng. Giữ ứng dụng chạy, mở cửa sổ lệnh khác và gõ:</p>
+{cmd('proxvn http 3000')}
+<p>Mở link HTTPS do chương trình in ra trên một thiết bị khác để thử. Đổi 3000 nếu ứng dụng dùng cổng khác. Máy, mạng, ứng dụng và ProxVN đều phải tiếp tục hoạt động. Nhấn <kbd>Ctrl+C</kbd> tại cửa sổ client để dừng chia sẻ.</p>
+<p>Trình cài tải chương trình; nó không tự biết ứng dụng của bạn dùng cổng nào, không tự đăng nhập và không tự biến laptop thành máy chủ chạy cả ngày. Client mới dùng máy chủ công cộng tích hợp; tải trình cài từ website của server riêng không tự đổi địa chỉ server. <a href="/blog/run-client">Bài thực hành đầy đủ có trang mẫu để thử</a>.</p>
+<h2 id="account">4. Gắn kết nối vào tài khoản khi cần</h2>
+<p>Đăng ký hoặc đăng nhập <a href="/console/">trang quản lý</a>, xác thực email theo thông báo, rồi lấy khóa kết nối của chính bạn. API key là khóa để client nhận diện tài khoản, không phải mật khẩu đăng nhập.</p>
+{cmd('proxvn login YOUR_ACCOUNT_API_KEY')}
+<p>Thay <code>YOUR_ACCOUNT_API_KEY</code> bằng khóa của bạn và giữ kín. Lệnh chỉ lưu khóa trên máy; lần mở kết nối tiếp theo mới kiểm tra với server. Nếu đã dùng file cấu hình riêng, xem <a href="/docs/client#config">thứ tự chọn cấu hình</a>. Chạy lại lệnh HTTP sau khi đăng nhập để kết nối thuộc tài khoản.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
-<h2 style="margin-top:40px">Server (tự host)</h2>
-<p>Khuyến nghị dùng <a href="/docs/self-host">script cài đặt tự động</a>. Nếu muốn tải thủ công:</p>
-<div class="table-wrap"><table><tr><th>Hệ điều hành</th><th>Kiến trúc</th><th></th></tr>{tr(srows)}</table></div>
-<p class="muted" style="margin-top:12px"><a href="/bin/SHA256SUMS-server.txt" rel="nofollow">SHA256SUMS-server.txt</a></p>
+<h2 id="server-install">Máy chủ riêng: chỉ cài trên VPS của bạn</h2>
+<p>VPS là máy thuê chạy trên Internet. Đây là lựa chọn nâng cao, cần tên miền, DNS, mở cổng mạng và kế hoạch sao lưu; tiền thuê máy/tên miền do bạn trả. Chuẩn bị theo <a href="/blog/self-host-server">bài thực hành Ubuntu</a> trước khi chạy, bao gồm cài curl, kho chứng chỉ CA và less để đọc script. Thay các tên miền ví dụ bằng của bạn:</p>
+{pre('curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh\nless install-server.sh\nsudo bash install-server.sh --domain example.com --public-host tunnel.example.com --source https://proxvn.io.vn')}
+<p>Trình cài server kiểm tra file tải, tạo dịch vụ và đường dẫn vận hành. Bạn vẫn cần cấu hình đúng DNS/TLS và kiểm chứng danh tính máy chủ trước khi kết nối client. <a href="/docs/self-host">Tài liệu server đầy đủ</a> · <a href="/docs/glossary">Giải thích từ ngữ</a>.</p>
 </div>"""
-    page("download.html", "Tải ProxVN – Windows, macOS, Linux, Android", "Tải ProxVN Tunnel client và server cho Windows, macOS, Linux, Android. Một file chạy duy nhất, cài bằng 1 lệnh.", body, active="/download", jsonld=[bc_ld])
+    page("download.html", "Cài ProxVN bằng lệnh – Windows, macOS, Linux, Termux", "Cài đúng bản ProxVN bằng lệnh cho từng hệ điều hành, kiểm tra cài đặt và mở kết nối đầu tiên. Có hướng dẫn riêng cho máy chủ Ubuntu.", body, active="/download", jsonld=[bc_ld])
 
 
 def build_blog_vi():
+    guides = guide_posts()
     posts = [
         ("proxvn-vs-ngrok", "ProxVN vs ngrok: nên chọn tunnel miễn phí nào?", "So sánh chi tiết ProxVN và ngrok bản miễn phí: trang cảnh báo, TCP/UDP, tên miền cố định, giới hạn và khả năng tự host.", "2026-11-30"),
         ("public-localhost-ra-internet", "5 cách public localhost ra Internet (và nên chọn cách nào)", "Port forwarding, VPS reverse proxy, Cloudflare Tunnel, ngrok và ProxVN: ưu nhược điểm từng cách để đưa ứng dụng local ra Internet.", "2026-11-30"),
     ]
-    cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in posts)
+    all_posts = [(g["slug"], g["title"], g["desc"], "2026-12-01") for g in guides] + posts
+    cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in all_posts)
     bc, bc_ld = breadcrumb([("Blog", None)])
     page("blog/index.html", "Blog ProxVN – Kinh nghiệm tunnel, webhook, self-host", "Bài viết về tunnel, test webhook, mở server game, self-host và mẹo phát triển web từ đội ngũ ProxVN.",
-         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">Kinh nghiệm thực tế về tunnel, webhook, self-host và phát triển ứng dụng.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
+         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">Hướng dẫn thực hành từ đầu đến cuối: cài client, public localhost và tự dựng server trên VPS. Có lệnh để sao chép, bước kiểm tra kết quả và bản dịch English tương ứng qua nút EN.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
          active="/blog/", jsonld=[bc_ld])
 
     def post(slug, title, desc, date, content):
@@ -824,6 +845,10 @@ def build_blog_vi():
 <ul><li><b>Demo, test webhook, làm việc nhóm:</b> ProxVN hoặc ngrok.</li><li><b>Chạy lâu dài, có tên miền riêng:</b> Cloudflare Tunnel hoặc <a href="/docs/self-host">tự host ProxVN</a>.</li><li><b>Sản phẩm thật cho người dùng cuối:</b> deploy lên VPS/cloud.</li></ul>""")
 
 
+    for guide in guides:
+        post(guide["slug"], guide["title"], guide["desc"], "2026-12-01", guide["content"])
+
+
 def build_legal_vi():
     bc, bc_ld = breadcrumb([("Giới thiệu", None)])
     wrap = lambda bc, inner: f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}{inner}</article></div>'
@@ -835,25 +860,27 @@ def build_legal_vi():
 <h2>Mô hình vận hành</h2>
 <p>Server công cộng được duy trì bằng quảng cáo hiển thị trên website (không bao giờ chèn vào tunnel của bạn), tài trợ và đóng góp của cộng đồng.</p>
 <h2 id="abuse">Báo cáo lạm dụng</h2>
-<p>ProxVN nghiêm cấm lừa đảo (phishing), phát tán mã độc, nội dung vi phạm pháp luật Việt Nam và tấn công hệ thống khác. Nếu phát hiện một link <code>*.__HTTP_DOMAIN__</code> vi phạm, vui lòng gửi link kèm mô tả tới <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. Chúng tôi xử lý trong vòng 24 giờ: tunnel vi phạm bị chặn và IP nguồn bị khóa.</p>
+<p>ProxVN nghiêm cấm lừa đảo (phishing), phát tán mã độc, nội dung vi phạm pháp luật Việt Nam và tấn công hệ thống khác. Nếu phát hiện một link <code>*.__HTTP_DOMAIN__</code> vi phạm, vui lòng gửi link kèm mô tả tới <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. Người vận hành xem xét báo cáo và có thể tắt kết nối hoặc hạn chế truy cập. Thời gian xử lý tùy trường hợp; gửi báo cáo không tự động chặn link.</p>
 <h2>Liên hệ</h2>
 <p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Mã nguồn: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Chính sách bảo mật", None)])
     page("privacy.html", "Chính sách bảo mật – ProxVN", "Chính sách bảo mật của ProxVN Tunnel: dữ liệu được thu thập, cookie, quảng cáo và quyền của người dùng.", wrap(bc, """
 <h1>Chính sách bảo mật</h1>
-<p class="meta">Cập nhật: 30/11/2026</p>
+<p class="meta">Cập nhật: 01/12/2026</p>
 <h2>1. Dữ liệu chúng tôi thu thập</h2>
 <ul><li><b>Khi dùng tunnel:</b> địa chỉ IP kết nối, thời điểm kết nối, giao thức, tên miền con/port được cấp và tổng lưu lượng. Dữ liệu này được dùng để vận hành, chống lạm dụng và thống kê, và không bao gồm <b>nội dung</b> traffic.</li>
-<li><b>Khi tạo tài khoản:</b> tên đăng nhập, email và mật khẩu (lưu dưới dạng băm bcrypt).</li>
-<li><b>Khi truy cập website:</b> nhật ký truy cập máy chủ tiêu chuẩn.</li></ul>
+<li><b>Khi tạo hoặc dùng tài khoản:</b> tên đăng nhập, email, mật khẩu băm bcrypt, API key, vai trò, trạng thái xác thực email, ngôn ngữ/lựa chọn nhận tin, lịch sử IP đăng nhập và thông tin hồ sơ tùy chọn do bạn tự cung cấp (tên hiển thị, ảnh đại diện). Ảnh đại diện được lưu cùng tài khoản, chỉ phục vụ qua API tài khoản đã xác thực và được server giải mã rồi mã hóa lại. Tài khoản thông thường không yêu cầu ngày sinh, số điện thoại, địa chỉ nhà hay giấy tờ tùy thân. Liên kết xác thực/khôi phục dùng token một lần, chỉ lưu bản băm. Khi đổi email, địa chỉ hiện tại vẫn giữ nguyên cho đến khi địa chỉ mới được xác minh; email mới chờ xác minh được lưu cho tới khi xác nhận hoặc hủy.</li>
+<li><b>Khi truy cập website:</b> hạ tầng máy chủ/mạng có thể ghi nhật ký truy cập theo cấu hình vận hành. Phông chữ được hiển thị bằng bộ phông có sẵn trên thiết bị; website không tải Google Fonts.</li></ul>
 <h2>2. Cookie và quảng cáo</h2>
-<p>Website có thể hiển thị quảng cáo của Google AdSense và dùng Google Analytics. Các bên thứ ba này, bao gồm Google, dùng cookie để phân phát quảng cáo dựa trên các lần truy cập trước của bạn tới website này hoặc website khác. Bạn có thể tắt quảng cáo cá nhân hóa tại <a href="https://adssettings.google.com" rel="noopener">Cài đặt quảng cáo của Google</a> hoặc <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>.</p>
-<p>Console quản trị chỉ dùng bộ nhớ cục bộ của trình duyệt để lưu phiên đăng nhập; không có quảng cáo hay theo dõi bên thứ ba trong Console.</p>
+<p>Khi quản trị viên bật và cấu hình, trang công khai tải Google AdSense và/hoặc Google Analytics. Các dịch vụ này có thể dùng cookie và xử lý dữ liệu truy cập theo chính sách riêng. Có thể quản lý quảng cáo cá nhân hóa tại <a href="https://adssettings.google.com" rel="noopener">Cài đặt quảng cáo của Google</a> hoặc <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>. Đơn vị vận hành cần cấu hình việc quản lý đồng ý phù hợp; báo cáo sẵn sàng của ứng dụng không xác nhận yêu cầu đó.</p>
+<p>Website và Console dùng bộ nhớ cục bộ của trình duyệt để lưu tùy chọn; Console còn lưu phiên đăng nhập tại đây. Console không có quảng cáo hay script theo dõi bên thứ ba.</p>
+<p>Khi cấu hình SMTP, nhà cung cấp mail xử lý địa chỉ nhận và nội dung thư xác thực, khôi phục, cảnh báo bảo mật được bật. Thư cảnh báo có thể chứa IP đăng nhập và user agent trình duyệt. Thư thông báo chỉ gửi tới email đã xác thực và đồng ý nhận tin; dùng liên kết hủy đăng ký trong thư để ngừng thông báo.</p>
 <h2>3. Lưu trữ và chia sẻ</h2>
-<p>Nhật ký kết nối được giữ tối đa 30 ngày. Chúng tôi không bán dữ liệu cá nhân. Dữ liệu chỉ được cung cấp cho cơ quan nhà nước có thẩm quyền theo quy định của pháp luật Việt Nam.</p>
-<h2>4. Quyền của bạn</h2>
-<p>Bạn có thể yêu cầu xem, sửa hoặc xóa tài khoản và dữ liệu liên quan bằng cách liên hệ <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a>.</p>"""), jsonld=[bc_ld])
+<p>Ứng dụng không áp dụng chung thời hạn nhật ký 30 ngày: nhật ký hạ tầng theo cấu hình vận hành. IP đăng nhập không dùng quá 180 ngày được dọn khi tài khoản đó đăng nhập lần tiếp theo. Dữ liệu tài khoản còn lưu tới khi bị xóa; bản sao lưu cơ sở dữ liệu tự động mặc định giữ bảy ngày khi bật. Nhà cung cấp hạ tầng, mạng và dịch vụ mail/thống kê/quảng cáo được cấu hình xử lý dữ liệu cần thiết cho dịch vụ tương ứng. Chúng tôi không bán dữ liệu cá nhân; dữ liệu cũng có thể được cung cấp khi pháp luật yêu cầu.</p>
+<h2>4. Lựa chọn và quyền của bạn</h2>
+<p>Trong Console, hiện bạn chỉ có thể xem email và trạng thái xác thực, yêu cầu gửi lại email xác thực, làm mới trạng thái xác thực và đổi mật khẩu. Các thao tác hồ sơ khác cần Bearer token đã xác thực qua API hồ sơ: <code>PUT /api/profile/display-name</code> để đặt tên hiển thị; <code>POST/GET/DELETE /api/profile/avatar</code> để tải lên, xem hoặc xóa ảnh đại diện; <code>PUT /api/profile/prefs</code> để đổi ngôn ngữ và lựa chọn nhận thông báo; <code>PUT /api/profile/email</code> để yêu cầu đổi email (chỉ có hiệu lực sau khi xác nhận ở địa chỉ mới), còn <code>DELETE /api/profile/email</code> chỉ hủy yêu cầu đang chờ; và <code>GET /api/profile/export</code> để tải bản xuất dữ liệu tài khoản. Hiện không có route hay thao tác tự xóa tài khoản dành cho người dùng trong Console hoặc API hồ sơ. Liên hệ <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">đơn vị vận hành dịch vụ</a> để yêu cầu xóa tài khoản hoặc hỏi về quyền truy cập, chỉnh sửa và các quyền khác theo luật áp dụng cho bạn. Nhật ký hạ tầng và bản sao lưu tuân theo thời hạn lưu được cấu hình.</p>
+<p>Thông báo này mô tả cách ứng dụng hoạt động hiện tại; đây không phải kết luận pháp lý hay cam kết tuân thủ. Nghĩa vụ riêng tư còn tùy vào đơn vị vận hành, vị trí người dùng, cách xử lý dữ liệu và dịch vụ bên thứ ba. Đơn vị vận hành dịch vụ công cộng hoặc server tự host cần công bố thông tin pháp lý/liên hệ chính xác, mục đích và căn cứ xử lý, bên xử lý/chuyển dữ liệu, thời hạn lưu trữ và cách tiếp nhận yêu cầu quyền của người dùng khi pháp luật yêu cầu.</p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Điều khoản sử dụng", None)])
     page("terms.html", "Điều khoản sử dụng – ProxVN", "Điều khoản sử dụng dịch vụ ProxVN Tunnel và chính sách chống lạm dụng.", wrap(bc, """
@@ -876,27 +903,48 @@ def build_legal_vi():
 
 
 def build_manifest():
-    (ROOT / "site.webmanifest").write_text(json.dumps({
+    write_if_changed(ROOT / "site.webmanifest", json.dumps({
         "name": "ProxVN Tunnel", "short_name": "ProxVN", "start_url": "/", "display": "standalone",
-        "background_color": "#080c16", "theme_color": "#4f46e5", "lang": "vi",
-        "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
-                  {"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        "id": "/", "scope": "/", "description": "HTTPS, TCP, UDP tunnels and file sharing with ProxVN.",
+        "background_color": "#f7f7f7", "theme_color": "#f7f7f7", "lang": "en",
+        "icons": [{"src": f"/assets/img/icon-192.png?v={ASSET_REV}", "sizes": "192x192", "type": "image/png"},
+                  {"src": f"/assets/img/icon-512.png?v={ASSET_REV}", "sizes": "512x512", "type": "image/png"},
+                  {"src": f"/favicon.svg?v={ASSET_REV}", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 from site_en import build_en  # noqa: E402  (English content lives in site_en.py)
+from guide_client import build as build_client_guide, blog as client_blog  # noqa: E402
+from guide_server import build as build_server_guide, blog as server_blog  # noqa: E402
+from guide_glossary import build as build_glossary  # noqa: E402
+from guide_ssh import build as build_ssh_guide  # noqa: E402
 
-if __name__ == "__main__":
-    os.chdir(ROOT)
-    import sys
-    sys.modules["build_site"] = sys.modules[__name__]
+
+def guide_posts():
+    """Return matching English/Vietnamese hands-on articles for the blog."""
+    module = sys.modules[__name__]
+    return [client_blog(module), server_blog(module)]
+
+
+def build_all():
+    """Build both languages; callers may set ROOT for an isolated preview."""
+    global LANG
     LANG = "en"
     build_en(sys.modules[__name__])
+    build_glossary(sys.modules[__name__])
+    build_ssh_guide(sys.modules[__name__])
     LANG = "vi"
     build_home_vi()
     build_docs_vi()
+    build_glossary(sys.modules[__name__])
+    build_ssh_guide(sys.modules[__name__])
     build_download_vi()
     build_blog_vi()
     build_legal_vi()
     build_manifest()
+
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    sys.modules["build_site"] = sys.modules[__name__]
+    build_all()
     print("site built: EN at /, VI at /vi/")

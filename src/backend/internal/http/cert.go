@@ -149,6 +149,7 @@ func WriteSelfSignedCert(certFile, keyFile string, names []string) error {
 type CertReloader struct {
 	certFile, keyFile string
 	mu                sync.RWMutex
+	checkMu           sync.Mutex
 	cert              *tls.Certificate
 	modTime           time.Time
 	lastCheck         time.Time
@@ -184,17 +185,31 @@ func (r *CertReloader) GetCertificate(*tls.ClientHelloInfo) (*tls.Certificate, e
 	r.mu.RLock()
 	c, last, mod := r.cert, r.lastCheck, r.modTime
 	r.mu.RUnlock()
-	if time.Since(last) > time.Minute {
-		r.mu.Lock()
-		r.lastCheck = time.Now()
-		r.mu.Unlock()
-		if st, err := os.Stat(r.certFile); err == nil && st.ModTime().After(mod) {
-			if err := r.reload(); err == nil {
-				log.Printf("[cert] Reloaded renewed certificate %s", r.certFile)
-				r.mu.RLock()
-				c = r.cert
-				r.mu.RUnlock()
-			}
+	if time.Since(last) <= time.Minute {
+		return c, nil
+	}
+
+	// A busy TLS listener can invoke GetCertificate concurrently for many
+	// handshakes. Serialize the once-per-minute filesystem check and re-read
+	// the timestamp after taking the lock, otherwise every handshake in that
+	// minute can call Stat and LoadX509KeyPair at the same time.
+	r.checkMu.Lock()
+	defer r.checkMu.Unlock()
+	r.mu.RLock()
+	c, last, mod = r.cert, r.lastCheck, r.modTime
+	r.mu.RUnlock()
+	if time.Since(last) <= time.Minute {
+		return c, nil
+	}
+	r.mu.Lock()
+	r.lastCheck = time.Now()
+	r.mu.Unlock()
+	if st, err := os.Stat(r.certFile); err == nil && st.ModTime().After(mod) {
+		if err := r.reload(); err == nil {
+			log.Printf("[cert] Reloaded renewed certificate %s", r.certFile)
+			r.mu.RLock()
+			c = r.cert
+			r.mu.RUnlock()
 		}
 	}
 	return c, nil

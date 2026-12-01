@@ -3,36 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tải ProxVN – Windows, macOS, Linux, Android</title>
-<meta name="description" content="Tải ProxVN Tunnel client và server cho Windows, macOS, Linux, Android. Một file chạy duy nhất, cài bằng 1 lệnh.">
+<title>Cài ProxVN bằng lệnh – Windows, macOS, Linux, Termux</title>
+<meta name="description" content="Cài đúng bản ProxVN bằng lệnh cho từng hệ điều hành, kiểm tra cài đặt và mở kết nối đầu tiên. Có hướng dẫn riêng cho máy chủ Ubuntu.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/vi/download">
 <link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/download">
 <link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/download">
 <link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/download">
-<meta name="theme-color" content="#4f46e5">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
-<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="Tải ProxVN – Windows, macOS, Linux, Android">
-<meta property="og:description" content="Tải ProxVN Tunnel client và server cho Windows, macOS, Linux, Android. Một file chạy duy nhất, cài bằng 1 lệnh.">
+<meta property="og:title" content="Cài ProxVN bằng lệnh – Windows, macOS, Linux, Termux">
+<meta property="og:description" content="Cài đúng bản ProxVN bằng lệnh cho từng hệ điều hành, kiểm tra cài đặt và mở kết nối đầu tiên. Có hướng dẫn riêng cho máy chủ Ubuntu.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/download">
-<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tải ProxVN – Windows, macOS, Linux, Android">
-<meta name="twitter:description" content="Tải ProxVN Tunnel client và server cho Windows, macOS, Linux, Android. Một file chạy duy nhất, cài bằng 1 lệnh.">
-<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tải về"}]}</script>
+<meta name="twitter:title" content="Cài ProxVN bằng lệnh – Windows, macOS, Linux, Termux">
+<meta name="twitter:description" content="Cài đúng bản ProxVN bằng lệnh cho từng hệ điều hành, kiểm tra cài đặt và mở kết nối đầu tiên. Có hướng dẫn riêng cho máy chủ Ubuntu.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Cài đặt"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Bỏ qua tới nội dung</a>
@@ -40,55 +42,86 @@
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/vi/" aria-label="ProxVN">
-      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="30" height="30" alt="">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
       ProxVN
     </a>
-    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download" aria-current="page">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a></nav>
+    <nav class="nav-links" aria-label="Main"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download" aria-current="page">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a></nav>
     <div class="nav-right">
       <a class="icon-btn lang-btn" href="/download" hreflang="en" title="English" data-lang-switch>EN</a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#moon"/></svg></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg><span>Tải ProxVN</span></a>
-      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#menu"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="/vi/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Cài ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Tải về</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Tự host</a><a href="/console/">Console</a><a href="/download" hreflang="en">English</a></nav>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/vi/">Trang chủ</a><a href="/vi/docs/">Tài liệu</a><a href="/vi/download">Cài đặt</a><a href="/vi/blog/">Blog</a><a href="/vi/docs/self-host">Máy chủ riêng</a><a href="/console/">Console</a><a href="/download" hreflang="en">English</a></nav>
 </header>
 <main id="main">
-<div class="container" style="padding:40px 16px 64px;max-width:900px">
-<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / Tải về</nav>
-<h1>Tải ProxVN</h1>
-<p class="lead">Mỗi bản là một file chạy duy nhất, không cần cài đặt thêm. Cách nhanh nhất là dùng lệnh cài tự động:</p>
+<div class="container prose" style="padding:40px 16px 64px;max-width:900px">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / Cài đặt</nav>
+<h1>Cài ProxVN bằng lệnh</h1>
+<p class="lead">Chọn hệ điều hành của <b>máy chạy ứng dụng</b> rồi sao chép lệnh cài. Trình cài tự chọn bản phù hợp, kiểm tra SHA-256 (mã đối chiếu file tải về), đặt chương trình vào thư mục chạy lệnh và báo kết quả. Bạn không phải tự chọn từng file rời.</p>
+<p>Chỉ cần client để dùng dịch vụ có sẵn. Người mở link web không phải cài ProxVN. Nếu bạn thực sự muốn tự vận hành một máy chủ riêng, dùng <a href="#server-install">phần cài server</a> phía dưới.</p>
+<nav aria-label="Trong trang này"><p><a href="#client-install">Cài client</a> · <a href="#verify">Kiểm tra cài đặt</a> · <a href="#first-link">Mở link đầu tiên</a> · <a href="#account">Tài khoản</a> · <a href="#server-install">Máy chủ riêng</a></p></nav>
+<h2 id="client-install">1. Chạy lệnh phù hợp với máy bạn</h2>
+<p>Linux/macOS cần curl, kho chứng chỉ CA và sha256sum hoặc shasum; các lệnh đọc script bên dưới dùng less. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils less</code>. macOS thường đã có curl, shasum và less. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
-  <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux / macOS</button><button class="tab" data-tab="win">Windows</button></div>
-  <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
-  <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#copy"/></svg>Copy</button></div></div>
+  <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux</button><button class="tab" data-tab="mac">macOS</button><button class="tab" data-tab="win">Windows</button><button class="tab" data-tab="android">Termux</button></div>
+  <div data-panel="linux"><pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh</code></pre></div>
+  <div data-panel="mac" hidden><pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
+less /tmp/proxvn-install.sh
+sh /tmp/proxvn-install.sh</code></pre></div>
+  <div data-panel="win" hidden><pre><code>$installer = Join-Path $env:TEMP &#x27;proxvn-install.ps1&#x27;
+Invoke-WebRequest -UseBasicParsing &#x27;https://__SITE_DOMAIN__/install.ps1&#x27; -OutFile $installer
+Get-Content -LiteralPath $installer
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer</code></pre></div>
+  <div data-panel="android" hidden><pre><code>pkg update
+pkg install curl coreutils less
+curl -fsSL https://__SITE_DOMAIN__/install.sh -o &quot;$TMPDIR/proxvn-install.sh&quot;
+less &quot;$TMPDIR/proxvn-install.sh&quot;
+sh &quot;$TMPDIR/proxvn-install.sh&quot;</code></pre></div>
 </div>
-<h2>Client</h2>
-<div class="table-wrap"><table><tr><th>Hệ điều hành</th><th>Kiến trúc</th><th></th></tr><tr><td>Windows</td><td>x86-64</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-windows-amd64.exe" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>macOS</td><td>Apple Silicon (M1–M4)</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-darwin-arm64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>macOS</td><td>Intel</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-darwin-amd64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>Linux</td><td>x86-64</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-linux-amd64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>Linux</td><td>ARM64 (Raspberry Pi 4/5, Oracle ARM)</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-linux-arm64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>Android</td><td>ARM64 (Termux)</td><td><a class="btn btn-ghost btn-sm" href="/bin/client/proxvn-android-arm64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr></table></div>
-<p class="muted" style="margin-top:12px">Kiểm tra toàn vẹn file: <a href="/bin/SHA256SUMS-client.txt" rel="nofollow">SHA256SUMS-client.txt</a>. Trên Linux/macOS, nhớ chạy <code>chmod +x</code> cho file vừa tải.</p>
+<p>Lệnh tải script để bạn đọc trước khi chạy; nhấn <kbd>q</kbd> để thoát <code>less</code>. Windows chỉ dùng tùy chọn bỏ chặn cho tiến trình cài này, không đổi chính sách toàn máy. Không chạy script từ nguồn bạn không tin cậy. Checksum giúp phát hiện file tải lỗi; vì manifest và file đến từ cùng website, đây không phải chữ ký độc lập.</p>
+<h2 id="verify">2. Kiểm tra đã cài đúng</h2>
+<p>Windows: đóng rồi mở PowerShell mới để nhận đường dẫn lệnh vừa thêm. Linux/macOS: đọc đường dẫn trình cài báo; có thể là <code>/usr/local/bin</code> hoặc <code>~/.local/bin</code>. Termux dùng <code>$PREFIX/bin</code>.</p>
+<div class="cmd"><span class="p">$</span><code>proxvn version</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<div class="cmd"><span class="p">$</span><code>proxvn --help</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Nếu Linux/macOS báo không tìm thấy lệnh, chạy <code>export PATH="$HOME/.local/bin:$PATH"</code> rồi thử lại. Windows có thể kiểm tra trực tiếp bằng <code>&amp; "$env:LOCALAPPDATA\ProxVN\proxvn.exe" version</code>. Xem <a href="/vi/docs/client#install">cách xử lý từng hệ điều hành</a> nếu vẫn lỗi.</p>
+<h2 id="first-link">3. Chạy ứng dụng trước, rồi mở kết nối</h2>
+<p>Ví dụ ứng dụng web của bạn đã mở được tại <code>http://localhost:3000</code>. Localhost nghĩa là chính máy bạn; 3000 là cổng của ứng dụng. Giữ ứng dụng chạy, mở cửa sổ lệnh khác và gõ:</p>
+<div class="cmd"><span class="p">$</span><code>proxvn http 3000</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Mở link HTTPS do chương trình in ra trên một thiết bị khác để thử. Đổi 3000 nếu ứng dụng dùng cổng khác. Máy, mạng, ứng dụng và ProxVN đều phải tiếp tục hoạt động. Nhấn <kbd>Ctrl+C</kbd> tại cửa sổ client để dừng chia sẻ.</p>
+<p>Trình cài tải chương trình; nó không tự biết ứng dụng của bạn dùng cổng nào, không tự đăng nhập và không tự biến laptop thành máy chủ chạy cả ngày. Client mới dùng máy chủ công cộng tích hợp; tải trình cài từ website của server riêng không tự đổi địa chỉ server. <a href="/vi/blog/run-client">Bài thực hành đầy đủ có trang mẫu để thử</a>.</p>
+<h2 id="account">4. Gắn kết nối vào tài khoản khi cần</h2>
+<p>Đăng ký hoặc đăng nhập <a href="/console/">trang quản lý</a>, xác thực email theo thông báo, rồi lấy khóa kết nối của chính bạn. API key là khóa để client nhận diện tài khoản, không phải mật khẩu đăng nhập.</p>
+<div class="cmd"><span class="p">$</span><code>proxvn login YOUR_ACCOUNT_API_KEY</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#copy"/></svg>Sao chép</button></div>
+<p>Thay <code>YOUR_ACCOUNT_API_KEY</code> bằng khóa của bạn và giữ kín. Lệnh chỉ lưu khóa trên máy; lần mở kết nối tiếp theo mới kiểm tra với server. Nếu đã dùng file cấu hình riêng, xem <a href="/vi/docs/client#config">thứ tự chọn cấu hình</a>. Chạy lại lệnh HTTP sau khi đăng nhập để kết nối thuộc tài khoản.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
-<h2 style="margin-top:40px">Server (tự host)</h2>
-<p>Khuyến nghị dùng <a href="/vi/docs/self-host">script cài đặt tự động</a>. Nếu muốn tải thủ công:</p>
-<div class="table-wrap"><table><tr><th>Hệ điều hành</th><th>Kiến trúc</th><th></th></tr><tr><td>Linux</td><td>x86-64</td><td><a class="btn btn-ghost btn-sm" href="/bin/server/proxvn-server-linux-amd64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>Linux</td><td>ARM64</td><td><a class="btn btn-ghost btn-sm" href="/bin/server/proxvn-server-linux-arm64" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr><tr><td>Windows</td><td>x86-64</td><td><a class="btn btn-ghost btn-sm" href="/bin/server/proxvn-server-windows-amd64.exe" rel="nofollow"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__#download"/></svg> Tải về</a></td></tr></table></div>
-<p class="muted" style="margin-top:12px"><a href="/bin/SHA256SUMS-server.txt" rel="nofollow">SHA256SUMS-server.txt</a></p>
+<h2 id="server-install">Máy chủ riêng: chỉ cài trên VPS của bạn</h2>
+<p>VPS là máy thuê chạy trên Internet. Đây là lựa chọn nâng cao, cần tên miền, DNS, mở cổng mạng và kế hoạch sao lưu; tiền thuê máy/tên miền do bạn trả. Chuẩn bị theo <a href="/vi/blog/self-host-server">bài thực hành Ubuntu</a> trước khi chạy, bao gồm cài curl, kho chứng chỉ CA và less để đọc script. Thay các tên miền ví dụ bằng của bạn:</p>
+<pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
+less install-server.sh
+sudo bash install-server.sh --domain example.com --public-host tunnel.example.com --source https://proxvn.io.vn</code></pre>
+<p>Trình cài server kiểm tra file tải, tạo dịch vụ và đường dẫn vận hành. Bạn vẫn cần cấu hình đúng DNS/TLS và kiểm chứng danh tính máy chủ trước khi kết nối client. <a href="/vi/docs/self-host">Tài liệu server đầy đủ</a> · <a href="/vi/docs/glossary">Giải thích từ ngữ</a>.</p>
 </div>
 </main>
 <footer class="site-footer">
   <div class="container">
     <div class="foot">
       <div>
-        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__" width="28" height="28" alt=""> ProxVN</a>
-        <p style="margin-top:12px;max-width:22rem">Giải pháp thay thế ngrok miễn phí và ổn định. HTTPS, TCP, UDP và chia sẻ file trong một file chạy duy nhất.</p>
+        <a class="brand" href="/vi/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Đang kiểm tra trạng thái…</span></p>
       </div>
-      <div><h4>Sản phẩm</h4><a href="/vi/download">Tải về</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/mcp">MCP cho AI agent</a><a href="/vi/docs/self-host">Tự dựng server</a><a href="/console/">Console</a></div>
-      <div><h4>Hướng dẫn</h4><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a><a href="/vi/blog/proxvn-vs-ngrok">ProxVN vs ngrok</a></div>
+      <div><h4>Sản phẩm</h4><a href="/vi/download">Cài đặt</a><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích thuật ngữ</a><a href="/vi/docs/self-host">Tự vận hành máy chủ</a><a href="/console/">Trang quản lý tài khoản</a></div>
+      <div><h4>Hướng dẫn</h4><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/blog/self-host-server">Cài server từng bước trên VPS</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></div>
       <div><h4>Thông tin</h4><a href="/vi/about">Giới thiệu</a><a href="/vi/about#abuse">Báo cáo lạm dụng</a><a href="/vi/privacy">Chính sách bảo mật</a><a href="/vi/terms">Điều khoản sử dụng</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Ủng hộ dự án</a></div>
     </div>
-    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>v__VERSION__</span></div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Phần mềm mã nguồn mở</span></div>
   </div>
 </footer>
-<script src="/assets/js/site.js?v=__VERSION__" defer></script>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
 </body>
 </html>

@@ -1,29 +1,36 @@
 package database
 
 import (
+	"context"
 	"log"
 	"time"
 )
 
 // cleanupOldConnections tự động xóa connections cũ mỗi 1 giờ
 func (d *Database) cleanupOldConnections() {
-	ticker := time.NewTicker(1 * time.Hour)
-	defer ticker.Stop()
-
-	for range ticker.C {
-		// Xóa connections cũ hơn 24 giờ
-		query := `DELETE FROM connections WHERE disconnected_at IS NOT NULL AND disconnected_at < datetime('now', '-24 hours')`
-		result, err := d.db.Exec(query)
-		if err != nil {
-			log.Printf("[database] Error cleaning old connections: %v", err)
-			continue
+	d.startBackground(func(ctx context.Context) {
+		ticker := time.NewTicker(1 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				query := `DELETE FROM connections WHERE disconnected_at IS NOT NULL AND disconnected_at < datetime('now', '-24 hours')`
+				result, err := d.db.ExecContext(ctx, query)
+				if err != nil {
+					if ctx.Err() == nil {
+						log.Printf("[database] Error cleaning old connections: %v", err)
+					}
+					continue
+				}
+				rows, _ := result.RowsAffected()
+				if rows > 0 {
+					log.Printf("[database] Cleaned up %d old connection records", rows)
+				}
+			}
 		}
-
-		rows, _ := result.RowsAffected()
-		if rows > 0 {
-			log.Printf("[database] Cleaned up %d old connection records", rows)
-		}
-	}
+	})
 }
 
 // OptimizeDatabase chạy VACUUM và ANALYZE để tối ưu

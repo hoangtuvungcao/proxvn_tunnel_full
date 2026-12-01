@@ -20,7 +20,7 @@ func expandSubcommand(args []string) []string {
 	// Flags that consume the next argument when written as "--flag value".
 	valueFlags := map[string]bool{
 		"server": true, "host": true, "port": true, "id": true, "subdomain": true, "token": true,
-		"proto": true, "cert-pin": true, "file": true, "user": true, "pass": true,
+		"proto": true, "cert-pin": true, "pin": true, "discovery-url": true, "file": true, "user": true, "pass": true,
 		"permissions": true, "config": true, "lang": true,
 	}
 	for i := 0; i < len(args); i++ {

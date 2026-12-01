@@ -33,12 +33,22 @@ func sessionFile() string {
 
 func sessionID(server, proto, local string) string { return server + "|" + proto + "|" + local }
 
+func (c *client) sessionStoreIdentity() string {
+	if discoveryURL := c.effectiveDiscoveryURL(); discoveryURL != "" {
+		return "discovery:" + discoveryURL
+	}
+	return c.serverAddr
+}
+
 func loadSessions() map[string]savedSession {
 	m := map[string]savedSession{}
 	if f := sessionFile(); f != "" {
 		if b, err := os.ReadFile(f); err == nil { // #nosec G304 -- user's own file
 			_ = json.Unmarshal(b, &m)
 		}
+	}
+	if m == nil {
+		m = make(map[string]savedSession)
 	}
 	return m
 }
@@ -47,7 +57,14 @@ func loadSessions() map[string]savedSession {
 func (c *client) restoreSession() {
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
-	s, ok := loadSessions()[sessionID(c.serverAddr, c.protocol, c.localAddr)]
+	sessions := loadSessions()
+	s, ok := sessions[sessionID(c.sessionStoreIdentity(), c.protocol, c.localAddr)]
+	// A one-time upgrade from the official legacy endpoint may retain its own
+	// reservation, but a custom discovery trust anchor never inherits another
+	// server's persisted reconnect key.
+	if !ok && c.discoveryURL == "" && c.effectiveDiscoveryURL() == defaultDiscoveryURL {
+		s, ok = sessions[sessionID(defaultServerAddr, c.protocol, c.localAddr)]
+	}
 	if !ok || time.Since(time.Unix(s.SavedAt, 0)) > 48*time.Hour {
 		return
 	}
@@ -76,11 +93,6 @@ func (c *client) saveSession() {
 			delete(m, k)
 		}
 	}
-	m[sessionID(c.serverAddr, c.protocol, c.localAddr)] = savedSession{Key: c.key, Port: c.remotePort, Subdomain: c.subdomain, SavedAt: now.Unix()}
-	_ = os.MkdirAll(filepath.Dir(f), 0o700)
-	b, _ := json.MarshalIndent(m, "", "  ")
-	tmp := f + ".tmp"
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		_ = os.Rename(tmp, f)
-	}
+	m[sessionID(c.sessionStoreIdentity(), c.protocol, c.localAddr)] = savedSession{Key: c.key, Port: c.remotePort, Subdomain: c.subdomain, SavedAt: now.Unix()}
+	_ = writePrivateJSON(f, m)
 }

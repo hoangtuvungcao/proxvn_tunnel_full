@@ -38,12 +38,16 @@ func runFileShareMode(path, username, password, perms string, opts *client) erro
 	if err != nil {
 		return fmt.Errorf("không thể tạo WebDAV server: %v", err)
 	}
+	defer webdavServer.Close()
 
-	// 4. Find free port for local server
-	localPort, err := findFreePort()
+	// Reserve the socket before starting the HTTP server, so another process
+	// cannot claim an ephemeral port between probing it and binding it.
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return fmt.Errorf("không tìm được port trống: %v", err)
 	}
+	defer listener.Close()
+	localPort := listener.Addr().(*net.TCPAddr).Port
 
 	// 5. Setup HTTP handlers
 	mux := http.NewServeMux()
@@ -60,17 +64,20 @@ func runFileShareMode(path, username, password, perms string, opts *client) erro
 	mux.Handle("/", uiHandler)
 
 	// Start local HTTP server
-	localAddr := fmt.Sprintf("localhost:%d", localPort)
+	localAddr := fmt.Sprintf("127.0.0.1:%d", localPort)
 	server := &http.Server{
 		Addr:              localAddr,
 		Handler:           mux,
 		ReadHeaderTimeout: 3 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    64 << 10,
 	}
+	defer server.Close()
 
 	go func() {
 		log.Printf("[FileShare] starting local file server on port %d", localPort)
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("[FileShare] local server error: %v", err)
+		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
+			log.Printf("[FileShare] local server error: %v", err)
 		}
 	}()
 
@@ -84,17 +91,19 @@ func runFileShareMode(path, username, password, perms string, opts *client) erro
 	// Use HTTP protocol to leverage HTTPS proxy (port 443) which has valid SSL certificate
 	// Only fall back to TCP if server doesn't support HTTP proxy
 	cl := &client{
-		serverAddr:         opts.serverAddr,
-		localAddr:          localAddr,
-		clientID:           clientID,
-		protocol:           "http",
-		uiEnabled:          false,
-		insecureSkipVerify: opts.insecureSkipVerify,
-		certFingerprint:    opts.certFingerprint,
-		token:              opts.token,
-		subdomain:          opts.subdomain,
-		state:              tunnel.NewStateMachine(),
-		ctrlQueue:          tunnel.NewControlMessageQueue(),
+		serverAddr:              opts.serverAddr,
+		discoveryURL:            opts.discoveryURL,
+		disableDefaultDiscovery: opts.disableDefaultDiscovery,
+		localAddr:               localAddr,
+		clientID:                clientID,
+		protocol:                "http",
+		uiEnabled:               false,
+		insecureSkipVerify:      opts.insecureSkipVerify,
+		certFingerprint:         opts.certFingerprint,
+		token:                   opts.token,
+		subdomain:               opts.subdomain,
+		state:                   tunnel.NewStateMachine(),
+		ctrlQueue:               tunnel.NewControlMessageQueue(),
 	}
 
 	cl.restoreSession()

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProxVN basics: what the words mean – ProxVN Docs</title>
+<meta name="description" content="Understand clients, servers, tunnels, localhost, ports and public links, then choose the right first steps for using ProxVN or hosting your own server.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://__SITE_DOMAIN__/docs/glossary">
+<link rel="alternate" hreflang="en" href="https://__SITE_DOMAIN__/docs/glossary">
+<link rel="alternate" hreflang="vi" href="https://__SITE_DOMAIN__/vi/docs/glossary">
+<link rel="alternate" hreflang="x-default" href="https://__SITE_DOMAIN__/docs/glossary">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="icon" href="/favicon.svg?v=mono20261201" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png?v=mono20261201" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=mono20261201">
+<link rel="manifest" href="/site.webmanifest?v=mono20261201">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProxVN">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:title" content="ProxVN basics: what the words mean – ProxVN Docs">
+<meta property="og:description" content="Understand clients, servers, tunnels, localhost, ports and public links, then choose the right first steps for using ProxVN or hosting your own server.">
+<meta property="og:url" content="https://__SITE_DOMAIN__/docs/glossary">
+<meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="ProxVN — connect localhost to the world">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ProxVN basics: what the words mean – ProxVN Docs">
+<meta name="twitter:description" content="Understand clients, servers, tunnels, localhost, ports and public links, then choose the right first steps for using ProxVN or hosting your own server.">
+<meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
+<meta name="twitter:image:alt" content="ProxVN — connect localhost to the world">
+<script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://__SITE_DOMAIN__/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://__SITE_DOMAIN__/docs/"}, {"@type": "ListItem", "position": 3, "name": "ProxVN basics: what the words mean"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "ProxVN basics: what the words mean", "description": "Understand clients, servers, tunnels, localhost, ports and public links, then choose the right first steps for using ProxVN or hosting your own server.", "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/docs/glossary"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="announce" role="status"></div>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="ProxVN">
+      <img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="30" height="30" alt="">
+      ProxVN
+    </a>
+    <nav class="nav-links" aria-label="Main"><a href="/">Home</a><a href="/docs/" aria-current="page">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a></nav>
+    <div class="nav-right">
+      <a class="icon-btn lang-btn" href="/vi/docs/glossary" hreflang="vi" title="Tiếng Việt" data-lang-switch>VI</a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#moon"/></svg></button>
+      <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
+      <a class="btn btn-primary btn-sm" href="/download"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#download"/></svg><span>Install ProxVN</span></a>
+      <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261201#menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile"><a href="/">Home</a><a href="/docs/">Docs</a><a href="/download">Install</a><a href="/blog/">Blog</a><a href="/docs/self-host">Own server</a><a href="/console/">Console</a><a href="/vi/docs/glossary" hreflang="vi">Tiếng Việt</a></nav>
+</header>
+<main id="main">
+<div class="container docs">
+<aside class="docs-nav" aria-label="Docs"><h4>Getting started</h4><a href="/docs/">Quick start</a><a href="/docs/glossary" aria-current="page">Terms explained simply</a><a href="/docs/client">Complete client guide</a><a href="/docs/cli">Commands & options</a><a href="/docs/account">Accounts & reserved names</a><a href="/docs/console">Account dashboard</a><a href="/docs/addresses">Addresses & reconnects</a><h4>Guides</h4><a href="/docs/ssh">SSH tunnels (no install)</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Game servers (UDP)</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/mcp">MCP for AI agents</a><h4>Operations</h4><a href="/docs/self-host">Self-host a server</a><a href="/docs/troubleshooting">Troubleshooting</a></aside>
+<article class="prose">
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/">Home</a> / <a href="/docs/">Docs</a> / ProxVN basics: what the words mean</nav>
+
+<h1>ProxVN basics: what the words mean</h1>
+<p class="lead">ProxVN gives people on the Internet a way to reach an app or folder on your computer. This page explains the words you will see before you follow the installation commands.</p>
+<div class="callout"><p><b>The usual starting point:</b> your app and the ProxVN client run on your own computer; the existing public ProxVN server relays visitors to it. Install the client locally, start your app, then open a tunnel. Rent and configure a VPS only if you choose to operate your own server.</p></div>
+<nav aria-label="On this page"><p><a href="#machines">1. The computers involved</a> · <a href="#addresses">2. Addresses and ports</a> · <a href="#connections">3. What you can share</a> · <a href="#access">4. Accounts and trust</a> · <a href="#everyday">5. Running the tools</a> · <a href="#questions">Common questions</a> · <a href="#start">Where to start</a></p></nav>
+<h2 id="machines">1. The computers involved</h2><h3 id="client">Client — the program on your computer</h3><p>The ProxVN client connects the computer running your app to a ProxVN server. Run it on your laptop, PC or another machine that can reach the app. Keep both the app and the client running while people use the public address.</p><h3 id="server">Server — the public relay</h3><p>The ProxVN server receives connections from the Internet and passes them to your client. You can use the existing public ProxVN service, or install your own server on a publicly reachable machine. Your app continues to run on its original computer.</p><h3 id="tunnel">Tunnel — the connection that carries requests</h3><p>A tunnel joins a public address to a service on your computer. For example, <code>proxvn http 3000</code> gives visitors a public web address that leads to the app on your computer’s port 3000. Start that app before testing the public address.</p><h3 id="vps">VPS — a rented computer on the Internet</h3><p>A VPS is a computer you rent from a hosting provider and manage remotely. It can run your own ProxVN server continuously. Self-hosting puts the VPS, domain, backups and maintenance under your responsibility; provider charges are separate from using the public service.</p><h2 id="addresses">2. Addresses and ports</h2><h3 id="localhost">Localhost — this computer</h3><p><code>localhost</code> and <code>127.0.0.1</code> point back to the computer making the request. A friend opening <code>http://localhost:3000</code> reaches their own computer. Give them the public HTTPS address printed by ProxVN instead.</p><h3 id="port">Port — a numbered entrance to an app</h3><p>One computer can run several services, each listening on a port number. In <code>http://127.0.0.1:3000</code>, 3000 identifies the local web service. Use your app’s actual port in the tunnel command; public TCP/UDP tunnels may receive a different public port.</p><h3 id="domain">Domain and subdomain — readable Internet names</h3><p>A domain is a readable address such as <code>example.com</code>. A subdomain adds a name in front, such as <code>demo.example.com</code>. ProxVN prints the actual assigned web address; copy that result rather than guessing a name. See <a href="/docs/addresses">how addresses are assigned</a> if you need a stable name.</p><h3 id="dns">DNS — the directory for domain names</h3><p>DNS tells computers where a domain name leads. The public ProxVN service already has its own DNS setup. When you host a server yourself, you configure the domain records to direct visitors and clients to your VPS; the self-host tutorial shows which records to create.</p><h2 id="connections">3. What you can share</h2><h3 id="http-https">HTTP and HTTPS — websites and web APIs</h3><p>These are the ways browsers and web tools exchange requests and responses. HTTPS encrypts the visitor’s connection. Use <code>proxvn http 3000</code> for a web app on local port 3000, then open the printed HTTPS URL. Your app still controls its own login and access rules.</p><h3 id="tcp-udp">TCP and UDP — the connection type a service uses</h3><p>Services choose how to exchange data. SSH commonly uses TCP; some game servers use UDP. Select the type your actual service needs, for example <code>proxvn tcp 22</code> for an existing SSH service or <code>proxvn udp 19132</code> for a game server using that UDP port. Visitors use a compatible app and the printed host and port.</p><h3 id="webhook">Webhook — another service calls your app</h3><p>A webhook is an automatic web request sent when something happens, such as a test payment event. An HTTP tunnel gives that external service an address it can reach while your app runs locally. Use test events and keep the sender’s signature checks enabled. See the <a href="/docs/webhook">webhook guide</a>.</p><h3 id="webdav">WebDAV — open a shared folder like a network drive</h3><p>ProxVN’s folder-sharing mode provides a browser link and a WebDAV address ending in <code>/webdav</code>. WebDAV lets a compatible file manager browse the shared folder. Use the username and password printed by the client; choose read-only sharing if recipients should only view or download. See <a href="/docs/file-sharing">folder sharing</a>.</p><h2 id="access">4. Accounts and trust</h2><h3 id="console">Console — the management website</h3><p>The Console is the browser page for your account, active tunnels, reserved names and API key. The server operator also has administration screens. Use the Console belonging to the server you connect to; accounts on separate servers are separate.</p><h3 id="api-key">API key — the client’s account credential</h3><p>An API key tells the ProxVN server which account owns a tunnel. Copy your own key from the correct Console and save it using the account instructions. Treat it like a password. It identifies the tunnel owner; visitor login remains your app’s responsibility.</p><h3 id="certificate-pin">Certificate pin — a check for the server’s identity</h3><p>A certificate pin is a public fingerprint the client uses to recognize the server it is connecting to. Official servers have pins included in the client. For your own server, obtain and verify its fingerprint through a trusted channel. If the client warns that it changed, check with the operator before reconnecting; the <a href="/docs/self-host#client">self-host reference</a> explains this step.</p><h3 id="checksum">Checksum — check that a download matches</h3><p>A SHA-256 checksum is a fingerprint of a file. Comparing a downloaded file with the published checksum detects a different or damaged download. Use a trusted download source as well: a matching checksum alone does not establish who published the file. The installer checks the provided download checksums for you.</p><h2 id="everyday">5. Running the tools</h2><h3 id="terminal">Terminal — where you type commands</h3><p>A terminal is a text window for running programs. On Windows you can use PowerShell; on macOS or Linux use the Terminal app. In a command example, copy the command rather than a printed <code>$</code> prompt. Commands marked local run on your app computer; VPS commands run in your server’s SSH session.</p><h3 id="config">Configuration — saved choices</h3><p>A configuration file saves choices such as the server address, local port or language so you can reuse them. Command flags can override saved choices, and credentials may also come from the environment. Follow the <a href="/docs/client#config">client configuration instructions</a> before editing an existing file, especially one containing your API key.</p><h3 id="background">Background service — keep a program running</h3><p>A background service runs without an open terminal and can be configured to start again after a reboot. Use the guide for your operating system once a normal tunnel works. Your computer, network and target app still need to stay available; putting the computer to sleep interrupts access.</p><h3 id="docker">Docker — package a program and its dependencies</h3><p>Docker runs a program inside a container with a defined environment. It is an optional way to run ProxVN, useful when you already manage containers. You still need persistent storage, network access and backups. Beginners can start with the regular client installer; the server guide includes a separate Docker path.</p>
+<h2 id="questions">6. Common workflow questions</h2>
+<h3 id="need-server">Do I need to install both a client and a server?</h3>
+<p>To use the existing public service, install the client on the computer running your app. The public server is already operated for you. Follow the self-host tutorial when you want to manage your own relay, website and accounts.</p>
+<h3 id="stay-online">Can I turn off my computer after sharing the link?</h3>
+<p>Your app computer must stay on and connected, with both the app and client running. Visitors reach the app on that computer through the relay. Sleep, shutdown, a disconnected client or a stopped app interrupts access. A background service helps keep the client running but cannot keep a sleeping computer online.</p>
+<h3 id="cost">Which option costs money?</h3>
+<p>The public ProxVN service is offered free; check its current account limits in the Console. Running your own server means arranging and paying for your VPS, domain and any other provider services you choose. You also maintain updates and backups. Ordinary Internet or mobile-data charges remain with your own provider.</p>
+<h3 id="visitor-access">Who can open the public address?</h3>
+<p>Anyone with network access to the address can attempt to reach the exposed service. An HTTPS link or an account API key does not add a visitor password to an ordinary web app. Keep the app’s own authentication and permissions in place for private content. Folder-sharing mode has its own username/password. A browser is enough to visit an ordinary web tunnel; TCP/UDP services require their corresponding client apps.</p>
+<h3 id="first-check">What should I check before opening a tunnel?</h3>
+<p>First open your app locally and confirm its port. Next run the ProxVN client on a machine that can reach that app. Copy the actual public address printed by the client and try it from another network. If it fails, keep the client output and follow the <a href="/docs/troubleshooting">troubleshooting guide</a>; remove credentials before sharing logs.</p>
+<h2 id="start">7. Choose your next step</h2>
+<ul>
+<li><a href="/blog/run-client">First public link, step by step</a>: install the client, run a small test app and verify the shared address.</li>
+<li><a href="/docs/client">Complete client handbook</a>: platform-specific commands, accounts, file sharing and background operation.</li>
+<li><a href="/blog/self-host-server">Build your own server, step by step</a>: prepare a VPS and domain, then connect your local client to it.</li>
+</ul>
+
+<div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:24px"></div>
+<div class="pager"><a href="/docs/">← Quick start</a><a href="/docs/client">Complete client guide →</a></div>
+</article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="28" height="28" alt=""> ProxVN</a>
+        <p style="margin-top:12px;max-width:22rem">Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.</p>
+        <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>Checking server status…</span></p>
+      </div>
+      <div><h4>Product</h4><a href="/download">Install</a><a href="/docs/">Quick start</a><a href="/docs/glossary">Plain-language glossary</a><a href="/docs/self-host">Run your own server</a><a href="/console/">Account dashboard</a></div>
+      <div><h4>Guides</h4><a href="/docs/client">Client handbook</a><a href="/blog/self-host-server">VPS installation walkthrough</a><a href="/docs/webhook">Test webhooks locally</a><a href="/docs/game-server">Host a game server</a><a href="/docs/file-sharing">Share a folder</a><a href="/docs/troubleshooting">Troubleshooting</a></div>
+      <div><h4>Company</h4><a href="/about">About</a><a href="/about#abuse">Report abuse</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>Support the project</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>Open-source software</span></div>
+  </div>
+</footer>
+<script src="/assets/js/site.js?v=__VERSION__-mono20261201" defer></script>
+</body>
+</html>

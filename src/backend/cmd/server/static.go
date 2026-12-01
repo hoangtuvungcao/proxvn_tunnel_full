@@ -4,15 +4,22 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
+	"encoding/xml"
 	"fmt"
+	"html"
 	"log"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -34,17 +41,19 @@ type staticSite struct {
 	root     string
 	binDir   string
 	mu       sync.RWMutex
+	loadMu   sync.Mutex
 	cache    map[string]*cachedFile
 	pageList []string
 }
 
 type cachedFile struct {
-	mod   time.Time
-	gen   uint64
-	ctype string
-	raw   []byte
-	gz    []byte
-	etag  string
+	mod     time.Time
+	gen     uint64
+	ctype   string
+	raw     []byte
+	gz      []byte
+	etag    string
+	dynamic bool
 }
 
 func firstExistingDir(cands ...string) string {
@@ -52,7 +61,7 @@ func firstExistingDir(cands ...string) string {
 		if c == "" {
 			continue
 		}
-		if st, err := os.Stat(c); err == nil && st.IsDir() {
+		if st, err := os.Stat(c); err == nil && st.IsDir() { // #nosec G703 -- candidates are operator-configured paths and fixed startup fallbacks, never HTTP parameters or archive entries.
 			abs, _ := filepath.Abs(c)
 			return abs
 		}
@@ -91,16 +100,34 @@ func (st *staticSite) replacements() *strings.Replacer {
 		"__SITE_DOMAIN__", site,
 		"__HTTP_DOMAIN__", httpDomain,
 		"__TUNNEL_HOST__", st.s.tunnelHost(),
-		"__TUNNEL_PORT__", strconv.Itoa(st.s.listenPort+1),
-		"__PUBLIC_IP__", st.s.publicHost,
+		"__TUNNEL_PORT__", strconv.Itoa(st.s.configuredTunnelPort()),
+		"__PUBLIC_IP__", st.s.advertisedPublicHost(),
 		"__VERSION__", tunnel.Version,
 		"__YEAR__", strconv.Itoa(time.Now().Year()),
-		"__CERT_PIN__", st.s.controlCertPin(),
+		"__CERT_PIN__", st.s.configuredCurrentCertPin(),
+		"__SSH_P__", st.s.sshPortFlag(),
+		"__SSH_FINGERPRINT__", sshFingerprintText(st.s.sshFingerprint()),
+		"__SSH_STATE__", sshStateText(st.s.sshFingerprint()),
 	)
 }
 
-func (st *staticSite) headInjection() string {
-	set := siteStore.get()
+func sshFingerprintText(fp string) string {
+	if fp == "" {
+		return "n/a"
+	}
+	return fp
+}
+
+// sshStateText drives the "SSH is not enabled on this server" notice on the
+// SSH docs page ([data-ssh-state="off"] is shown, "on" is hidden by CSS).
+func sshStateText(fp string) string {
+	if fp == "" {
+		return "off"
+	}
+	return "on"
+}
+
+func (st *staticSite) headInjection(set siteSettings) string {
 	var b strings.Builder
 	if v := strings.TrimSpace(set.GoogleVerification); v != "" {
 		fmt.Fprintf(&b, `<meta name="google-site-verification" content="%s">`, htmlAttr(v))
@@ -108,20 +135,57 @@ func (st *staticSite) headInjection() string {
 	if v := strings.TrimSpace(set.BingVerification); v != "" {
 		fmt.Fprintf(&b, `<meta name="msvalidate.01" content="%s">`, htmlAttr(v))
 	}
-	if set.AdsEnabled && set.AdsenseClient != "" {
+	if set.AdsEnabled && adsenseClientRE.MatchString(set.AdsenseClient) {
 		fmt.Fprintf(&b, `<meta name="google-adsense-account" content="%s">`, htmlAttr(set.AdsenseClient))
+	}
+	// JSON encoding escapes HTML delimiters. This data block avoids an extra
+	// request on every page and contains the same public fields as /api/public/site.
+	if data, err := json.Marshal(publicSiteConfig(set)); err == nil {
+		fmt.Fprintf(&b, `<script type="application/json" id="pv-site-config">%s</script>`, data)
 	}
 	return b.String()
 }
 
+var adPlaceholderRE = regexp.MustCompile(`<div class="ad-slot" data-ad="([a-z_]+)"></div>`)
+
+// Reserve configured inventory in the initial HTML, before the async ad script
+// runs. A delayed config request must not push article content down the page.
+func reserveAdSlots(raw []byte, set siteSettings) []byte {
+	if !set.AdsEnabled || !adsenseClientRE.MatchString(set.AdsenseClient) {
+		return raw
+	}
+	return adPlaceholderRE.ReplaceAllFunc(raw, func(slot []byte) []byte {
+		name := string(adPlaceholderRE.FindSubmatch(slot)[1])
+		id := set.AdSlots[name]
+		if !adSlotRE.MatchString(id) {
+			return slot
+		}
+		return []byte(fmt.Sprintf(`<div class="ad-slot on" data-ad="%s" data-ad-slot-id="%s"></div>`, name, id))
+	})
+}
+
 func htmlAttr(s string) string {
-	return strings.NewReplacer(`"`, "", "<", "", ">", "", "&", "").Replace(s)
+	return html.EscapeString(s)
 }
 
 func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
-	gen := siteGeneration.Load()
+	ext := strings.ToLower(filepath.Ext(file))
+	gen := uint64(0)
+	if templExt[ext] {
+		gen = siteGeneration.Load()
+	}
 	st.mu.RLock()
 	cf := st.cache[file]
+	st.mu.RUnlock()
+	if cf != nil && cf.mod.Equal(info.ModTime()) && cf.gen == gen {
+		return cf, nil
+	}
+	// Only cache misses need this lock. A burst of cold requests must not all
+	// read, template and compress the same asset at the same time.
+	st.loadMu.Lock()
+	defer st.loadMu.Unlock()
+	st.mu.RLock()
+	cf = st.cache[file]
 	st.mu.RUnlock()
 	if cf != nil && cf.mod.Equal(info.ModTime()) && cf.gen == gen {
 		return cf, nil
@@ -130,12 +194,15 @@ func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	ext := strings.ToLower(filepath.Ext(file))
+	dynamic := templExt[ext] && bytes.Contains(raw, []byte("__"))
 	if templExt[ext] {
 		raw = []byte(st.replacements().Replace(string(raw)))
 	}
-	if ext == ".html" {
-		if inj := st.headInjection(); inj != "" {
+	rel, _ := filepath.Rel(st.root, file)
+	if ext == ".html" && !strings.HasPrefix(filepath.ToSlash(rel), "console/") && filepath.Base(file) != "404.html" {
+		set := serviceSettings()
+		raw = reserveAdSlots(raw, set)
+		if inj := st.headInjection(set) + st.discoveryHead(rel); inj != "" {
 			raw = bytes.Replace(raw, []byte("</head>"), []byte(inj+"</head>"), 1)
 		}
 	}
@@ -151,7 +218,7 @@ func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
 		ctype = "text/html; charset=utf-8"
 	}
 	sum := sha256.Sum256(raw)
-	cf = &cachedFile{mod: info.ModTime(), gen: gen, ctype: ctype, raw: raw, etag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+	cf = &cachedFile{mod: info.ModTime(), gen: gen, ctype: ctype, raw: raw, etag: `W/"` + hex.EncodeToString(sum[:16]) + `"`, dynamic: dynamic}
 	if len(raw) > 512 {
 		var buf bytes.Buffer
 		zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
@@ -173,15 +240,20 @@ func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file str
 	}
 	h := w.Header()
 	h.Set("Content-Type", cf.ctype)
+	if cf.dynamic && filepath.Ext(file) != ".html" {
+		// Versioned JS/installers still contain live host/pin placeholders. Their
+		// URLs do not change when an administrator moves the relay to a new VPS.
+		cacheCtl = "public, no-cache"
+	}
 	h.Set("Cache-Control", cacheCtl)
 	h.Set("ETag", cf.etag)
 	h.Set("Vary", "Accept-Encoding")
-	if status == http.StatusOK && r.Header.Get("If-None-Match") == cf.etag {
+	if status == http.StatusOK && matchesETag(r.Header.Get("If-None-Match"), cf.etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
 	body := cf.raw
-	if cf.gz != nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+	if cf.gz != nil && acceptsGzip(r.Header.Get("Accept-Encoding")) {
 		h.Set("Content-Encoding", "gzip")
 		body = cf.gz
 	}
@@ -192,22 +264,69 @@ func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file str
 	}
 }
 
+func matchesETag(header, tag string) bool {
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" || strings.TrimPrefix(candidate, "W/") == strings.TrimPrefix(tag, "W/") {
+			return true
+		}
+	}
+	return false
+}
+
+func acceptsGzip(header string) bool {
+	wildcard := false
+	for _, part := range strings.Split(header, ",") {
+		fields := strings.Split(part, ";")
+		coding := strings.ToLower(strings.TrimSpace(fields[0]))
+		if coding != "gzip" && coding != "*" {
+			continue
+		}
+		quality := 1.0
+		for _, parameter := range fields[1:] {
+			key, value, ok := strings.Cut(strings.TrimSpace(parameter), "=")
+			if !ok || !strings.EqualFold(key, "q") {
+				continue
+			}
+			q, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			if err != nil || q < 0 || q > 1 {
+				quality = 0
+			} else {
+				quality = q
+			}
+		}
+		if coding == "gzip" {
+			return quality > 0
+		}
+		wildcard = quality > 0
+	}
+	return wildcard
+}
+
 func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	p := r.URL.Path
+	if st.serveDiscovery(w, r) || st.serveBlog(w, r) {
+		return
+	}
 
 	switch p {
 	case "/robots.txt":
-		st.robots(w)
+		st.robots(w, r)
 		return
 	case "/sitemap.xml":
-		st.sitemap(w)
+		st.sitemap(w, r)
 		return
 	case "/ads.txt":
-		st.adsTxt(w)
+		st.adsTxt(w, r)
+		return
+	}
+	if k := serviceSettings().IndexNowKey; indexNowKeyRE.MatchString(k) && p == "/"+k+".txt" {
+		serveGenerated(w, r, "text/plain; charset=utf-8", "public, max-age=300", k)
 		return
 	}
 
@@ -224,7 +343,7 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Console SPA: strict CSP (no third-party scripts at all).
 	if strings.HasPrefix(p, "/console/") {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		w.Header().Set("X-Frame-Options", "DENY")
 		if p != "/console/" && !strings.Contains(path.Base(p), ".") {
@@ -238,10 +357,20 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ext := strings.ToLower(filepath.Ext(file))
+	if ext == ".html" && !strings.HasPrefix(r.URL.Path, "/console/") {
+		rel, _ := filepath.Rel(st.root, file)
+		if canonical := canonicalHTMLPath(filepath.ToSlash(rel)); r.URL.Path != canonical {
+			if r.URL.RawQuery != "" {
+				canonical += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, canonical, http.StatusMovedPermanently) // #nosec G710 -- canonical is a rooted path derived from a resolved file inside the trusted static root.
+			return
+		}
+	}
 	cacheCtl := "public, max-age=86400"
 	switch {
 	case ext == ".html":
-		cacheCtl = "public, max-age=300, stale-while-revalidate=3600"
+		cacheCtl = "public, max-age=60, must-revalidate"
 	case strings.HasPrefix(p, "/assets/") && r.URL.Query().Get("v") != "":
 		cacheCtl = "public, max-age=31536000, immutable"
 	case ext == ".sh" || ext == ".ps1":
@@ -275,7 +404,7 @@ func (st *staticSite) resolve(p string) (string, os.FileInfo, bool) {
 		cands = append(cands, base+".html", filepath.Join(base, "index.html"))
 	}
 	for _, c := range cands {
-		if info, err := os.Stat(c); err == nil && !info.IsDir() {
+		if info, ok := regularFileWithin(st.root, c); ok {
 			return c, info, true
 		}
 	}
@@ -283,8 +412,9 @@ func (st *staticSite) resolve(p string) (string, os.FileInfo, bool) {
 }
 
 func (st *staticSite) notFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	f := filepath.Join(st.root, "404.html")
-	if info, err := os.Stat(f); err == nil {
+	if info, ok := regularFileWithin(st.root, f); ok {
 		st.serveText(w, r, f, info, "no-cache", http.StatusNotFound)
 		return
 	}
@@ -302,12 +432,21 @@ func (st *staticSite) download(w http.ResponseWriter, r *http.Request, rel strin
 		st.notFound(w, r)
 		return
 	}
-	info, err := os.Stat(file)
-	if err != nil || info.IsDir() || strings.HasSuffix(file, ".env") || strings.Contains(filepath.Base(file), ".env") {
+	_, ok := regularFileWithin(st.binDir, file)
+	if !ok || strings.Contains(filepath.Base(file), ".env") {
 		st.notFound(w, r)
 		return
 	}
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	// The channel pointer changes when a release is published. Caching it with
+	// the immutable payloads can hide updates or mix releases at a CDN edge.
+	switch {
+	case clean == "/releases/stable.json" || strings.HasPrefix(filepath.Base(file), "SHA256SUMS-"):
+		w.Header().Set("Cache-Control", "no-store")
+	case strings.HasPrefix(clean, "/releases/"):
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	default:
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+	}
 	w.Header().Set("X-Robots-Tag", "noindex")
 	if !strings.HasSuffix(file, ".txt") && !strings.HasSuffix(file, ".json") && !strings.HasSuffix(file, ".example") {
 		w.Header().Set("Content-Type", "application/octet-stream")
@@ -316,20 +455,72 @@ func (st *staticSite) download(w http.ResponseWriter, r *http.Request, rel strin
 	http.ServeFile(w, r, file)
 }
 
-func (st *staticSite) robots(w http.ResponseWriter) {
-	site := st.s.siteDomain()
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
-	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /console/\nDisallow: /api/\nDisallow: /bin/\n\nSitemap: https://%s/sitemap.xml\n", site)
+// regularFileWithin checks the resolved path as well as the lexical path, so
+// symlinks under the public directories cannot expose files outside them.
+func regularFileWithin(root, file string) (os.FileInfo, bool) {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, false
+	}
+	realFile, err := filepath.EvalSymlinks(file)
+	if err != nil {
+		return nil, false
+	}
+	rel, err := filepath.Rel(realRoot, realFile)
+	if err != nil || !filepath.IsLocal(rel) {
+		return nil, false
+	}
+	info, err := os.Stat(realFile)
+	return info, err == nil && info.Mode().IsRegular()
 }
 
-func (st *staticSite) sitemap(w http.ResponseWriter) {
-	site := st.s.siteDomain()
-	var pages []struct {
-		loc string
-		mod time.Time
-		pri string
+func canonicalHTMLPath(rel string) string {
+	if rel == "index.html" {
+		return "/"
 	}
+	if strings.HasSuffix(rel, "/index.html") {
+		return "/" + strings.TrimSuffix(rel, "index.html")
+	}
+	return "/" + strings.TrimSuffix(rel, ".html")
+}
+
+func serveGenerated(w http.ResponseWriter, r *http.Request, ctype, cache, body string) {
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Cache-Control", cache)
+	sum := sha256.Sum256([]byte(body))
+	etag := `"` + hex.EncodeToString(sum[:16]) + `"`
+	w.Header().Set("ETag", etag)
+	if matchesETag(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write([]byte(body))
+	}
+}
+
+func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
+	site := st.s.siteDomain()
+	body := "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /bin/\nDisallow: /downloads/\n\n"
+	// Allow the console to be fetched so crawlers can see its noindex header.
+	// robots.txt is not an access control mechanism.
+	if site != "" {
+		body += "Sitemap: https://" + site + "/sitemap.xml\n"
+	}
+	serveGenerated(w, r, "text/plain; charset=utf-8", "public, max-age=3600", body)
+}
+
+type sitemapPage struct {
+	loc string
+	mod time.Time
+	pri string
+}
+
+// sitemapPages lists every public HTML page with its clean URL.
+func (st *staticSite) sitemapPages() []sitemapPage {
+	var pages []sitemapPage
 	_ = filepath.Walk(st.root, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil
@@ -337,57 +528,75 @@ func (st *staticSite) sitemap(w http.ResponseWriter) {
 		rel, _ := filepath.Rel(st.root, p)
 		rel = filepath.ToSlash(rel)
 		if info.IsDir() {
-			if rel != "." && (rel == "console" || rel == "assets" || strings.HasPrefix(rel, ".")) {
+			if rel != "." && (rel == "console" || rel == "assets" || strings.HasPrefix(filepath.Base(rel), ".")) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !strings.HasSuffix(rel, ".html") || rel == "404.html" {
+		if !info.Mode().IsRegular() || !strings.HasSuffix(rel, ".html") || filepath.Base(rel) == "404.html" || strings.HasPrefix(filepath.Base(rel), ".") {
 			return nil
 		}
-		loc := "/" + strings.TrimSuffix(rel, ".html")
+		loc := canonicalHTMLPath(rel)
 		pri := "0.7"
 		switch {
 		case rel == "index.html":
-			loc, pri = "/", "1.0"
+			pri = "1.0"
 		case strings.HasSuffix(rel, "/index.html"):
-			loc, pri = "/"+strings.TrimSuffix(rel, "index.html"), "0.9"
-		case strings.HasPrefix(rel, "docs/") || strings.HasPrefix(rel, "blog/"):
+			pri = "0.9"
+		case strings.Contains(rel, "docs/") || strings.Contains(rel, "blog/"):
 			pri = "0.8"
-		case rel == "privacy.html" || rel == "terms.html":
+		case strings.HasSuffix(rel, "privacy.html") || strings.HasSuffix(rel, "terms.html"):
 			pri = "0.3"
 		}
-		pages = append(pages, struct {
-			loc string
-			mod time.Time
-			pri string
-		}{loc, info.ModTime(), pri})
+		pages = append(pages, sitemapPage{loc, info.ModTime(), pri})
 		return nil
 	})
-	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	pages = st.appendBlogSitemap(pages)
+	sort.Slice(pages, func(i, j int) bool { return pages[i].loc < pages[j].loc })
+	return pages
+}
+
+func (st *staticSite) sitemap(w http.ResponseWriter, r *http.Request) {
+	site := st.s.siteDomain()
+	pages := st.sitemapPages()
+	available := make(map[string]bool, len(pages))
+	for _, pg := range pages {
+		available[pg.loc] = true
+	}
+	pageURL := func(p string) string {
+		u := (&url.URL{Scheme: "https", Host: site, Path: p}).String()
+		var escaped strings.Builder
+		_ = xml.EscapeText(&escaped, []byte(u))
+		return escaped.String()
+	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
 	for _, pg := range pages {
-		en := strings.TrimPrefix(pg.loc, "/vi")
-		if en == "" {
-			en = "/"
+		en := pg.loc
+		if strings.HasPrefix(en, "/vi/") {
+			en = strings.TrimPrefix(en, "/vi")
 		}
 		vi := "/vi" + en
-		fmt.Fprintf(&b, "  <url><loc>https://%[1]s%[2]s</loc><lastmod>%[3]s</lastmod><priority>%[4]s</priority>"+
-			`<xhtml:link rel="alternate" hreflang="en" href="https://%[1]s%[5]s"/><xhtml:link rel="alternate" hreflang="vi" href="https://%[1]s%[6]s"/></url>`+"\n",
-			site, pg.loc, pg.mod.Format("2006-01-02"), pg.pri, en, vi)
+		fmt.Fprintf(&b, "  <url><loc>%s</loc>", pageURL(pg.loc))
+		if !pg.mod.IsZero() {
+			fmt.Fprintf(&b, "<lastmod>%s</lastmod>", pg.mod.UTC().Format("2006-01-02"))
+		}
+		fmt.Fprintf(&b, "<priority>%s</priority>", pg.pri)
+		for _, alt := range []struct{ lang, loc string }{{"en", en}, {"vi", vi}, {"x-default", en}} {
+			if available[alt.loc] {
+				fmt.Fprintf(&b, `<xhtml:link rel="alternate" hreflang="%s" href="%s"/>`, alt.lang, pageURL(alt.loc))
+			}
+		}
+		b.WriteString("</url>\n")
 	}
 	b.WriteString("</urlset>\n")
-	_, _ = w.Write([]byte(b.String()))
+	serveGenerated(w, r, "application/xml; charset=utf-8", "public, no-cache", b.String())
 }
 
-func (st *staticSite) adsTxt(w http.ResponseWriter) {
-	set := siteStore.get()
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+func (st *staticSite) adsTxt(w http.ResponseWriter, r *http.Request) {
+	set := serviceSettings()
 	var lines []string
-	if c := strings.TrimPrefix(set.AdsenseClient, "ca-"); c != "" {
+	if c := strings.TrimPrefix(set.AdsenseClient, "ca-"); adsenseClientRE.MatchString(set.AdsenseClient) {
 		lines = append(lines, fmt.Sprintf("google.com, %s, DIRECT, f08c47fec0942fa0", c))
 	}
 	for _, l := range strings.Split(set.AdsTxt, "\n") {
@@ -398,7 +607,15 @@ func (st *staticSite) adsTxt(w http.ResponseWriter) {
 	if len(lines) == 0 {
 		lines = []string{"# ads.txt — chưa cấu hình (Admin → Quảng cáo)"}
 	}
-	_, _ = w.Write([]byte(strings.Join(lines, "\n") + "\n"))
+	seen := make(map[string]bool, len(lines))
+	unique := lines[:0]
+	for _, line := range lines {
+		if !seen[line] {
+			seen[line] = true
+			unique = append(unique, line)
+		}
+	}
+	serveGenerated(w, r, "text/plain; charset=utf-8", "public, max-age=3600", strings.Join(unique, "\n")+"\n")
 }
 
 // certPinFromFile returns the SHA-256 fingerprint of the first PEM cert.
@@ -408,7 +625,10 @@ func certPinFromFile(file string) string {
 		return ""
 	}
 	blk, _ := pem.Decode(b)
-	if blk == nil {
+	if blk == nil || blk.Type != "CERTIFICATE" {
+		return ""
+	}
+	if _, err := x509.ParseCertificate(blk.Bytes); err != nil {
 		return ""
 	}
 	sum := sha256.Sum256(blk.Bytes)

@@ -17,29 +17,61 @@ import (
 
 // ---- httpproxy.ClientSession implementation --------------------------------
 
-func (session *clientSession) GetID() string         { return session.clientID }
-func (session *clientSession) GetKey() string        { return session.key }
-func (session *clientSession) LocalTarget() string   { return session.target }
+func (session *clientSession) GetID() string  { return session.clientID }
+func (session *clientSession) GetKey() string { return session.key }
+func (session *clientSession) LocalTarget() string {
+	if session.via == "ssh" {
+		// The real target lives only in the user's ssh -R argument; speak
+		// plain HTTP with a Host header dev servers accept.
+		return "localhost:80"
+	}
+	return session.target
+}
 func (session *clientSession) Done() <-chan struct{} { return session.done }
+
+// TunnelOptions implements httpproxy.OptionsProvider (nil = defaults).
+func (session *clientSession) TunnelOptions(ctx context.Context) (*httpproxy.TunnelOptions, error) {
+	if session.options == nil {
+		return nil, nil
+	}
+	return session.options(ctx)
+}
+
+// WantsRequestLog and ObserveRequest implement httpproxy.RequestObserver.
+func (session *clientSession) WantsRequestLog() bool { return session.observe != nil }
+func (session *clientSession) ObserveRequest(l httpproxy.RequestLog) {
+	if session.observe != nil {
+		session.observe(l)
+	}
+}
+
+// TLSPassthrough implements httpproxy.TLSPassthrough.
+func (session *clientSession) TLSPassthrough() bool { return session.passthrough }
 
 // OpenStream asks the client to open a raw data connection to its local
 // service and returns it once the client dials back. Traffic is counted
 // towards the session and server totals.
 func (session *clientSession) OpenStream(ctx context.Context) (net.Conn, error) {
 	s := session.server
+	if session.openStream != nil {
+		c, err := session.openStream(ctx, "127.0.0.1", 0)
+		if err != nil {
+			return nil, err
+		}
+		atomic.AddInt64(&session.activeConnections, 1)
+		atomic.AddUint64(&session.totalConnections, 1)
+		atomic.AddUint64(&s.totalConnections, 1)
+		return &countingConn{Conn: c, session: session}, nil
+	}
 	proxyID, err := tunnel.GenerateID()
 	if err != nil {
 		return nil, err
 	}
-	waitCh := make(chan net.Conn, 1)
-	s.proxyMu.Lock()
-	s.proxyWaiting[proxyID] = waitCh
-	s.proxyMu.Unlock()
-	defer func() {
-		s.proxyMu.Lock()
-		delete(s.proxyWaiting, proxyID)
-		s.proxyMu.Unlock()
-	}()
+	waitCh, err := s.registerProxyWaiter(session, proxyID)
+	if err != nil {
+		return nil, err
+	}
+	defer s.removeProxyWaiter(proxyID, waitCh)
 
 	if err := session.enc.Encode(tunnel.Message{Type: "proxy", Key: session.key, ClientID: session.clientID, ID: proxyID}); err != nil {
 		return nil, err
@@ -144,19 +176,35 @@ func (s *server) initHTTPProxy(cfg *config.Config, site http.Handler) {
 	p := httpproxy.NewHTTPProxyServer(certs, httpDomain, siteDomain, cfg.Server.HTTPPort, site, extra)
 	p.RealIP = httpproxy.ClientIP
 	p.AllowVisitor = s.allowVisitor
+	if cfg.SSH.Port > 0 || cfg.SSH.OnHTTPSPort {
+		// Protocol detection on :443 serves tls@ passthrough tunnels and,
+		// with SSH_ON_HTTPS, "ssh -p 443".
+		p.Demux = true
+		if cfg.SSH.OnHTTPSPort {
+			p.SSHHandoff = s.handoffSSH
+		}
+	}
 	s.httpProxy = p
 
 	log.Printf("[http] %s (expires %s)", cm.GetCertificateInfo(), certs.NotAfter().Format("2006-01-02"))
 
 	go func() {
-		if err := p.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := p.StartReady(func() {
+			if s.updateReadiness != nil {
+				s.updateReadiness.https.Store(true)
+			}
+		}); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("[http] HTTPS proxy on port %d failed: %v (port in use?)", cfg.Server.HTTPPort, err)
 		}
 	}()
 
 	if addr := strings.TrimSpace(cfg.Server.HTTPPlainAddr); addr != "" && addr != "off" && addr != "0" {
 		go func() {
-			if err := p.StartPlainHTTP(addr); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if err := p.StartPlainHTTPReady(addr, func() {
+				if s.updateReadiness != nil {
+					s.updateReadiness.plainHTTP.Store(true)
+				}
+			}); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.Printf("[http] plain HTTP %s not started: %v", addr, err)
 			}
 		}()
@@ -176,12 +224,12 @@ func (s *server) registerHTTPClient(session *clientSession, requested string) er
 			return false
 		}
 		owner, err := s.db.GetSubdomainOwner(sub)
-		return err == nil && owner != "" && owner != session.userID
+		return err != nil || (owner != "" && owner != session.userID)
 	}
 
 	candidates := make([]string, 0, 3)
 	if requested != "" && httpproxy.ValidateSubdomain(requested) && len(requested) >= 3 && len(requested) <= 32 && !s.httpProxy.IsReserved(requested) && !ownedByOther(requested) {
-		if other, err := s.reservations.IsSubdomainReservedByOther(requested, session.key); err != nil || !other {
+		if other, err := s.reservations.IsSubdomainReservedByOther(requested, session.key); err == nil && !other {
 			candidates = append(candidates, requested)
 		}
 	}
@@ -190,6 +238,12 @@ func (s *server) registerHTTPClient(session *clientSession, requested string) er
 	}
 
 	for _, sub := range candidates {
+		if !httpproxy.ValidateSubdomain(sub) || s.httpProxy.IsReserved(sub) || ownedByOther(sub) {
+			continue
+		}
+		if other, err := s.reservations.IsSubdomainReservedByOther(sub, session.key); err != nil || other {
+			continue
+		}
 		if err := s.httpProxy.RegisterClient(sub, session); err == nil {
 			session.subdomain = sub
 			if s.db != nil && session.userID != "" {
@@ -203,7 +257,7 @@ func (s *server) registerHTTPClient(session *clientSession, requested string) er
 		if err != nil {
 			return err
 		}
-		if other, err := s.reservations.IsSubdomainReservedByOther(sub, session.key); (err == nil && other) || ownedByOther(sub) {
+		if other, err := s.reservations.IsSubdomainReservedByOther(sub, session.key); err != nil || other || ownedByOther(sub) {
 			continue
 		}
 		if err := s.httpProxy.RegisterClient(sub, session); err == nil {
