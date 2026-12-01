@@ -68,7 +68,7 @@ def header(active, alt_url):
       <a class="icon-btn lang-btn" href="{alt_url}" hreflang="{"vi" if LANG == "en" else "en"}" title="{other}" data-lang-switch>{other_short}</a>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="{L("Toggle dark mode", "Đổi giao diện sáng/tối")}">{icon("moon")}</button>
       <a class="btn btn-ghost btn-sm desk" href="/console/">Console</a>
-      <a class="btn btn-primary btn-sm" href="{pfx()}/download">{icon("download")}<span>{L("Install ProxVN", "Cài ProxVN")}</span></a>
+      <a class="btn btn-primary btn-sm" href="{pfx()}/download" aria-label="{L("Install ProxVN", "Cài ProxVN")}">{icon("download")}<span>{L("Install ProxVN", "Cài ProxVN")}</span></a>
       <button class="icon-btn menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu">{icon("menu")}</button>
     </div>
   </div>
