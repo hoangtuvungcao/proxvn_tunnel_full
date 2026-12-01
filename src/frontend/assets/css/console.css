@@ -410,3 +410,8 @@ tr.new td { animation: flash 1.8s ease-out; }
 .sys-extra { margin-top: 20px; }
 #sx-ev .ev-msg { min-width: 0; }
 #sx-ev .ev-tbl td:first-child { width: 1%; }
+
+/* ---------- Captcha ---------- */
+.captcha-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.captcha-img { height: 52px; width: 180px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); display: block; flex: none; }
+.captcha-refresh { min-height: 44px; padding: 0 12px; }

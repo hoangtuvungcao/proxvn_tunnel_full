@@ -53,6 +53,7 @@
       email_settings: "Email & security", require_email_verification: "Require email verification before sign-in", security_alerts: "Security alert emails", alert_new_login: "New sign-in from an unfamiliar IP", alert_password_changed: "Password changed", alert_api_key: "API key created or reset", mail_status: "Mail delivery", mail_status_loading: "Checking mail configuration…", mail_enabled: "Mail sending is enabled", mail_disabled: "Mail sending is not configured", mail_test_to: "Test recipient", mail_test_to_hint: "Enter a real inbox. Leave blank only if your account email is deliverable.", mail_test: "Send test email", mail_test_sent: "Test email sent", mail_test_failed: "Could not send test email.", mail_test_invalid: "Enter a valid email address.", email_settings_hint: "Email verification requires a working mail configuration. Security alerts are sent only to verified addresses.",
       err_generic: "Something went wrong", err_net: "Network error — check your connection", session_exp: "Session expired, please sign in again",
       err_timeout: "The server took too long to respond. Please retry.", loading: "Loading…", retry: "Try again", no_results: "No matching results", previous: "Previous", next: "Next", page: "Page", all_roles: "All roles", own_account: "You", saving: "Saving…", unsaved: "Unsaved changes", saved_state: "All changes saved", settings_error: "Settings could not be loaded.", readiness: "Publishing checklist", configured: "Configured", needs_setup: "Needs setup", disabled: "Disabled", ads_ready: "Ads are configured locally. AdSense approval, consent requirements and earnings must be verified in your publisher account.", ads_incomplete: "Enable ads only after entering a valid publisher ID and at least one numeric ad slot.", seo_hint: "Verification codes connect your webmaster accounts; they do not guarantee indexing or rankings.", public_checks: "Public checks", slot_side: "Slot ID · Docs sidebar", valid_publisher: "Use ca-pub- followed by 16 digits.", valid_slot: "Ad slot IDs must contain digits only (up to 20).", valid_analytics: "Use a Google Analytics ID such as G-XXXXXXXXXX.", valid_url: "Use an absolute HTTP or HTTPS URL.", sponsor_required: "An active sponsor needs text and a destination URL.", announcement_required: "Enter a message for the active announcement.", key_reset_q: "Reset this user's API key?", role_change_q: "Change this user's role?", role_change_d: "Administrator access allows changes to all users, security settings and the public website.", key_reset_d: "Their current API key will stop working immediately. They must log in again on every device.", release_q: "Release this reserved name?", release_d: "The current owner loses exclusive use of this name. Another account may reserve it.", skip_content: "Skip to content", close: "Close", limits_hint: "Use 0 for unlimited.", idle_hint: "Use 0 to keep reserved names indefinitely.", contact_ready: "Contact and abuse addresses", account_status: "Accounts", tunnel_status: "Live tunnels",
+      captcha_label: "Security check", captcha_ph: "Enter the 6 characters", captcha_refresh: "New code", captcha_loading: "Loading…",
       lang: "Tiếng Việt", theme: "Theme", ago: "ago", na: "—", guest_note: "Tip: anonymous tunnels (without proxvn login) are not listed here."
     },
     vi: {
@@ -103,6 +104,7 @@
       email_settings: "Email & bảo mật", require_email_verification: "Bắt buộc xác thực email trước khi đăng nhập", security_alerts: "Email cảnh báo bảo mật", alert_new_login: "Đăng nhập từ IP lạ", alert_password_changed: "Đổi mật khẩu", alert_api_key: "Tạo hoặc cấp lại API key", mail_status: "Trạng thái gửi mail", mail_status_loading: "Đang kiểm tra cấu hình mail…", mail_enabled: "Đã bật gửi mail", mail_disabled: "Chưa cấu hình gửi mail", mail_test_to: "Email nhận thử", mail_test_to_hint: "Nhập một hộp thư thật; chỉ để trống nếu email tài khoản nhận được thư.", mail_test: "Gửi mail thử", mail_test_sent: "Đã gửi mail thử", mail_test_failed: "Không gửi được mail thử.", mail_test_invalid: "Nhập địa chỉ email hợp lệ.", email_settings_hint: "Xác thực email cần cấu hình gửi mail hoạt động. Cảnh báo bảo mật chỉ gửi tới địa chỉ đã xác thực.",
       err_generic: "Đã có lỗi xảy ra", err_net: "Lỗi mạng — kiểm tra kết nối", session_exp: "Phiên đăng nhập hết hạn, vui lòng đăng nhập lại",
       err_timeout: "Máy chủ phản hồi quá lâu. Vui lòng thử lại.", loading: "Đang tải…", retry: "Thử lại", no_results: "Không có kết quả phù hợp", previous: "Trước", next: "Tiếp", page: "Trang", all_roles: "Mọi vai trò", own_account: "Bạn", saving: "Đang lưu…", unsaved: "Có thay đổi chưa lưu", saved_state: "Đã lưu mọi thay đổi", settings_error: "Không tải được cấu hình.", readiness: "Kiểm tra trước khi xuất bản", configured: "Đã cấu hình", needs_setup: "Cần thiết lập", disabled: "Đang tắt", ads_ready: "Đã cấu hình quảng cáo trên hệ thống. Cần kiểm tra phê duyệt AdSense, yêu cầu đồng ý và doanh thu trong tài khoản nhà xuất bản.", ads_incomplete: "Chỉ bật quảng cáo sau khi nhập Publisher ID hợp lệ và ít nhất một mã vị trí quảng cáo dạng số.", seo_hint: "Mã xác minh kết nối tài khoản quản trị tìm kiếm; không bảo đảm được lập chỉ mục hoặc thứ hạng.", public_checks: "Kiểm tra trang công khai", slot_side: "Slot ID · Thanh bên tài liệu", valid_publisher: "Dùng ca-pub- theo sau bởi 16 chữ số.", valid_slot: "Mã vị trí quảng cáo chỉ gồm chữ số (tối đa 20).", valid_analytics: "Dùng mã Google Analytics như G-XXXXXXXXXX.", valid_url: "Dùng liên kết HTTP hoặc HTTPS đầy đủ.", sponsor_required: "Ô tài trợ đang bật cần nội dung và liên kết đích.", announcement_required: "Nhập nội dung cho thông báo đang bật.", key_reset_q: "Tạo lại API key của người dùng?", role_change_q: "Đổi vai trò người dùng?", role_change_d: "Quyền quản trị cho phép thay đổi mọi người dùng, cấu hình bảo mật và website công khai.", key_reset_d: "API key hiện tại mất hiệu lực ngay. Người dùng phải đăng nhập lại trên mỗi thiết bị.", release_q: "Thu hồi tên miền cố định này?", release_d: "Chủ sở hữu hiện tại mất quyền sử dụng riêng. Tài khoản khác có thể đăng ký tên này.", skip_content: "Đến nội dung", close: "Đóng", limits_hint: "Nhập 0 để không giới hạn.", idle_hint: "Nhập 0 để giữ tên miền vô thời hạn.", contact_ready: "Email liên hệ và báo lạm dụng", account_status: "Tài khoản", tunnel_status: "Tunnel trực tiếp",
+      captcha_label: "Mã xác nhận chống bot", captcha_ph: "Nhập 6 ký tự trong ảnh", captcha_refresh: "Đổi mã", captcha_loading: "Đang tải…",
       lang: "English", theme: "Giao diện", ago: "trước", na: "—", guest_note: "Lưu ý: tunnel ẩn danh (chưa proxvn login) không hiển thị ở đây."
     }
   };
@@ -667,6 +669,7 @@
       '<div class="field"><label for="u">' + t(reg ? "username" : "login_id") + '</label><input id="u" name="username" autocomplete="username" required minlength="' + (reg ? 3 : 1) + '" maxlength="' + (reg ? 50 : 254) + '"></div>' +
       (reg ? '<div class="field"><label for="e">' + t("email") + '</label><input id="e" name="email" type="email" autocomplete="email" required maxlength="254"></div>' : "") +
       '<div class="field"><label for="p">' + t("password") + '</label><input id="p" name="password" type="password" autocomplete="' + (reg ? "new-password" : "current-password") + '" required minlength="' + (reg ? 8 : 1) + '"' + (reg ? ' maxlength="72"' : '') + '></div>' +
+      (reg ? '<div class="field"><label for="cap">' + t("captcha_label") + '</label><div class="captcha-row"><img id="cap-img" class="captcha-img" width="180" height="52" alt="' + esc(t("captcha_label")) + '"><button type="button" class="btn btn-ghost btn-sm captcha-refresh" id="cap-refresh">' + esc(t("captcha_refresh")) + '</button></div><input type="hidden" name="captcha_token" id="cap-tok"><input id="cap" name="captcha_answer" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="8" placeholder="' + esc(t("captcha_ph")) + '"></div>' : "") +
       '<div class="err" id="err" role="alert"></div><button class="btn btn-primary btn-block" type="submit">' + (reg ? t("signup") : t("signin")) + "</button>" +
       '<p class="auth-switch">' + (reg ? t("have_account") + ' <a href="#/login">' + t("signin") + "</a>" : (pub.allow_registration ? t("no_account") + ' <a href="#/register">' + t("signup") + "</a>" : t("reg_closed"))) + "</p>" +
       (!reg ? '<p class="auth-switch"><a href="#/forgot">' + t("forgot_password") + '</a></p>' : '') +
@@ -675,6 +678,23 @@
       "</form></div>";
     var form = app.querySelector("form");
     form.querySelector("#u").focus();
+    function loadCaptcha() {
+      if (!reg) return;
+      var img = form.querySelector("#cap-img"), tok = form.querySelector("#cap-tok"), ans = form.querySelector("#cap"), rbtn = form.querySelector("#cap-refresh");
+      if (!img || !tok) return;
+      if (rbtn) rbtn.disabled = true;
+      api("GET", "/api/auth/captcha").then(function (c) {
+        if (!form.isConnected) return;
+        tok.value = c.token || "";
+        img.src = c.image || "";
+        if (ans) ans.value = "";
+      }).catch(function () {}).then(function () { if (rbtn) rbtn.disabled = false; });
+    }
+    if (reg) {
+      loadCaptcha();
+      var capBtn = form.querySelector("#cap-refresh");
+      if (capBtn) capBtn.addEventListener("click", loadCaptcha);
+    }
     var resendButton = form.querySelector("#resend-verification");
     var paintResend = bindVerificationResend(resendButton, form.querySelector("#resend-status"), function () {
       var login = resendButton.dataset.login || form.elements.username.value.trim();
@@ -707,7 +727,7 @@
         me = null;
         var destination = r.role === "admin" ? "#/system" : "#/home";
         if (location.hash === destination) render(); else location.hash = destination;
-      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; });
+      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; if (reg) loadCaptcha(); });
     });
   }
 
