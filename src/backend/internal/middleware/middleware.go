@@ -195,7 +195,10 @@ func corsOriginAllowed(origin, domain string) bool {
 func SecurityHeadersMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// HSTS - Force HTTPS
-		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
+
+		// Isolate browsing context while allowing ad/external popups on public pages.
+		c.Header("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
 
 		// Prevent clickjacking
 		c.Header("X-Frame-Options", "SAMEORIGIN")
