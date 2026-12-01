@@ -118,7 +118,7 @@
     k_active: "Active tunnels", k_traffic_now: "Traffic (live tunnels)", k_conns_now: "Open connections", k_names: "Reserved names",
     limit_of: "limit", total_conns: "total connections", start_title: "Start a tunnel", tab_client: "ProxVN client", tab_ssh: "SSH · no install",
     step_install: "Install", step_login: "Link this account — copy your API key from", step_run: "Publish",
-    ssh_intro: "Works with the ssh command already on Linux, macOS and Windows. Paste your API key when asked; no limits or warning page apply to your account.",
+    ssh_intro: "Works with the ssh command already on Linux, macOS and Windows. Omit login@ (or use tcp@) to run without a password, or use login@ and paste your API key to skip limits and the warning page.",
     ssh_http: "Website or API — random or your reserved name", ssh_tcp: "SSH, RDP, databases", ssh_insp: "With the live request inspector at http://localhost:4300",
     ssh_off_user: "SSH tunnels are not enabled on this server.", ssh_fp: "Server key", live_list: "Live tunnels", see_all: "See all",
     no_live: "Run one of the commands on this page — it appears here within seconds.", names_title: "Reserved names", no_names: "No reserved names yet.", manage: "Manage",
@@ -141,7 +141,7 @@
     k_active: "Tunnel đang chạy", k_traffic_now: "Lưu lượng (tunnel đang chạy)", k_conns_now: "Kết nối đang mở", k_names: "Tên miền đã giữ",
     limit_of: "giới hạn", total_conns: "kết nối tổng cộng", start_title: "Mở tunnel", tab_client: "ProxVN client", tab_ssh: "SSH · không cần cài",
     step_install: "Cài đặt", step_login: "Gắn tài khoản — chép API key ở trang", step_run: "Đưa ra Internet",
-    ssh_intro: "Dùng lệnh ssh có sẵn trên Linux, macOS và Windows. Dán API key khi được hỏi; tài khoản của bạn không bị giới hạn thời gian hay trang cảnh báo.",
+    ssh_intro: "Dùng lệnh ssh có sẵn trên Linux, macOS và Windows. Bỏ login@ (hoặc dùng tcp@) để chạy ngay không cần mật khẩu; dùng login@ và dán API key để bỏ giới hạn và trang cảnh báo.",
     ssh_http: "Web hoặc API — tên ngẫu nhiên hoặc tên đã giữ", ssh_tcp: "SSH, RDP, database", ssh_insp: "Kèm trang xem request tại http://localhost:4300",
     ssh_off_user: "Server này chưa bật tunnel SSH.", ssh_fp: "Khóa server", live_list: "Tunnel đang chạy", see_all: "Xem tất cả",
     no_live: "Chạy một lệnh trên trang này — tunnel sẽ hiện ở đây sau vài giây.", names_title: "Tên miền đã giữ", no_names: "Chưa giữ tên miền nào.", manage: "Quản lý",
@@ -1249,8 +1249,8 @@
         if (!s.enabled) { el.innerHTML = '<div class="empty"><b>' + t("ssh_off_user") + "</b></div>"; return; }
         var base = "ssh " + (s.port_flag ? s.port_flag + " " : "");
         el.innerHTML = '<p class="hint">' + t("ssh_intro") + "</p>" +
-          '<p class="qstep"><b>HTTP</b>' + t("ssh_http") + "</p>" + codeRow(base + "-R0:localhost:3000 login@" + s.host) + codeRow(base + "-R " + sub + ":80:localhost:3000 login@" + s.host) +
-          '<p class="qstep"><b>TCP</b>' + t("ssh_tcp") + "</p>" + codeRow(base + "-R0:localhost:22 tcp+login@" + s.host) +
+          '<p class="qstep"><b>HTTP</b>' + t("ssh_http") + "</p>" + codeRow(base + "-R0:localhost:3000 " + s.host) + codeRow(base + "-R " + sub + ":80:localhost:3000 login@" + s.host) +
+          '<p class="qstep"><b>TCP</b>' + t("ssh_tcp") + "</p>" + codeRow(base + "-R0:localhost:22 tcp@" + s.host) + codeRow(base + "-R0:localhost:22 tcp+login@" + s.host) +
           '<p class="qstep"><b>' + ic("activity") + "</b>" + t("ssh_insp") + "</p>" + codeRow(base + "-L4300:localhost:4300 -R0:localhost:3000 login@" + s.host) +
           '<p class="hint">' + t("ssh_fp") + ': <code class="fp">' + esc(s.fingerprint) + '</code> · <a href="' + docsLink("/docs/ssh") + '" target="_blank" rel="noopener">' + t("g_ssh") + "</a></p>";
       }

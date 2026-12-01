@@ -54,6 +54,7 @@ def build(m):
 {row(L('Website, API, webhook', 'Web, API, webhook'), f"<code>{SSH}-R0:localhost:3000 {HOST}</code>")}
 {row(L('SSH, RDP, database, Minecraft Java (TCP)', 'SSH, RDP, database, Minecraft Java (TCP)'), f"<code>{SSH}-R0:localhost:22 tcp@{HOST}</code>")}
 {row(L('Use your account (type the API key when asked)', 'Dùng tài khoản (nhập API key khi được hỏi)'), f"<code>{SSH}-R0:localhost:3000 login@{HOST}</code>")}
+{row(L('Use your account without prompting', 'Dùng tài khoản không cần nhập lại key'), f"<code>{SSH}-R0:localhost:3000 pvn_KEY@{HOST}</code>")}
 {row(L('Fixed name <code>myshop</code> (account)', 'Tên cố định <code>myshop</code> (tài khoản)'), f"<code>{SSH}-R myshop:80:localhost:3000 pvn_KEY@{HOST}</code>")}
 {row(L('QR code for your phone', 'Mã QR để mở trên điện thoại'), f"<code>{SSH}-R0:localhost:3000 qr@{HOST}</code>")}
 </table></div>
