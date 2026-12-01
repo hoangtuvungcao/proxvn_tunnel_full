@@ -16,7 +16,7 @@ func (d *Database) cleanupOldConnections() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				query := `DELETE FROM connections WHERE disconnected_at IS NOT NULL AND disconnected_at < datetime('now', '-24 hours')`
+				query := `DELETE FROM connections WHERE (disconnected_at IS NOT NULL AND disconnected_at < datetime('now', '-24 hours')) OR (disconnected_at IS NULL AND connected_at < datetime('now', '-7 days'))`
 				result, err := d.db.ExecContext(ctx, query)
 				if err != nil {
 					if ctx.Err() == nil {
@@ -27,6 +27,11 @@ func (d *Database) cleanupOldConnections() {
 				rows, _ := result.RowsAffected()
 				if rows > 0 {
 					log.Printf("[database] Cleaned up %d old connection records", rows)
+				}
+				if tokRes, tokErr := d.db.ExecContext(ctx, `DELETE FROM email_tokens WHERE expires_at < CURRENT_TIMESTAMP`); tokErr == nil {
+					if removed, _ := tokRes.RowsAffected(); removed > 0 {
+						log.Printf("[database] Cleaned up %d expired email tokens", removed)
+					}
 				}
 			}
 		}

@@ -64,9 +64,11 @@ func (r *eventRing) add(e serverEvent) {
 	}
 	r.seq++
 	e.Seq, e.Time, e.Count = r.seq, now.Unix(), 1
-	r.items = append(r.items, e)
-	if len(r.items) > eventRingSize {
-		r.items = append(r.items[:0:0], r.items[len(r.items)-eventRingSize:]...)
+	if len(r.items) >= eventRingSize {
+		copy(r.items, r.items[1:])
+		r.items[len(r.items)-1] = e
+	} else {
+		r.items = append(r.items, e)
 	}
 }
 

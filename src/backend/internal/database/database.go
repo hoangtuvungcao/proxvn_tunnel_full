@@ -401,6 +401,11 @@ func (d *Database) migrate() error {
 		10: {
 			`CREATE INDEX IF NOT EXISTS idx_blog_posts_lang_public ON blog_posts(language, status, deleted_at, published_at, created_at);`,
 		},
+		11: {
+			`CREATE INDEX IF NOT EXISTS idx_connections_disconnected_at ON connections(disconnected_at);`,
+			`CREATE INDEX IF NOT EXISTS idx_email_tokens_expires_at ON email_tokens(expires_at);`,
+			`CREATE INDEX IF NOT EXISTS idx_login_ips_last_seen ON login_ips(last_seen);`,
+		},
 		3: {
 			`CREATE TABLE IF NOT EXISTS settings (
 				key TEXT PRIMARY KEY,

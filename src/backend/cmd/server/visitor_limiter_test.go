@@ -4,6 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"golang.org/x/time/rate"
 	"proxvn/backend/internal/config"
@@ -85,5 +86,19 @@ func TestAllowVisitorConcurrentRequestsSharePerIPBurst(t *testing.T) {
 	}
 	if got := len(s.visitorLimiters); got != 2 {
 		t.Fatalf("visitor buckets = %d, want 2", got)
+	}
+}
+
+func TestCleanupBlocksCompactsExpiredEntries(t *testing.T) {
+	s := &server{blocked: make(map[string]blockEntry)}
+	now := time.Now()
+	s.blocked["198.51.100.1"] = blockEntry{Until: now.Add(-time.Second), Reason: "expired"}
+	s.blocked["198.51.100.2"] = blockEntry{Until: now.Add(time.Hour), Reason: "active"}
+	s.cleanupBlocks()
+	if _, exists := s.blocked["198.51.100.1"]; exists {
+		t.Fatal("expired block survived cleanupBlocks")
+	}
+	if _, _, blocked := s.isBlocked("198.51.100.2"); !blocked {
+		t.Fatal("active block was wrongly removed")
 	}
 }

@@ -108,10 +108,21 @@ func (rl *advancedRateLimiter) cleanupOldVisitors() {
 	defer rl.mu.Unlock()
 	now := time.Now()
 	cutoff := now.Add(-visitorIdleTimeout)
+	deleted := 0
 	for ip, v := range rl.visitors {
 		if v.inFlight == 0 && v.lastSeen.Before(cutoff) && (!v.blocked || !now.Before(v.blockUntil)) {
 			delete(rl.visitors, ip)
+			deleted++
 		}
+	}
+	if len(rl.visitors) == 0 {
+		rl.visitors = make(map[string]*visitorInfo)
+	} else if deleted >= 128 && len(rl.visitors)*4 <= deleted {
+		shrunk := make(map[string]*visitorInfo, len(rl.visitors))
+		for ip, v := range rl.visitors {
+			shrunk[ip] = v
+		}
+		rl.visitors = shrunk
 	}
 	if v := rl.overflow; v != nil && v.inFlight == 0 && v.lastSeen.Before(cutoff) && (!v.blocked || !now.Before(v.blockUntil)) {
 		rl.overflow = nil

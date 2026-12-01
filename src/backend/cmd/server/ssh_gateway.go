@@ -822,6 +822,8 @@ func (t *sshTunnel) notify(msg string) {
 func (t *sshTunnel) keepalive() {
 	ticker := time.NewTicker(sshKeepaliveEvery)
 	defer ticker.Stop()
+	timeout := time.NewTimer(2 * sshKeepaliveEvery)
+	defer timeout.Stop()
 	for {
 		select {
 		case <-t.ctx.Done():
@@ -832,6 +834,13 @@ func (t *sshTunnel) keepalive() {
 				_, _, err := t.conn.SendRequest("keepalive@openssh.com", true, nil)
 				reply <- err
 			}()
+			if !timeout.Stop() {
+				select {
+				case <-timeout.C:
+				default:
+				}
+			}
+			timeout.Reset(2 * sshKeepaliveEvery)
 			select {
 			case err := <-reply:
 				if err != nil {
@@ -845,7 +854,7 @@ func (t *sshTunnel) keepalive() {
 					t.session.mu.Unlock()
 				}
 				t.mu.Unlock()
-			case <-time.After(2 * sshKeepaliveEvery):
+			case <-timeout.C:
 				_ = t.conn.Close()
 				return
 			case <-t.ctx.Done():

@@ -463,7 +463,7 @@ Tài liệu: https://proxvn.io.vn/docs/self-host
 	srv.runtimeStart = time.Now()
 	srv.throttledLogs = make(map[string]time.Time)
 	srv.ports = srv.buildPortPool()
-	srv.sysStats = newSystemSampler(5 * time.Second)
+	srv.sysStats = newSystemSampler(15 * time.Second)
 
 	go srv.cleanupRateLimiters()
 	go srv.persistReservations(2 * time.Minute)
@@ -1817,10 +1817,15 @@ func (s *server) logOnce(message, key string, cooldown ...time.Duration) {
 		if now.Sub(s.throttleSweep) >= time.Minute {
 			s.throttleSweep = now
 			cutoff := now.Add(-10 * time.Minute)
+			deleted := 0
 			for existing, seen := range s.throttledLogs {
 				if seen.Before(cutoff) {
 					delete(s.throttledLogs, existing)
+					deleted++
 				}
+			}
+			if deleted > 0 {
+				s.throttledLogs = compactMap(s.throttledLogs, deleted)
 			}
 		}
 		if len(s.throttledLogs) >= maxThrottledLogKeys {

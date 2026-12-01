@@ -261,10 +261,15 @@ func (s *server) removeUDPSessionLocked(session *udpServerSession) {
 
 func (s *server) cleanupRateLimitersLocked(now time.Time) {
 	s.rateLimitSweep = now
+	deleted := 0
 	for ip, limiter := range s.rateLimiters {
 		if now.Sub(limiter.lastSeen) > transportLimiterTTL && limiter.handshakes == 0 && limiter.publicStreams == 0 {
 			delete(s.rateLimiters, ip)
+			deleted++
 		}
+	}
+	if deleted > 0 {
+		s.rateLimiters = compactMap(s.rateLimiters, deleted)
 	}
 }
 
@@ -277,5 +282,6 @@ func (s *server) cleanupRateLimiters() {
 		s.rateLimitersMu.Lock()
 		s.cleanupRateLimitersLocked(time.Now())
 		s.rateLimitersMu.Unlock()
+		s.cleanupBlocks()
 	}
 }

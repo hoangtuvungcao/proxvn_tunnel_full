@@ -66,8 +66,10 @@ func (d *Database) StartMaintenance(backupDir string, every time.Duration, reten
 			}
 			return
 		}
-		_, _ = d.db.ExecContext(ctx, "PRAGMA optimize;")
 		_, _ = d.db.ExecContext(ctx, "DELETE FROM reservations WHERE expires_at < CURRENT_TIMESTAMP")
+		_, _ = d.db.ExecContext(ctx, "DELETE FROM email_tokens WHERE expires_at < CURRENT_TIMESTAMP")
+		_, _ = d.db.ExecContext(ctx, "DELETE FROM login_ips WHERE last_seen < datetime('now', '-180 days')")
+		_, _ = d.db.ExecContext(ctx, "PRAGMA optimize;")
 		if ctx.Err() != nil {
 			return
 		}

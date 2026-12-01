@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"runtime/metrics"
 	"strconv"
 	"strings"
 	"sync"
@@ -185,19 +186,74 @@ func (s *server) isBlocked(ip string) (time.Time, string, bool) {
 	return b.Until, b.Reason, true
 }
 
+const maxBlockedIPs = 16384
+
+// compactMap shrinks a map's underlying bucket allocation after traffic spikes
+// clear many entries, letting the GC reclaim unused bucket arrays.
+func compactMap[K comparable, V any](m map[K]V, deleted int) map[K]V {
+	if m == nil {
+		return nil
+	}
+	if len(m) == 0 {
+		return make(map[K]V)
+	}
+	if deleted >= 128 && len(m)*4 <= deleted {
+		shrunk := make(map[K]V, len(m))
+		for k, v := range m {
+			shrunk[k] = v
+		}
+		return shrunk
+	}
+	return m
+}
+
 func (s *server) blockIP(ip string, d time.Duration, reason string) {
 	ip = canonicalBlockIP(ip)
 	if ip == "" || d <= 0 {
 		return
 	}
+	now := time.Now()
 	s.blockMu.Lock()
 	if s.blocked == nil {
 		s.blocked = make(map[string]blockEntry)
 	}
-	s.blocked[ip] = blockEntry{Until: time.Now().Add(d), Reason: reason}
+	if _, exists := s.blocked[ip]; !exists && len(s.blocked) >= maxBlockedIPs {
+		deleted := 0
+		for k, b := range s.blocked {
+			if !now.Before(b.Until) {
+				delete(s.blocked, k)
+				deleted++
+			}
+		}
+		s.blocked = compactMap(s.blocked, deleted)
+		if len(s.blocked) >= maxBlockedIPs {
+			s.blockMu.Unlock()
+			return
+		}
+	}
+	s.blocked[ip] = blockEntry{Until: now.Add(d), Reason: reason}
 	s.blockMu.Unlock()
 	s.persistBlocks()
 	events().add(serverEvent{Kind: "ip_block", IP: ip, Message: fmt.Sprintf("%s · %s", reason, d.Round(time.Minute))})
+}
+
+func (s *server) cleanupBlocks() {
+	now := time.Now()
+	deleted := 0
+	s.blockMu.Lock()
+	for ip, b := range s.blocked {
+		if !now.Before(b.Until) {
+			delete(s.blocked, ip)
+			deleted++
+		}
+	}
+	if deleted > 0 {
+		s.blocked = compactMap(s.blocked, deleted)
+	}
+	s.blockMu.Unlock()
+	if deleted > 0 {
+		s.persistBlocks()
+	}
 }
 
 func (s *server) unblockIP(ip string) {
@@ -325,11 +381,16 @@ func (s *server) allowVisitor(ip string) bool {
 
 func (s *server) cleanupVisitors() {
 	cutoff := time.Now().Add(-10 * time.Minute)
+	deleted := 0
 	s.visitorMu.Lock()
 	for ip, v := range s.visitorLimiters {
 		if v.lastSeen.Before(cutoff) {
 			delete(s.visitorLimiters, ip)
+			deleted++
 		}
+	}
+	if deleted > 0 {
+		s.visitorLimiters = compactMap(s.visitorLimiters, deleted)
 	}
 	s.visitorMu.Unlock()
 }
@@ -531,9 +592,22 @@ func (ss *systemSampler) sample() {
 	snap.GoVersion = runtime.Version()
 	snap.SampledAt = time.Now().Unix()
 
-	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
-	snap.HeapAlloc, snap.HeapSys, snap.NumGC = ms.HeapAlloc, ms.HeapSys, ms.NumGC
+	// Sample runtime/metrics without triggering a stop-the-world MemStats pause.
+	samples := [3]metrics.Sample{
+		{Name: "/memory/classes/heap/objects:bytes"},
+		{Name: "/memory/classes/total:bytes"},
+		{Name: "/gc/cycles/total:gc-cycles"},
+	}
+	metrics.Read(samples[:])
+	if samples[0].Value.Kind() == metrics.KindUint64 {
+		snap.HeapAlloc = samples[0].Value.Uint64()
+	}
+	if samples[1].Value.Kind() == metrics.KindUint64 {
+		snap.HeapSys = samples[1].Value.Uint64()
+	}
+	if samples[2].Value.Kind() == metrics.KindUint64 {
+		snap.NumGC = uint32(samples[2].Value.Uint64())
+	}
 
 	if b, err := os.ReadFile("/proc/loadavg"); err == nil {
 		f := strings.Fields(string(b))
