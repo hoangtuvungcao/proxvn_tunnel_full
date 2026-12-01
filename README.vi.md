@@ -76,7 +76,7 @@ Tùy chọn đặt sau host (tương thích Pinggy): `b:user:pass` mật khẩu 
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ssh-warning-dark.png"><img src="docs/images/ssh-warning-light.png" alt="Trang cảnh báo cho người xem tunnel ẩn danh"></picture><br><sub>Tunnel ẩn danh: người xem được cảnh báo trước nội dung dễ bị lợi dụng lừa đảo. API, webhook và <code>curl</code> vẫn đi thẳng.</sub></td>
+<td width="50%"><img src="docs/images/ssh-warning-light.png" alt="Trang cảnh báo cho người xem tunnel ẩn danh"><br><sub>Tunnel ẩn danh: người xem được cảnh báo trước nội dung dễ bị lợi dụng lừa đảo. API, webhook và <code>curl</code> vẫn đi thẳng.</sub></td>
 <td width="50%"><img src="docs/images/ssh-inspector.png" alt="Trang xem request"><br><sub><code>-L4300:localhost:4300</code> → xem request trực tiếp tại <code>http://localhost:4300</code>, chỉ tồn tại trong kết nối SSH của bạn.</sub></td>
 </tr>
 </table>

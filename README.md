@@ -76,7 +76,7 @@ Options after the host (Pinggy-compatible): `b:user:pass` basic auth · `k:token
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ssh-warning-dark.png"><img src="docs/images/ssh-warning-light.png" alt="Safety page shown to browser visitors of anonymous tunnels"></picture><br><sub>Anonymous tunnels: visitors are warned before phishing-prone content. API clients, webhooks and <code>curl</code> pass straight through.</sub></td>
+<td width="50%"><img src="docs/images/ssh-warning-light.png" alt="Safety page shown to browser visitors of anonymous tunnels"><br><sub>Anonymous tunnels: visitors are warned before phishing-prone content. API clients, webhooks and <code>curl</code> pass straight through.</sub></td>
 <td width="50%"><img src="docs/images/ssh-inspector.png" alt="Web request inspector"><br><sub><code>-L4300:localhost:4300</code> → live request inspector at <code>http://localhost:4300</code>, served inside your own SSH connection.</sub></td>
 </tr>
 </table>
