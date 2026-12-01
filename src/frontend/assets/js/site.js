@@ -300,9 +300,9 @@
   function detectAdblock(client) {
     if (!document.body || typeof window.getComputedStyle !== "function") return;
     var bait = document.createElement("div");
-    bait.className = "adsbox ad-banner pub_300x250";
+    bait.className = "adsbox ad-banner ad-unit banner-ads pub_300x250";
     bait.setAttribute("aria-hidden", "true");
-    bait.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;pointer-events:none;";
+    bait.style.cssText = "position:fixed;left:0;bottom:0;width:300px;height:250px;opacity:0;pointer-events:none;z-index:-1;";
     document.body.appendChild(bait);
     setTimeout(function () {
       var blocked = false;
@@ -314,7 +314,22 @@
       if (blocked) { showAdblockNotice(); return; }
       if (typeof window.fetch === "function" && client) {
         window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
-          method: "HEAD", mode: "no-cors", cache: "no-store"
+          method: "GET", mode: "no-cors", cache: "no-store"
+        }).then(function () {
+          // If AdSense script hasn't been appended yet, probe it directly so uBlock surrogates are caught.
+          if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
+            var s = document.createElement("script");
+            s.async = true;
+            s.crossOrigin = "anonymous";
+            s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
+            s.onload = function () {
+              setTimeout(function () {
+                if (!window.adsbygoogle || window.adsbygoogle.loaded !== true) showAdblockNotice();
+              }, 200);
+            };
+            s.onerror = function () { showAdblockNotice(); };
+            document.head.appendChild(s);
+          }
         }).catch(function () { showAdblockNotice(); });
       }
     }, 150);
@@ -341,7 +356,12 @@
         var timeout = setTimeout(function () { finish(new Error("ad script timeout")); }, 20000);
         s.async = true; s.crossOrigin = "anonymous";
         s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
-        s.onload = function () { finish(); };
+        s.onload = function () {
+          setTimeout(function () {
+            if (!window.adsbygoogle || window.adsbygoogle.loaded !== true) showAdblockNotice();
+          }, 200);
+          finish();
+        };
         s.onerror = function () { showAdblockNotice(); finish(new Error("ad script unavailable")); };
         document.head.appendChild(s);
       });
