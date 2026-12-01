@@ -85,6 +85,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .topbar .menu-btn { display: inline-grid; }
 @media (min-width: 1000px) { .topbar .menu-btn { display: none; } }
 .user-chip { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--fg-2); border-left: 1px solid var(--border); margin-left: 4px; padding-left: 14px; }
+.topbar a.user-chip { text-decoration: none; }
+.topbar a.user-chip:hover { color: var(--fg); text-decoration: none; }
 .avatar { width: 34px; height: 34px; border-radius: 10px; background: var(--fg); background-size: cover; background-position: center; background-repeat: no-repeat; color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: .76rem; text-transform: uppercase; }
 .role { font: 700 .68rem var(--mono); text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
 .role.admin { background: var(--accent-soft); color: var(--accent); }
