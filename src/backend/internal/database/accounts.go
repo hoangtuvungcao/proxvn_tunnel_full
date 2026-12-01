@@ -111,6 +111,43 @@ func (d *Database) ListSubdomainClaims(userID string) ([]SubdomainClaim, error) 
 	return out, rows.Err()
 }
 
+// ListSubdomainClaimsPage returns paginated reserved subdomains matching optional userID/query.
+func (d *Database) ListSubdomainClaimsPage(userID, q string, limit, offset int) ([]SubdomainClaim, int, error) {
+	where := `1=1`
+	var args []any
+	if userID != "" {
+		where += ` AND c.user_id = ?`
+		args = append(args, NormID(userID))
+	}
+	if trimmed := strings.TrimSpace(q); trimmed != "" {
+		like := escapeLikePattern(trimmed)
+		where += ` AND (lower(c.subdomain) LIKE ? ESCAPE '\' OR lower(COALESCE(u.username, '')) LIKE ? ESCAPE '\')`
+		args = append(args, like, like)
+	}
+	var total int
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM subdomain_claims c LEFT JOIN users u ON u.id = c.user_id WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 || offset >= total || limit <= 0 {
+		return []SubdomainClaim{}, total, nil
+	}
+	pageArgs := append(args, limit, offset)
+	rows, err := d.db.Query(`SELECT c.subdomain, c.user_id, COALESCE(u.username, ''), c.created_at FROM subdomain_claims c LEFT JOIN users u ON u.id = c.user_id WHERE `+where+` ORDER BY c.created_at DESC, c.subdomain LIMIT ? OFFSET ?`, pageArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := make([]SubdomainClaim, 0, limit)
+	for rows.Next() {
+		var c SubdomainClaim
+		if err := rows.Scan(&c.Subdomain, &c.UserID, &c.Username, &c.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, c)
+	}
+	return out, total, rows.Err()
+}
+
 // NewAPIKey returns a fresh random API key ("pvn_" + 32 hex chars).
 func NewAPIKey() string { return "pvn_" + strings.ReplaceAll(uuid.New().String(), "-", "") }
 
@@ -185,6 +222,52 @@ func (d *Database) DeleteUserAvatar(userID string) error {
 		return ErrUserNotFound
 	}
 	return nil
+}
+
+// SetPendingTOTPSecret stores an encrypted setup secret while 2FA stays disabled until verified.
+func (d *Database) SetPendingTOTPSecret(userID, encryptedSecret string) error {
+	res, err := d.db.Exec(`UPDATE users SET totp_secret = ?, totp_enabled = 0, last_totp_step = 0 WHERE id = ?`, encryptedSecret, NormID(userID))
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// EnableTOTP activates 2FA after a valid code and records the used time step against replay.
+func (d *Database) EnableTOTP(userID string, step int64) error {
+	res, err := d.db.Exec(`UPDATE users SET totp_enabled = 1, last_totp_step = ? WHERE id = ? AND totp_secret <> ''`, step, NormID(userID))
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return errors.New("2FA secret not initialized")
+	}
+	return nil
+}
+
+// DisableTOTP clears the TOTP secret and disables 2FA for the user.
+func (d *Database) DisableTOTP(userID string) error {
+	res, err := d.db.Exec(`UPDATE users SET totp_secret = '', totp_enabled = 0, last_totp_step = 0 WHERE id = ?`, NormID(userID))
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// ConsumeTOTPStep atomically prevents reusing the same TOTP window step twice.
+func (d *Database) ConsumeTOTPStep(userID string, step int64) (bool, error) {
+	res, err := d.db.Exec(`UPDATE users SET last_totp_step = ? WHERE id = ? AND last_totp_step < ?`, step, NormID(userID), step)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
 }
 
 // RegenerateAPIKey issues a new API key for the user and returns it.

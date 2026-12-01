@@ -21,6 +21,9 @@ type User struct {
 	DisplayName     string `json:"display_name,omitempty" db:"display_name"`
 	PendingEmail    string `json:"pending_email,omitempty" db:"pending_email"`
 	AvatarAvailable bool   `json:"-" db:"avatar_available"`
+	TOTPSecret      string `json:"-" db:"totp_secret"`
+	TOTPEnabled     bool   `json:"totp_enabled" db:"totp_enabled"`
+	LastTOTPStep    int64  `json:"-" db:"last_totp_step"`
 }
 
 type Tunnel struct {

@@ -24,6 +24,7 @@ type Claims struct {
 	Role     string `json:"role"`
 	// CredentialVersion revokes existing sessions when the stored password changes.
 	CredentialVersion string `json:"cv"`
+	Purpose           string `json:"purpose,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -85,7 +86,7 @@ func (a *AuthService) ValidateToken(tokenString string) (*Claims, error) {
 
 	if claims, ok := token.Claims.(*Claims); ok && token.Valid {
 		uid, err := uuid.Parse(claims.UserID)
-		if err != nil || uid == uuid.Nil || claims.Username == "" || claims.IssuedAt == nil ||
+		if err != nil || uid == uuid.Nil || claims.Username == "" || claims.IssuedAt == nil || claims.Purpose != "" ||
 			(claims.Role != models.UserRoleUser && claims.Role != models.UserRoleAdmin) {
 			return nil, errors.New("invalid token claims")
 		}

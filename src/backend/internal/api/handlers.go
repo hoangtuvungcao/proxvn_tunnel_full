@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -58,6 +59,7 @@ func (h *Handler) Login(c *gin.Context) {
 	var req struct {
 		Username string `json:"username" binding:"required"`
 		Password string `json:"password" binding:"required"`
+		TOTPCode string `json:"totp_code"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -104,7 +106,82 @@ func (h *Handler) Login(c *gin.Context) {
 		}
 	}
 
-	// Generate token
+	if user.TOTPEnabled {
+		if strings.TrimSpace(req.TOTPCode) == "" {
+			challenge, err := h.authService.Generate2FAChallenge(user)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, models.APIResponse{Success: false, Error: "Failed to initiate 2FA challenge"})
+				return
+			}
+			c.JSON(http.StatusOK, models.APIResponse{
+				Success: true,
+				Data: map[string]interface{}{
+					"totp_required":   true,
+					"challenge_token": challenge,
+				},
+			})
+			return
+		}
+		if !h.verifyUserTOTP(user, req.TOTPCode) {
+			c.JSON(http.StatusUnauthorized, gin.H{"success": false, "error": "Invalid 2FA verification code", "code": "invalid_totp"})
+			return
+		}
+	}
+
+	h.finishLogin(c, user)
+}
+
+// Verify2FALogin exchanges a password-verified 2FA challenge token + 6-digit TOTP code for a session JWT.
+func (h *Handler) Verify2FALogin(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var req struct {
+		ChallengeToken string `json:"challenge_token" binding:"required"`
+		TOTPCode       string `json:"totp_code" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, models.APIResponse{Success: false, Error: "Invalid 2FA verification request"})
+		return
+	}
+	claims, err := h.authService.Validate2FAChallenge(req.ChallengeToken)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, models.APIResponse{Success: false, Error: "2FA session expired, please sign in again"})
+		return
+	}
+	user, err := h.db.GetUserByID(claims.UserID)
+	if err != nil || !h.authService.MatchesUser(claims, user) || !user.TOTPEnabled {
+		c.JSON(http.StatusUnauthorized, models.APIResponse{Success: false, Error: "2FA session expired, please sign in again"})
+		return
+	}
+	if h.Hooks.BeforeLogin != nil {
+		if msg, code := h.Hooks.BeforeLogin(user); msg != "" {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "error": msg, "code": code})
+			return
+		}
+	}
+	if !h.verifyUserTOTP(user, req.TOTPCode) {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "error": "Invalid 2FA verification code", "code": "invalid_totp"})
+		return
+	}
+	h.finishLogin(c, user)
+}
+
+func (h *Handler) verifyUserTOTP(user *models.User, code string) bool {
+	if user == nil || !user.TOTPEnabled || user.TOTPSecret == "" {
+		return false
+	}
+	plain, err := h.authService.DecryptTOTPSecret(user.TOTPSecret)
+	if err != nil {
+		return false
+	}
+	step, ok := auth.VerifyTOTPCode(plain, code, time.Now())
+	if !ok {
+		return false
+	}
+	consumed, err := h.db.ConsumeTOTPStep(user.ID.String(), step)
+	return err == nil && consumed
+}
+
+func (h *Handler) finishLogin(c *gin.Context, user *models.User) {
 	token, err := h.authService.GenerateToken(user)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, models.APIResponse{
@@ -237,6 +314,7 @@ func (h *Handler) GetProfile(c *gin.Context) {
 			"verification_email_available": c.GetBool("verification_email_available"),
 			"lang":                         user.Lang,
 			"marketing_opt_in":             user.MarketingOptIn,
+			"totp_enabled":                 user.TOTPEnabled,
 		},
 	})
 }
@@ -283,7 +361,58 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 // ADMIN - USER MANAGEMENT
 // ============================================
 
+func serializeAdminUser(user *models.User) map[string]interface{} {
+	return map[string]interface{}{
+		"id":               user.ID,
+		"username":         user.Username,
+		"email":            user.Email,
+		"role":             user.Role,
+		"created_at":       user.CreatedAt,
+		"email_verified":   user.EmailVerified,
+		"marketing_opt_in": user.MarketingOptIn,
+		"totp_enabled":     user.TOTPEnabled,
+	}
+}
+
 func (h *Handler) GetAllUsers(c *gin.Context) {
+	if c.Query("page") != "" || c.Query("limit") != "" {
+		page, err := strconv.Atoi(c.Query("page"))
+		if err != nil || page < 1 {
+			page = 1
+		}
+		limit, err := strconv.Atoi(c.Query("limit"))
+		if err != nil || limit < 1 {
+			limit = 25
+		}
+		if limit > 100 {
+			limit = 100
+		}
+		users, total, err := h.db.ListUsersPage(c.Query("role"), c.Query("q"), limit, (page-1)*limit)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, models.APIResponse{Success: false, Error: "Failed to fetch users"})
+			return
+		}
+		sanitized := make([]map[string]interface{}, len(users))
+		for i, u := range users {
+			sanitized[i] = serializeAdminUser(u)
+		}
+		totalPages := (total + limit - 1) / limit
+		if totalPages < 1 {
+			totalPages = 1
+		}
+		c.JSON(http.StatusOK, models.APIResponse{
+			Success: true,
+			Data: gin.H{
+				"items":       sanitized,
+				"total":       total,
+				"page":        page,
+				"limit":       limit,
+				"total_pages": totalPages,
+			},
+		})
+		return
+	}
+
 	users, err := h.db.GetAllUsers()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, models.APIResponse{
@@ -296,16 +425,7 @@ func (h *Handler) GetAllUsers(c *gin.Context) {
 	// Don't send passwords
 	sanitized := make([]map[string]interface{}, len(users))
 	for i, user := range users {
-		sanitized[i] = map[string]interface{}{
-			"id":         user.ID,
-			"username":   user.Username,
-			"email":      user.Email,
-			"role":       user.Role,
-			"created_at": user.CreatedAt,
-
-			"email_verified":   user.EmailVerified,
-			"marketing_opt_in": user.MarketingOptIn,
-		}
+		sanitized[i] = serializeAdminUser(user)
 	}
 
 	c.JSON(http.StatusOK, models.APIResponse{

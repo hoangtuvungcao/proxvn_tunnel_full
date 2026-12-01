@@ -63,7 +63,7 @@ func onlyAPIRequests(handler gin.HandlerFunc) gin.HandlerFunc {
 func passwordWorkRequest(method, route string) bool {
 	if method == http.MethodPost {
 		switch route {
-		case "/api/auth/login", "/api/auth/register", "/api/auth/reset-password", "/api/admin/users":
+		case "/api/auth/login", "/api/auth/register", "/api/auth/reset-password", "/api/admin/users", "/api/profile/2fa/disable":
 			return true
 		}
 	}

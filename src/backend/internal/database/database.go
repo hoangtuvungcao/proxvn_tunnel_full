@@ -25,10 +25,13 @@ type Database struct {
 	cancel        context.CancelFunc
 	backgroundMu  sync.Mutex
 	backgroundWG  sync.WaitGroup
-	closed        bool
-	closeOnce     sync.Once
-	closeErr      error
-	blogRevision  atomic.Uint64
+	closed          bool
+	closeOnce       sync.Once
+	closeErr        error
+	blogRevision    atomic.Uint64
+	metricsMu       sync.Mutex
+	metricsCached   *models.Metrics
+	metricsCachedAt time.Time
 }
 
 func NewDatabase(dsn string) (*Database, error) {
@@ -406,6 +409,11 @@ func (d *Database) migrate() error {
 			`CREATE INDEX IF NOT EXISTS idx_email_tokens_expires_at ON email_tokens(expires_at);`,
 			`CREATE INDEX IF NOT EXISTS idx_login_ips_last_seen ON login_ips(last_seen);`,
 		},
+		12: {
+			`ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE users ADD COLUMN last_totp_step INTEGER NOT NULL DEFAULT 0`,
+		},
 		3: {
 			`CREATE TABLE IF NOT EXISTS settings (
 				key TEXT PRIMARY KEY,
@@ -488,13 +496,7 @@ func (d *Database) GetUserByAPIKey(apiKey string) (*models.User, error) {
 }
 
 func (d *Database) GetAllUsers() ([]*models.User, error) {
-	query := `
-		SELECT id, username, email, password, role, api_key, created_at, updated_at, email_verified, lang, marketing_opt_in,
-			display_name, pending_email, (avatar IS NOT NULL AND length(avatar) > 0)
-		FROM users ORDER BY created_at DESC
-	`
-
-	rows, err := d.db.Query(query)
+	rows, err := d.db.Query(`SELECT ` + userCols + ` FROM users ORDER BY created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -510,6 +512,43 @@ func (d *Database) GetAllUsers() ([]*models.User, error) {
 	}
 
 	return users, rows.Err()
+}
+
+// ListUsersPage returns filtered users for one page along with the total matching count.
+func (d *Database) ListUsersPage(role, q string, limit, offset int) ([]*models.User, int, error) {
+	where := `1=1`
+	var args []any
+	if role == models.UserRoleAdmin || role == models.UserRoleUser {
+		where += ` AND role = ?`
+		args = append(args, role)
+	}
+	if trimmed := strings.TrimSpace(q); trimmed != "" {
+		like := escapeLikePattern(trimmed)
+		where += ` AND (lower(username) LIKE ? ESCAPE '\' OR lower(email) LIKE ? ESCAPE '\' OR lower(display_name) LIKE ? ESCAPE '\')`
+		args = append(args, like, like, like)
+	}
+	var total int
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM users WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 || offset >= total || limit <= 0 {
+		return []*models.User{}, total, nil
+	}
+	pageArgs := append(args, limit, offset)
+	rows, err := d.db.Query(`SELECT `+userCols+` FROM users WHERE `+where+` ORDER BY created_at DESC, id LIMIT ? OFFSET ?`, pageArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	users := make([]*models.User, 0, limit)
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		users = append(users, user)
+	}
+	return users, total, rows.Err()
 }
 
 func (d *Database) CreateTunnel(tunnel *models.Tunnel) error {
@@ -703,44 +742,41 @@ func (d *Database) UpdateConnection(conn *models.Connection) error {
 	return err
 }
 
+const metricsCacheTTL = 5 * time.Second
+
 func (d *Database) GetMetrics() (*models.Metrics, error) {
+	d.metricsMu.Lock()
+	defer d.metricsMu.Unlock()
+	if d.metricsCached != nil && time.Since(d.metricsCachedAt) < metricsCacheTTL {
+		copyVal := *d.metricsCached
+		return &copyVal, nil
+	}
+
 	metrics := &models.Metrics{}
 
 	// Active tunnels
-	err := d.db.QueryRow(`SELECT COUNT(*) FROM tunnels WHERE status = 'active'`).Scan(&metrics.ActiveTunnels)
-	if err != nil {
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM tunnels WHERE status = 'active'`).Scan(&metrics.ActiveTunnels); err != nil {
 		return nil, err
 	}
 
-	// Total connections
-	err = d.db.QueryRow(`SELECT COUNT(*) FROM connections`).Scan(&metrics.TotalConnections)
-	if err != nil {
-		return nil, err
-	}
-
-	// Total bytes up
-	err = d.db.QueryRow(`SELECT COALESCE(SUM(bytes_up), 0) FROM connections`).Scan(&metrics.TotalBytesUp)
-	if err != nil {
-		return nil, err
-	}
-
-	// Total bytes down
-	err = d.db.QueryRow(`SELECT COALESCE(SUM(bytes_down), 0) FROM connections`).Scan(&metrics.TotalBytesDown)
-	if err != nil {
+	// Connections count + total bytes in one pass.
+	if err := d.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(bytes_up), 0), COALESCE(SUM(bytes_down), 0) FROM connections`).
+		Scan(&metrics.TotalConnections, &metrics.TotalBytesUp, &metrics.TotalBytesDown); err != nil {
 		return nil, err
 	}
 
 	// Active users (users with active tunnels in last hour)
-	// SQLite: use datetime('now', '-1 hour') instead of INTERVAL
-	err = d.db.QueryRow(`
-		SELECT COUNT(DISTINCT t.user_id) 
-		FROM tunnels t 
+	if err := d.db.QueryRow(`
+		SELECT COUNT(DISTINCT t.user_id)
+		FROM tunnels t
 		WHERE t.status = 'active' AND t.last_seen > datetime('now', '-1 hour')
-	`).Scan(&metrics.ActiveUsers)
-	if err != nil {
+	`).Scan(&metrics.ActiveUsers); err != nil {
 		return nil, err
 	}
 
+	stored := *metrics
+	d.metricsCached = &stored
+	d.metricsCachedAt = time.Now()
 	return metrics, nil
 }
 

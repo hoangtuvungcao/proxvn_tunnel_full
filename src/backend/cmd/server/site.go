@@ -634,6 +634,7 @@ func (s *server) buildRouter(cfg *config.Config, db *database.Database) http.Han
 		s.mail.registerUnsubscribe(pub)
 		a.GET("/auth/captcha", middleware.RateLimitMiddleware(10, 20), captcha.handleIssue)
 		a.POST("/auth/login", middleware.RateLimitMiddleware(3, 5), middleware.BruteForceProtectionMiddleware(), captcha.middleware(), handlers.Login)
+		a.POST("/auth/login/2fa", middleware.RateLimitMiddleware(3, 5), middleware.BruteForceProtectionMiddleware(), handlers.Verify2FALogin)
 		a.POST("/auth/register", middleware.RateLimitMiddleware(1, 3), func(c *gin.Context) {
 			if !serviceSettings().AllowRegistration && !strings.EqualFold(os.Getenv("ALLOW_REGISTRATION"), "true") {
 				c.JSON(http.StatusForbidden, gin.H{"success": false, "error": "Đăng ký tài khoản đang tắt"})
@@ -647,6 +648,7 @@ func (s *server) buildRouter(cfg *config.Config, db *database.Database) http.Han
 		protected.GET("/profile", handlers.GetProfile)
 		protected.PUT("/profile/password", middleware.RateLimitMiddleware(1, 5), handlers.ChangePassword)
 		s.registerProfileRoutes(protected)
+		s.register2FARoutes(protected, authService)
 		s.mail.registerProtected(protected)
 		s.registerAccountRoutes(protected)
 
@@ -840,9 +842,63 @@ func (s *server) overview() gin.H {
 	}
 }
 
+func parsePagination(c *gin.Context, defaultLimit int) (active bool, page, limit, offset int) {
+	if c.Query("page") == "" && c.Query("limit") == "" {
+		return false, 1, defaultLimit, 0
+	}
+	page, err := strconv.Atoi(c.Query("page"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+	limit, err = strconv.Atoi(c.Query("limit"))
+	if err != nil || limit < 1 {
+		limit = defaultLimit
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	return true, page, limit, (page - 1) * limit
+}
+
+func paginatedResult(items any, total, page, limit int) gin.H {
+	totalPages := (total + limit - 1) / limit
+	if totalPages < 1 {
+		totalPages = 1
+	}
+	return gin.H{"items": items, "total": total, "page": page, "limit": limit, "total_pages": totalPages}
+}
+
 func (s *server) registerAdminRoutes(g *gin.RouterGroup) {
 	g.GET("/overview", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"success": true, "data": s.overview()}) })
-	g.GET("/tunnels", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"success": true, "data": s.liveTunnels()}) })
+	g.GET("/tunnels", func(c *gin.Context) {
+		list := s.liveTunnels()
+		if ok, page, limit, offset := parsePagination(c, 50); ok {
+			q := strings.ToLower(strings.TrimSpace(c.Query("q")))
+			proto := strings.ToLower(strings.TrimSpace(c.Query("protocol")))
+			filtered := make([]liveTunnel, 0, len(list))
+			for _, tn := range list {
+				if proto != "" && tn.Protocol != proto {
+					continue
+				}
+				if q != "" && !strings.Contains(strings.ToLower(tn.ID+" "+tn.Public+" "+tn.Owner+" "+tn.RemoteIP), q) {
+					continue
+				}
+				filtered = append(filtered, tn)
+			}
+			total := len(filtered)
+			if offset >= total {
+				c.JSON(http.StatusOK, gin.H{"success": true, "data": paginatedResult([]liveTunnel{}, total, page, limit)})
+				return
+			}
+			end := offset + limit
+			if end > total {
+				end = total
+			}
+			c.JSON(http.StatusOK, gin.H{"success": true, "data": paginatedResult(filtered[offset:end], total, page, limit)})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": list})
+	})
 	g.GET("/history", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"success": true, "data": histStore.all()}) })
 	g.GET("/events", func(c *gin.Context) {
 		after, _ := strconv.ParseUint(c.Query("after"), 10, 64)
@@ -873,6 +929,15 @@ func (s *server) registerAdminRoutes(g *gin.RouterGroup) {
 	})
 
 	g.GET("/subdomains", func(c *gin.Context) {
+		if ok, page, limit, offset := parsePagination(c, 25); ok {
+			claims, total, err := s.db.ListSubdomainClaimsPage("", c.Query("q"), limit, offset)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"success": false, "error": err.Error()})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"success": true, "data": paginatedResult(claims, total, page, limit)})
+			return
+		}
 		claims, err := s.db.ListSubdomainClaims("")
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "error": err.Error()})

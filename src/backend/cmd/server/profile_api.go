@@ -17,6 +17,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
+	"proxvn/backend/internal/auth"
 	"proxvn/backend/internal/database"
 	"proxvn/backend/internal/middleware"
 )
@@ -227,4 +229,131 @@ func profileFail(c *gin.Context, status int, message string) {
 
 func profileOK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": data})
+}
+
+func (s *server) register2FARoutes(p *gin.RouterGroup, authSvc *auth.AuthService) {
+	if authSvc == nil {
+		return
+	}
+	p.POST("/profile/2fa/setup", middleware.RateLimitMiddleware(1, 5), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		user, err := s.db.GetUserByID(c.GetString("user_id"))
+		if err != nil {
+			profileFail(c, http.StatusNotFound, "User not found")
+			return
+		}
+		if user.TOTPEnabled {
+			profileFail(c, http.StatusConflict, "Xác thực 2 lớp (2FA) đang bật; hãy tắt trước khi tạo mã mới")
+			return
+		}
+		secret, err := auth.GenerateTOTPSecret()
+		if err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không tạo được khóa 2FA")
+			return
+		}
+		sealed, err := authSvc.EncryptTOTPSecret(secret)
+		if err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không mã hóa được khóa 2FA")
+			return
+		}
+		if err := s.db.SetPendingTOTPSecret(user.ID.String(), sealed); err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không lưu được cấu hình 2FA")
+			return
+		}
+		issuer := "ProxVN"
+		if domain := s.siteDomain(); domain != "" {
+			issuer = "ProxVN (" + domain + ")"
+		}
+		uri := auth.TOTPAuthURI(issuer, user.Username, secret)
+		qrSVG, err := auth.RenderTOTPQRSVG(uri)
+		if err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không tạo được mã QR")
+			return
+		}
+		profileOK(c, gin.H{"secret": secret, "otpauth_uri": uri, "qr_svg": qrSVG})
+	})
+
+	p.POST("/profile/2fa/enable", middleware.RateLimitMiddleware(2, 5), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		var body struct {
+			Code string `json:"code"`
+		}
+		if err := decodeProfileJSON(c, &body); err != nil {
+			profileFail(c, http.StatusBadRequest, "Yêu cầu không hợp lệ")
+			return
+		}
+		user, err := s.db.GetUserByID(c.GetString("user_id"))
+		if err != nil {
+			profileFail(c, http.StatusNotFound, "User not found")
+			return
+		}
+		if user.TOTPEnabled {
+			profileFail(c, http.StatusConflict, "2FA đã được bật")
+			return
+		}
+		if user.TOTPSecret == "" {
+			profileFail(c, http.StatusBadRequest, "Hãy tạo mã QR 2FA trước")
+			return
+		}
+		secret, err := authSvc.DecryptTOTPSecret(user.TOTPSecret)
+		if err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không đọc được khóa 2FA")
+			return
+		}
+		step, ok := auth.VerifyTOTPCode(secret, body.Code, time.Now())
+		if !ok {
+			profileFail(c, http.StatusBadRequest, "Mã xác thực 6 số không đúng hoặc đã hết hạn")
+			return
+		}
+		if err := s.db.EnableTOTP(user.ID.String(), step); err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không kích hoạt được 2FA")
+			return
+		}
+		profileOK(c, gin.H{"totp_enabled": true})
+	})
+
+	p.POST("/profile/2fa/disable", middleware.RateLimitMiddleware(1, 5), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		var body struct {
+			CurrentPassword string `json:"current_password"`
+			Code            string `json:"code"`
+		}
+		if err := decodeProfileJSON(c, &body); err != nil || body.CurrentPassword == "" || len(body.CurrentPassword) > 72 {
+			profileFail(c, http.StatusBadRequest, "Cần nhập mật khẩu hiện tại và mã 6 số")
+			return
+		}
+		user, err := s.db.GetUserByID(c.GetString("user_id"))
+		if err != nil {
+			profileFail(c, http.StatusNotFound, "User not found")
+			return
+		}
+		if !user.TOTPEnabled {
+			profileFail(c, http.StatusBadRequest, "2FA chưa được bật")
+			return
+		}
+		if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(body.CurrentPassword)) != nil {
+			profileFail(c, http.StatusForbidden, "Mật khẩu hiện tại không đúng")
+			return
+		}
+		secret, err := authSvc.DecryptTOTPSecret(user.TOTPSecret)
+		if err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không đọc được khóa 2FA")
+			return
+		}
+		step, ok := auth.VerifyTOTPCode(secret, body.Code, time.Now())
+		if !ok {
+			profileFail(c, http.StatusBadRequest, "Mã xác thực 6 số không đúng")
+			return
+		}
+		consumed, err := s.db.ConsumeTOTPStep(user.ID.String(), step)
+		if err != nil || !consumed {
+			profileFail(c, http.StatusBadRequest, "Mã xác thực đã được sử dụng, hãy chờ mã mới")
+			return
+		}
+		if err := s.db.DisableTOTP(user.ID.String()); err != nil {
+			profileFail(c, http.StatusInternalServerError, "Không tắt được 2FA")
+			return
+		}
+		profileOK(c, gin.H{"totp_enabled": false})
+	})
 }

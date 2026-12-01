@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"container/list"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
@@ -43,11 +44,17 @@ type staticSite struct {
 	mu         sync.RWMutex
 	loadMu     sync.Mutex
 	cache      map[string]*cachedFile
-	genMu      sync.RWMutex
+	genMu      sync.Mutex
 	genBuildMu sync.Mutex
 	genVer     blogCacheVersion
-	genCache   map[string]*cachedFile
+	genCache   map[string]*list.Element
+	genOrder   *list.List
 	pageList   []string
+}
+
+type genCacheItem struct {
+	key string
+	cf  *cachedFile
 }
 
 type blogCacheVersion struct {
@@ -306,22 +313,42 @@ func (st *staticSite) currentBlogCacheVersion() blogCacheVersion {
 }
 
 func (st *staticSite) getGeneratedCache(key string, ver blogCacheVersion) *cachedFile {
-	st.genMu.RLock()
-	defer st.genMu.RUnlock()
-	if st.genVer != ver || st.genCache == nil {
+	st.genMu.Lock()
+	defer st.genMu.Unlock()
+	if st.genVer != ver || st.genCache == nil || st.genOrder == nil {
 		return nil
 	}
-	return st.genCache[key]
+	elem := st.genCache[key]
+	if elem == nil {
+		return nil
+	}
+	st.genOrder.MoveToFront(elem)
+	return elem.Value.(*genCacheItem).cf
 }
 
 func (st *staticSite) putGeneratedCache(key string, ver blogCacheVersion, cf *cachedFile) {
 	st.genMu.Lock()
 	defer st.genMu.Unlock()
-	if st.genVer != ver || st.genCache == nil || len(st.genCache) >= maxGeneratedCacheEntries {
-		st.genCache = make(map[string]*cachedFile)
+	if st.genVer != ver || st.genCache == nil || st.genOrder == nil {
+		st.genCache = make(map[string]*list.Element)
+		st.genOrder = list.New()
 		st.genVer = ver
 	}
-	st.genCache[key] = cf
+	if elem := st.genCache[key]; elem != nil {
+		elem.Value.(*genCacheItem).cf = cf
+		st.genOrder.MoveToFront(elem)
+		return
+	}
+	elem := st.genOrder.PushFront(&genCacheItem{key: key, cf: cf})
+	st.genCache[key] = elem
+	for st.genOrder.Len() > maxGeneratedCacheEntries {
+		oldest := st.genOrder.Back()
+		if oldest == nil {
+			break
+		}
+		st.genOrder.Remove(oldest)
+		delete(st.genCache, oldest.Value.(*genCacheItem).key)
+	}
 }
 
 // serveCachedGenerated serves cached pre-gzipped dynamic output, rebuilding only

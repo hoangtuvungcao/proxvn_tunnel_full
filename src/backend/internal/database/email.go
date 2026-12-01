@@ -296,13 +296,13 @@ func (d *Database) DeleteEmailTokens(userID, purpose string) {
 }
 
 const userCols = `id, username, email, password, role, api_key, created_at, updated_at, email_verified, lang, marketing_opt_in,
-	display_name, pending_email, (avatar IS NOT NULL AND length(avatar) > 0)`
+	display_name, pending_email, (avatar IS NOT NULL AND length(avatar) > 0), totp_secret, totp_enabled, last_totp_step`
 
 func scanUser(row interface{ Scan(...any) error }) (*models.User, error) {
 	u := &models.User{}
 	var key, role sql.NullString
 	err := row.Scan(&u.ID, &u.Username, &u.Email, &u.Password, &role, &key, &u.CreatedAt, &u.UpdatedAt, &u.EmailVerified, &u.Lang, &u.MarketingOptIn,
-		&u.DisplayName, &u.PendingEmail, &u.AvatarAvailable)
+		&u.DisplayName, &u.PendingEmail, &u.AvatarAvailable, &u.TOTPSecret, &u.TOTPEnabled, &u.LastTOTPStep)
 	if err != nil {
 		return nil, err
 	}

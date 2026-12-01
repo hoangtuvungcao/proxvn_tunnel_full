@@ -202,4 +202,10 @@ func TestBlogIndexPaginationGzipAndCacheInvalidation(t *testing.T) {
 	if after.Code != http.StatusOK || !strings.Contains(after.Body.String(), "Updated body marker") || after.Header().Get("ETag") == art.Header().Get("ETag") {
 		t.Fatalf("cache failed to invalidate after DB update: %d %s", after.Code, after.Body.String())
 	}
+
+	// Search query filters matching posts and stays noindex.
+	search := serveStatic(st, http.MethodGet, "/blog/?q=article-02")
+	if search.Code != http.StatusOK || !strings.Contains(search.Body.String(), "Article 02") || strings.Contains(search.Body.String(), "Article 00") || !strings.Contains(search.Body.String(), `content="noindex,follow"`) {
+		t.Fatalf("unexpected search page: %d %s", search.Code, search.Body.String())
+	}
 }

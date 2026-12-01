@@ -172,17 +172,21 @@ func (st *staticSite) blogFeedPosts(language string, limit int) ([]database.Blog
 	return st.bundledBlogPosts()
 }
 
-func (st *staticSite) blogPage(language string, limit, offset int) ([]database.BlogPost, int, error) {
+func (st *staticSite) blogPage(language, q string, limit, offset int) ([]database.BlogPost, int, error) {
 	if st.s.db != nil {
-		return st.s.db.ListPublishedBlogPage(language, limit, offset)
+		return st.s.db.ListPublishedBlogPageFiltered(language, q, limit, offset)
 	}
 	all, err := st.bundledBlogPosts()
 	if err != nil {
 		return nil, 0, err
 	}
+	needle := strings.ToLower(strings.TrimSpace(q))
 	filtered := make([]database.BlogPost, 0, len(all))
 	for _, post := range all {
 		if post.Language == language && post.Status == "published" {
+			if needle != "" && !strings.Contains(strings.ToLower(post.Title+" "+post.Description+" "+post.Slug), needle) {
+				continue
+			}
 			filtered = append(filtered, post)
 		}
 	}
@@ -340,33 +344,78 @@ func (st *staticSite) bundledBlogPosts() ([]database.BlogPost, error) {
 	return posts, nil
 }
 
-func blogIndexPageURL(base string, page int) string {
-	if page <= 1 {
-		return base + "/"
+func blogIndexPageURL(base, q string, page int) string {
+	u := base + "/"
+	vals := url.Values{}
+	if strings.TrimSpace(q) != "" {
+		vals.Set("q", strings.TrimSpace(q))
 	}
-	return fmt.Sprintf("%s/?page=%d", base, page)
+	if page > 1 {
+		vals.Set("page", strconv.Itoa(page))
+	}
+	if enc := vals.Encode(); enc != "" {
+		return u + "?" + enc
+	}
+	return u
 }
 
-func blogPagerHTML(base, language string, pageNum, totalPages int) string {
+func blogPageNumbers(current, total int) []int {
+	if total <= 7 {
+		out := make([]int, total)
+		for i := range out {
+			out[i] = i + 1
+		}
+		return out
+	}
+	seen := map[int]bool{1: true, total: true}
+	for i := current - 1; i <= current+1; i++ {
+		if i >= 1 && i <= total {
+			seen[i] = true
+		}
+	}
+	out := make([]int, 0, 9)
+	prev := 0
+	for p := 1; p <= total; p++ {
+		if !seen[p] {
+			continue
+		}
+		if prev != 0 && p-prev > 1 {
+			out = append(out, 0) // ellipsis
+		}
+		out = append(out, p)
+		prev = p
+	}
+	return out
+}
+
+func blogPagerHTML(base, language, q string, pageNum, totalPages int) string {
 	if totalPages <= 1 {
 		return ""
 	}
-	prevLabel, nextLabel, pageWord := "← Newer", "Older →", "Page"
+	prevLabel, nextLabel := "← Newer", "Older →"
 	if language == "vi" {
-		prevLabel, nextLabel, pageWord = "← Bài mới hơn", "Bài cũ hơn →", "Trang"
+		prevLabel, nextLabel = "← Bài mới hơn", "Bài cũ hơn →"
 	}
 	var b strings.Builder
 	b.WriteString(`<nav class="blog-pager" aria-label="Pagination">`)
 	if pageNum > 1 {
-		fmt.Fprintf(&b, `<a rel="prev" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, pageNum-1)), prevLabel)
-	} else {
-		b.WriteString(`<span></span>`)
+		fmt.Fprintf(&b, `<a rel="prev" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, q, pageNum-1)), prevLabel)
 	}
-	fmt.Fprintf(&b, `<span class="meta">%s %d / %d</span>`, pageWord, pageNum, totalPages)
+	b.WriteString(`<div class="blog-pages">`)
+	for _, p := range blogPageNumbers(pageNum, totalPages) {
+		if p == 0 {
+			b.WriteString(`<span class="meta">…</span>`)
+			continue
+		}
+		if p == pageNum {
+			fmt.Fprintf(&b, `<span class="blog-page-cur" aria-current="page">%d</span>`, p)
+		} else {
+			fmt.Fprintf(&b, `<a href="%s">%d</a>`, htmlAttr(blogIndexPageURL(base, q, p)), p)
+		}
+	}
+	b.WriteString(`</div>`)
 	if pageNum < totalPages {
-		fmt.Fprintf(&b, `<a rel="next" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, pageNum+1)), nextLabel)
-	} else {
-		b.WriteString(`<span></span>`)
+		fmt.Fprintf(&b, `<a rel="next" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, q, pageNum+1)), nextLabel)
 	}
 	b.WriteString(`</nav>`)
 	return b.String()
@@ -495,24 +544,31 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len([]rune(q)) > 80 {
+		q = string([]rune(q)[:80])
+	}
 	pageNum := 1
 	if rawPage := r.URL.Query().Get("page"); rawPage != "" {
 		n, err := strconv.Atoi(rawPage)
 		if err != nil || n <= 1 {
-			http.Redirect(w, r, canonical, http.StatusMovedPermanently) // #nosec G710 -- canonical is fixed local /blog/ or /vi/blog/.
+			http.Redirect(w, r, blogIndexPageURL(base, q, 1), http.StatusMovedPermanently) // #nosec G710 -- canonical is fixed local /blog/ or /vi/blog/.
 			return true
 		}
 		pageNum = n
 	}
 
-	cacheKey := fmt.Sprintf("blog:index:html:%s:%d", language, pageNum)
-	ver := st.currentBlogCacheVersion()
-	if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
-		servePreparedFile(w, r, cf, "public, max-age=60, must-revalidate", http.StatusOK)
-		return true
+	cacheKey := ""
+	if q == "" {
+		cacheKey = fmt.Sprintf("blog:index:html:%s:%d", language, pageNum)
+		ver := st.currentBlogCacheVersion()
+		if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
+			servePreparedFile(w, r, cf, "public, max-age=60, must-revalidate", http.StatusOK)
+			return true
+		}
 	}
 
-	posts, total, err := st.blogPage(language, blogPostsPerPage, (pageNum-1)*blogPostsPerPage)
+	posts, total, err := st.blogPage(language, q, blogPostsPerPage, (pageNum-1)*blogPostsPerPage)
 	if err != nil {
 		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "Articles temporarily unavailable", http.StatusServiceUnavailable)
@@ -526,7 +582,11 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 	if totalPages == 0 {
 		totalPages = 1
 	}
-	pageCanonical := blogIndexPageURL(base, pageNum)
+	pageCanonical := blogIndexPageURL(base, q, pageNum)
+	if q != "" {
+		// Search result permutations point canonical back to /blog/ and stay noindex.
+		pageCanonical = blogIndexPageURL(base, "", 1)
+	}
 	pageTitle := title
 	if pageNum > 1 {
 		if language == "vi" {
@@ -537,30 +597,57 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 	}
 	var pagerHead strings.Builder
 	siteBase := "https://" + st.s.siteDomain()
-	if pageNum > 1 {
-		fmt.Fprintf(&pagerHead, `<link rel="prev" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, pageNum-1)))
-	}
-	if pageNum < totalPages {
-		fmt.Fprintf(&pagerHead, `<link rel="next" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, pageNum+1)))
+	if q != "" {
+		pagerHead.WriteString("noindex")
+	} else {
+		if pageNum > 1 {
+			fmt.Fprintf(&pagerHead, `<link rel="prev" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, "", pageNum-1)))
+		}
+		if pageNum < totalPages {
+			fmt.Fprintf(&pagerHead, `<link rel="next" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, "", pageNum+1)))
+		}
 	}
 
-	st.serveCachedGenerated(w, r, cacheKey, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+	renderIndex := func() string {
+		searchPh, searchBtn, clearBtn := "Search articles…", "Search", "Clear"
+		if language == "vi" {
+			searchPh, searchBtn, clearBtn = "Tìm bài viết…", "Tìm", "Xóa lọc"
+		}
 		var content strings.Builder
-		fmt.Fprintf(&content, `<h1>%s</h1><p class="lead">%s</p><p><a href="%s/rss.xml">RSS</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/llms.txt">AI / Markdown</a></p><div class="grid grid-2">`, htmlAttr(title), htmlAttr(desc), prefix)
+		fmt.Fprintf(&content, `<h1>%s</h1><p class="lead">%s</p><p><a href="%s/rss.xml">RSS</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/llms.txt">AI / Markdown</a></p>`, htmlAttr(title), htmlAttr(desc), prefix)
+		fmt.Fprintf(&content, `<form class="blog-search" method="get" action="%s/"><input type="search" name="q" value="%s" placeholder="%s" maxlength="80" aria-label="%s"><button type="submit">%s</button>`, htmlAttr(base), htmlAttr(q), htmlAttr(searchPh), htmlAttr(searchPh), searchBtn)
+		if q != "" {
+			fmt.Fprintf(&content, `<a href="%s/">%s</a>`, htmlAttr(base), clearBtn)
+		}
+		content.WriteString(`</form><div class="grid grid-2">`)
 		for _, item := range posts {
 			fmt.Fprintf(&content, `<a class="card" href="%s"><span class="pill">%s</span><h2>%s</h2><p>%s</p></a>`, htmlAttr(blogPostPath(item)), item.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(item.Title), htmlAttr(item.Description))
 		}
 		if len(posts) == 0 {
-			if language == "vi" {
+			if q != "" {
+				if language == "vi" {
+					content.WriteString("<p>Không tìm thấy bài viết phù hợp.</p>")
+				} else {
+					content.WriteString("<p>No matching articles found.</p>")
+				}
+			} else if language == "vi" {
 				content.WriteString("<p>Chưa có bài viết được xuất bản.</p>")
 			} else {
 				content.WriteString("<p>No published articles yet.</p>")
 			}
 		}
 		content.WriteString(`</div>`)
-		content.WriteString(blogPagerHTML(base, language, pageNum, totalPages))
+		content.WriteString(blogPagerHTML(base, language, q, pageNum, totalPages))
 		content.WriteString(`<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div>`)
-		return st.blogDocument(language, pageCanonical, pageTitle, desc, content.String(), nil, pagerHead.String()), http.StatusOK, "", nil
+		return st.blogDocument(language, pageCanonical, pageTitle, desc, content.String(), nil, pagerHead.String())
+	}
+
+	if q != "" {
+		serveGenerated(w, r, "text/html; charset=utf-8", "private, no-cache", renderIndex())
+		return true
+	}
+	st.serveCachedGenerated(w, r, cacheKey, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		return renderIndex(), http.StatusOK, "", nil
 	})
 	return true
 }
@@ -570,9 +657,14 @@ func (st *staticSite) blogDocument(language, canonical, title, desc, body string
 	if language == "vi" {
 		prefix, home, docs, install, published = "/vi", "Trang chủ", "Tài liệu", "Cài đặt", "Bài viết"
 	}
+	robots := "index,follow,max-image-preview:large"
+	if extraHead == "noindex" {
+		robots = "noindex,follow"
+		extraHead = ""
+	}
 	base := "https://" + st.s.siteDomain()
 	var head strings.Builder
-	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-sp1"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}.blog-pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}.blog-pager a{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line,#e5e5e5);border-radius:8px;text-decoration:none}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
+	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="%s"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-sp1"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}.blog-search{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px;align-items:center}.blog-search input{flex:1;min-width:220px;max-width:420px;padding:9px 12px;border:1px solid var(--line,#e5e5e5);border-radius:8px;background:var(--bg,#fff);color:inherit;font:inherit}.blog-search button,.blog-search a,.blog-pager a,.blog-page-cur{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line,#e5e5e5);border-radius:8px;text-decoration:none;background:transparent;color:inherit;font:inherit;cursor:pointer}.blog-page-cur{background:var(--ink,#141414);color:var(--bg,#fff);border-color:var(--ink,#141414);cursor:default}.blog-pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}.blog-pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center}</style>`, language, htmlAttr(title), htmlAttr(desc), robots, htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
 	discoveryRel := strings.TrimPrefix(strings.SplitN(canonical, "?", 2)[0], "/") + ".html"
 	if strings.HasSuffix(strings.SplitN(canonical, "?", 2)[0], "/") {
 		discoveryRel = strings.TrimPrefix(strings.SplitN(canonical, "?", 2)[0], "/") + "index.html"

@@ -112,16 +112,75 @@ func (d *Database) ListPublishedBlogPosts(language string, limit int) ([]BlogPos
 	return posts, rows.Err()
 }
 
+func escapeLikePattern(q string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return "%" + r.Replace(strings.ToLower(strings.TrimSpace(q))) + "%"
+}
+
 // ListPublishedBlogPage returns one page of published article summaries plus total count for a language.
 func (d *Database) ListPublishedBlogPage(language string, limit, offset int) ([]BlogPost, int, error) {
+	return d.ListPublishedBlogPageFiltered(language, "", limit, offset)
+}
+
+// ListPublishedBlogPageFiltered filters published articles by optional keyword and returns one page plus total count.
+func (d *Database) ListPublishedBlogPageFiltered(language, q string, limit, offset int) ([]BlogPost, int, error) {
+	where := `language = ? AND status = 'published' AND deleted_at IS NULL`
+	args := []any{language}
+	if trimmed := strings.TrimSpace(q); trimmed != "" {
+		like := escapeLikePattern(trimmed)
+		where += ` AND (lower(title) LIKE ? ESCAPE '\' OR lower(description) LIKE ? ESCAPE '\' OR lower(slug) LIKE ? ESCAPE '\')`
+		args = append(args, like, like, like)
+	}
 	var total int
-	if err := d.db.QueryRow(`SELECT COUNT(*) FROM blog_posts WHERE language = ? AND status = 'published' AND deleted_at IS NULL`, language).Scan(&total); err != nil {
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM blog_posts WHERE `+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	if total == 0 || offset >= total || limit <= 0 {
 		return []BlogPost{}, total, nil
 	}
-	rows, err := d.db.Query(`SELECT `+blogPostSummaryColumns+` FROM blog_posts WHERE language = ? AND status = 'published' AND deleted_at IS NULL ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT ? OFFSET ?`, language, limit, offset)
+	pageArgs := append(args, limit, offset)
+	rows, err := d.db.Query(`SELECT `+blogPostSummaryColumns+` FROM blog_posts WHERE `+where+` ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT ? OFFSET ?`, pageArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	posts := make([]BlogPost, 0, limit)
+	for rows.Next() {
+		post, err := scanBlogPost(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		posts = append(posts, *post)
+	}
+	return posts, total, rows.Err()
+}
+
+// ListAdminBlogPostSummariesPage returns paginated article summaries for the admin console.
+func (d *Database) ListAdminBlogPostSummariesPage(status, language, q string, limit, offset int) ([]BlogPost, int, error) {
+	where := `deleted_at IS NULL`
+	var args []any
+	if status == "published" || status == "draft" {
+		where += ` AND status = ?`
+		args = append(args, status)
+	}
+	if language == "en" || language == "vi" {
+		where += ` AND language = ?`
+		args = append(args, language)
+	}
+	if trimmed := strings.TrimSpace(q); trimmed != "" {
+		like := escapeLikePattern(trimmed)
+		where += ` AND (lower(title) LIKE ? ESCAPE '\' OR lower(slug) LIKE ? ESCAPE '\' OR lower(description) LIKE ? ESCAPE '\' OR lower(author) LIKE ? ESCAPE '\')`
+		args = append(args, like, like, like, like)
+	}
+	var total int
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM blog_posts WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 || offset >= total || limit <= 0 {
+		return []BlogPost{}, total, nil
+	}
+	pageArgs := append(args, limit, offset)
+	rows, err := d.db.Query(`SELECT `+blogPostSummaryColumns+` FROM blog_posts WHERE `+where+` ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT ? OFFSET ?`, pageArgs...)
 	if err != nil {
 		return nil, 0, err
 	}

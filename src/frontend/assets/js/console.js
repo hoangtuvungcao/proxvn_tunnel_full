@@ -137,7 +137,11 @@
     acct_security_sub: "Your API key links tunnels to this account; change your password here.", acct_data_sub: "Download a copy of your data or ask for deletion.",
     avatar_pick: "Choose an image", avatar_drop: "You can also drop a JPEG or PNG onto the picture.", avatar_preview_ready: "preview, press Upload to save",
     avatar_remove_q: "Remove your profile picture? Your initials are shown instead.", ssh_listen: "Listening on", ssh_warn_label: "Visitor warning",
-    offline: "You are offline. Data refreshes automatically when the connection is back.", back_online: "Back online"
+    offline: "You are offline. Data refreshes automatically when the connection is back.", back_online: "Back online",
+    twofa_title: "Two-factor authentication (2FA)", twofa_sub: "Protect sign-ins with a 6-digit authenticator app code.", twofa_on: "Enabled", twofa_off: "Off",
+    twofa_enable: "Enable 2FA", twofa_disable: "Disable 2FA", twofa_scan: "Scan this QR code with Google Authenticator / Authy, or copy the key below:",
+    twofa_secret: "Manual key", twofa_code: "6-digit authenticator code", twofa_confirm: "Verify & enable", twofa_enabled_ok: "Two-factor authentication enabled",
+    twofa_disabled_ok: "Two-factor authentication disabled", twofa_login_sub: "Enter the 6-digit code from your authenticator app.", twofa_verify_btn: "Verify & sign in", twofa_back: "Back to sign in"
   }], ["vi", {
     nav_home: "Tổng quan", home_hi: "Xin chào", home_sub: "Tunnel đang chạy, giới hạn và đúng lệnh để mở tunnel của bạn.",
     k_active: "Tunnel đang chạy", k_traffic_now: "Lưu lượng (tunnel đang chạy)", k_conns_now: "Kết nối đang mở", k_names: "Tên miền đã giữ",
@@ -160,7 +164,11 @@
     acct_security_sub: "API key gắn tunnel với tài khoản này; đổi mật khẩu tại đây.", acct_data_sub: "Tải bản sao dữ liệu hoặc yêu cầu xóa tài khoản.",
     avatar_pick: "Chọn ảnh", avatar_drop: "Có thể kéo thả ảnh JPEG hoặc PNG vào khung ảnh.", avatar_preview_ready: "xem trước, bấm Tải lên để lưu",
     avatar_remove_q: "Xóa ảnh đại diện? Chữ viết tắt tên sẽ hiển thị thay thế.", ssh_listen: "Đang nghe", ssh_warn_label: "Cảnh báo người xem",
-    offline: "Bạn đang offline. Dữ liệu sẽ tự cập nhật khi có mạng lại.", back_online: "Đã có mạng lại"
+    offline: "Bạn đang offline. Dữ liệu sẽ tự cập nhật khi có mạng lại.", back_online: "Đã có mạng lại",
+    twofa_title: "Xác thực 2 lớp (2FA)", twofa_sub: "Bảo vệ đăng nhập bằng mã 6 số từ ứng dụng Authenticator.", twofa_on: "Đang bật", twofa_off: "Chưa bật",
+    twofa_enable: "Bật 2FA", twofa_disable: "Tắt 2FA", twofa_scan: "Quét mã QR bằng Google Authenticator / Authy, hoặc chép mã thủ công:",
+    twofa_secret: "Khóa thủ công", twofa_code: "Mã xác thực 6 số", twofa_confirm: "Xác nhận & bật", twofa_enabled_ok: "Đã bật xác thực 2 lớp (2FA)",
+    twofa_disabled_ok: "Đã tắt xác thực 2 lớp (2FA)", twofa_login_sub: "Nhập mã 6 số trong ứng dụng Authenticator của bạn.", twofa_verify_btn: "Xác thực & đăng nhập", twofa_back: "Quay lại đăng nhập"
   }]].forEach(function (entry) { var d = DICT[entry[0]]; Object.keys(entry[1]).forEach(function (k) { if (!(k in d)) d[k] = entry[1][k]; }); });
   function t(k) { return (DICT[lang] && DICT[lang][k]) || DICT.en[k] || k; }
   document.documentElement.lang = lang;
@@ -189,6 +197,22 @@
   function since(unix) { return dur(Date.now() / 1000 - unix); }
   function date(v) { if (!v) return t("na"); var d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleString(lang === "vi" ? "vi-VN" : "en-GB"); }
   function pct(a, b) { return b > 0 ? Math.min(100, Math.round(a / b * 100)) : 0; }
+  function pagerControls(page, pages, attr) {
+    attr = attr || "data-go-page";
+    if (pages <= 1) return "<span>" + t("page") + " " + page + " / " + pages + "</span><div></div>";
+    var nums = [], seen = {};
+    [1, page - 1, page, page + 1, pages].forEach(function (n) { if (n >= 1 && n <= pages && !seen[n]) { seen[n] = true; nums.push(n); } });
+    nums.sort(function (a, b) { return a - b; });
+    var html = "<span>" + t("page") + " " + page + " / " + pages + "</span><div class=\"toolbar\">";
+    html += '<button type="button" class="btn btn-ghost btn-sm" ' + attr + '="' + (page - 1) + '"' + (page <= 1 ? " disabled" : "") + ">" + t("previous") + "</button>";
+    for (var i = 0; i < nums.length; i++) {
+      if (i > 0 && nums[i] - nums[i - 1] > 1) html += '<span class="muted">…</span>';
+      var n = nums[i];
+      html += '<button type="button" class="btn ' + (n === page ? "btn-primary" : "btn-ghost") + ' btn-sm" ' + attr + '="' + n + '"' + (n === page ? ' aria-current="page" disabled' : "") + ">" + n + "</button>";
+    }
+    html += '<button type="button" class="btn btn-ghost btn-sm" ' + attr + '="' + (page + 1) + '"' + (page >= pages ? " disabled" : "") + ">" + t("next") + "</button></div>";
+    return html;
+  }
   function toast(msg, bad) {
     if (!msg) return;
     var el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
@@ -721,14 +745,34 @@
         btn.disabled = true;
         setTimeout(function () { location.hash = "#/login"; }, 900);
         return null;
-      }) : api("POST", "/api/auth/login", d);
+      }) : (form.dataset.totpChallenge ? api("POST", "/api/auth/login/2fa", { challenge_token: form.dataset.totpChallenge, totp_code: (d.totp_code || "").trim() }) : api("POST", "/api/auth/login", d));
       p.then(function (r) {
         if (!r) return;
+        if (r.totp_required && r.challenge_token) {
+          form.dataset.totpChallenge = r.challenge_token;
+          form.querySelector("h1").textContent = t("twofa_title");
+          form.querySelector(".sub").textContent = t("twofa_login_sub");
+          form.querySelectorAll(".field").forEach(function (el) { el.remove(); });
+          var row = document.createElement("div"); row.className = "field";
+          row.innerHTML = '<label for="totp-code">' + t("twofa_code") + '</label><input id="totp-code" name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000">';
+          form.insertBefore(row, err);
+          var sw = form.querySelectorAll(".auth-switch"); sw.forEach(function (el) { el.hidden = true; });
+          var va = form.querySelector("#verification-actions"); if (va) va.hidden = true;
+          btn.disabled = false; btn.textContent = t("twofa_verify_btn");
+          if (!form.querySelector("#twofa-back")) {
+            var back = document.createElement("p"); back.className = "auth-switch"; back.id = "twofa-back";
+            back.innerHTML = '<a href="#/login" id="twofa-reset">' + t("twofa_back") + '</a>';
+            form.insertBefore(back, form.querySelector(".auth-tools"));
+            back.querySelector("#twofa-reset").addEventListener("click", function (ev) { ev.preventDefault(); renderAuth("login"); });
+          }
+          form.querySelector("#totp-code").focus();
+          return;
+        }
         token = r.token; store.set("pv-token", token);
         me = null;
         var destination = r.role === "admin" ? "#/system" : "#/home";
         if (location.hash === destination) render(); else location.hash = destination;
-      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; loadCaptcha(); });
+      }).catch(function (x) { err.textContent = x.code === "email_not_verified" ? t("email_not_verified") : x.message; btn.disabled = false; if (!form.dataset.totpChallenge) loadCaptcha(); });
     });
   }
 
@@ -857,12 +901,13 @@
       key: '<section class="panel" id="key-panel"><div class="panel-head"><h2>' + t("apikey") + '</h2><button class="btn btn-ghost btn-sm" id="rot" type="button">' + ic("refresh") + t("rotate") + '</button></div><div class="panel-body"><p class="muted">' + t("apikey_sub") + '</p><div id="key">' + skel(1) + "</div></div></section>",
       quick: '<section class="panel" id="quick-panel"><div class="panel-head"><h2>' + t("quick") + '</h2><a class="btn btn-ghost btn-sm" href="#/home">' + t("nav_home") + '</a></div><div class="panel-body stack" id="quick">' + skel(3) + "</div></section>",
       password: '<section class="panel"><div class="panel-head"><h2>' + t("change_pw") + '</h2></div><div class="panel-body"><form id="pw"><div class="field"><label for="current-password">' + t("cur_pw") + '</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required></div><div class="field"><label for="new-password">' + t("new_pw") + '</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div><button class="btn btn-primary">' + t("save") + "</button></form></div></section>",
+      twofa: '<section class="panel"><div class="panel-head"><h2>' + t("twofa_title") + '</h2><span class="state" id="twofa-state">…</span></div><div class="panel-body" id="twofa-body">' + skel(1) + "</div></section>",
       privacy: '<section class="panel privacy-panel"><div class="panel-head"><h2>' + t("private_data") + '</h2></div><div class="panel-body"><p class="hint">' + t("private_data_hint") + '</p><p class="hint">' + t("profile_delete_support") + " <a" + supportHref + ">" + t("contact_support") + '</a>.</p><div class="toolbar"><button type="button" class="btn btn-ghost" id="profile-export">' + ic("download") + t("profile_export") + '</button><span class="hint">' + t("profile_export_hint") + "</span></div></div></section>"
     };
     var body = {
       profile: '<div class="cols two">' + panels.avatar + panels.identity + "</div>",
       email: '<div class="cols two">' + panels.email + panels.prefs + "</div>",
-      security: '<div class="cols two"><div class="stack">' + panels.key + panels.quick + "</div>" + panels.password + "</div>",
+      security: '<div class="cols two"><div class="stack">' + panels.key + panels.quick + '</div><div class="stack">' + panels.password + panels.twofa + "</div></div>",
       data: '<div class="cols two">' + panels.privacy + "</div>"
     }[sub];
     shell("account", t("nav_account"), '<div class="page-head"><div><h1>' + t("nav_account") + "</h1><p>" + t("acct_" + sub + "_sub") + "</p></div></div>" + tabs +
@@ -919,8 +964,50 @@
         $("account-resend").dataset.unavailable = p.verification_email_available === false ? "true" : "false";
       }
       key = p.api_key || ""; paintKey();
+      paintTwoFA(p);
       if (!pendingFile) loadAvatarPreview(p.avatar_url).then(syncAvatarButtons);
       syncAvatarButtons();
+    }
+    function paintTwoFA(p) {
+      var st = $("twofa-state"), bd = $("twofa-body");
+      if (!st || !bd) return;
+      var enabled = !!(p && p.totp_enabled);
+      st.className = "state " + (enabled ? "good" : "pending");
+      st.textContent = t(enabled ? "twofa_on" : "twofa_off");
+      if (enabled) {
+        bd.innerHTML = '<p class="hint">' + t("twofa_sub") + '</p><form id="twofa-disable"><div class="field"><label for="twofa-cur-pw">' + t("cur_pw") + '</label><input id="twofa-cur-pw" name="current_password" type="password" autocomplete="current-password" required></div><div class="field"><label for="twofa-dis-code">' + t("twofa_code") + '</label><input id="twofa-dis-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></div><button class="btn btn-danger btn-sm" type="submit">' + t("twofa_disable") + "</button></form>";
+        bd.querySelector("#twofa-disable").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var form = event.currentTarget, d = Object.fromEntries(new FormData(form).entries());
+          runAction(form.querySelector("button"), function () {
+            return api("POST", "/api/profile/2fa/disable", d).then(function () {
+              me.totp_enabled = false; toast(t("twofa_disabled_ok")); setStatus(t("twofa_disabled_ok")); paintTwoFA(me);
+            });
+          });
+        });
+        return;
+      }
+      bd.innerHTML = '<p class="hint">' + t("twofa_sub") + '</p><button type="button" class="btn btn-primary btn-sm" id="twofa-setup">' + t("twofa_enable") + '</button><div id="twofa-enroll" hidden style="margin-top:14px"></div>';
+      bd.querySelector("#twofa-setup").addEventListener("click", function (event) {
+        var btn = event.currentTarget;
+        runAction(btn, function () {
+          return api("POST", "/api/profile/2fa/setup", {}).then(function (data) {
+            var box = $("twofa-enroll");
+            if (!box) return;
+            box.hidden = false;
+            box.innerHTML = '<p class="hint">' + t("twofa_scan") + '</p><p style="margin:10px 0"><img src="' + esc(data.qr_svg) + '" width="180" height="180" alt="2FA QR code" style="border-radius:8px;border:1px solid var(--line)"></p><p class="hint">' + t("twofa_secret") + ':</p>' + codeRow(data.secret) + '<form id="twofa-enable-form" style="margin-top:12px"><div class="field"><label for="twofa-en-code">' + t("twofa_code") + '</label><input id="twofa-en-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></div><button class="btn btn-primary btn-sm" type="submit">' + t("twofa_confirm") + "</button></form>";
+            box.querySelector("#twofa-enable-form").addEventListener("submit", function (ev) {
+              ev.preventDefault();
+              var f = ev.currentTarget, d = Object.fromEntries(new FormData(f).entries());
+              runAction(f.querySelector("button"), function () {
+                return api("POST", "/api/profile/2fa/enable", { code: (d.code || "").trim() }).then(function () {
+                  me.totp_enabled = true; toast(t("twofa_enabled_ok")); setStatus(t("twofa_enabled_ok")); paintTwoFA(me);
+                });
+              });
+            });
+          });
+        });
+      });
     }
     if ($("account-resend")) paintResend = bindVerificationResend($("account-resend"), $("verification-status"), function () { return api("POST", "/api/profile/resend-verification", {}); });
     function loadProfile() {
@@ -1046,9 +1133,9 @@
   }
 
   function viewAll() {
-    shell("all", t("nav_all"), '<div class="page-head"><div><h1>' + t("nav_all") + "</h1><p>" + t("all_sub") + '</p></div><span class="live" data-live><span class="dot off"></span>…</span></div><div class="panel"><div class="panel-head"><div class="toolbar"><input type="search" id="q" placeholder="' + t("search") + '"><div class="seg" id="seg"><button class="on" data-p="">' + t("all_proto") + '</button><button data-p="http">HTTP</button><button data-p="tcp">TCP</button><button data-p="udp">UDP</button></div></div><span class="muted" id="cnt"></span></div><div class="panel-body flush" id="list"></div></div>');
+    shell("all", t("nav_all"), '<div class="page-head"><div><h1>' + t("nav_all") + "</h1><p>" + t("all_sub") + '</p></div><span class="live" data-live><span class="dot off"></span>…</span></div><div class="panel"><div class="panel-head"><div class="toolbar"><input type="search" id="q" placeholder="' + t("search") + '"><div class="seg" id="seg"><button class="on" data-p="">' + t("all_proto") + '</button><button data-p="http">HTTP</button><button data-p="tcp">TCP</button><button data-p="udp">UDP</button></div></div><span class="muted" id="cnt"></span></div><div class="panel-body flush" id="list"></div><div class="pagination" id="all-pages"></div></div>');
     startLive();
-    var filterP = "", q = "", last = [], via = "", sortBy = "";
+    var filterP = "", q = "", last = [], via = "", sortBy = "", page = 1, pageSize = 50;
     function paint() {
       var list = last.filter(function (tn) {
         if (filterP && tn.protocol !== filterP) return false;
@@ -1060,51 +1147,64 @@
       });
       var el = document.getElementById("list"); if (!el) return;
       if (sortBy === "traffic") list.sort(function (a, b) { return (b.bytes_up + b.bytes_down) - (a.bytes_up + a.bytes_down); });
+      var pages = Math.max(1, Math.ceil(list.length / pageSize)); page = Math.min(page, pages);
       document.getElementById("cnt").textContent = list.length + " / " + last.length;
-      el.innerHTML = list.length ? tunnelTable(list, true) : '<div class="empty"><b>' + t("none_tunnels") + "</b></div>";
+      el.innerHTML = list.length ? tunnelTable(list.slice((page - 1) * pageSize, page * pageSize), true) : '<div class="empty"><b>' + t("none_tunnels") + "</b></div>";
+      var pg = document.getElementById("all-pages");
+      if (pg) pg.innerHTML = pagerControls(page, pages, "data-all-page");
     }
     onLive(function (snap) { last = snap.tunnels || []; paint(); });
     var view = document.getElementById("view");
     view.querySelector("#seg").insertAdjacentHTML("afterend", '<select id="via" class="compact" aria-label="' + t("via_all") + '"><option value="">' + t("via_all") + '</option><option value="client">' + t("via_client") + '</option><option value="ssh">' + t("via_ssh") + '</option><option value="anon">' + t("via_anon") + '</option></select><select id="sort" class="compact" aria-label="' + t("sort_traffic") + '"><option value="">' + t("sort_new") + '</option><option value="traffic">' + t("sort_traffic") + "</option></select>");
-    view.querySelector("#via").addEventListener("change", function (e) { via = e.target.value; paint(); });
-    view.querySelector("#sort").addEventListener("change", function (e) { sortBy = e.target.value; paint(); });
-    view.querySelector("#q").addEventListener("input", function (e) { q = e.target.value.trim().toLowerCase(); paint(); });
+    view.querySelector("#via").addEventListener("change", function (e) { via = e.target.value; page = 1; paint(); });
+    view.querySelector("#sort").addEventListener("change", function (e) { sortBy = e.target.value; page = 1; paint(); });
+    view.querySelector("#q").addEventListener("input", function (e) { q = e.target.value.trim().toLowerCase(); page = 1; paint(); });
     view.querySelector("#seg").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
-      filterP = b.getAttribute("data-p"); view.querySelectorAll("#seg button").forEach(function (x) { x.classList.toggle("on", x === b); }); paint();
+      filterP = b.getAttribute("data-p"); page = 1; view.querySelectorAll("#seg button").forEach(function (x) { x.classList.toggle("on", x === b); }); paint();
     });
-    view.addEventListener("click", function (e) { var b = e.target.closest("[data-kick]"); if (b) kickDialog(b.getAttribute("data-kick")); });
+    view.addEventListener("click", function (e) {
+      var pBtn = e.target.closest("[data-all-page]");
+      if (pBtn) { page = Math.max(1, Number(pBtn.getAttribute("data-all-page"))); paint(); return; }
+      var b = e.target.closest("[data-kick]"); if (b) kickDialog(b.getAttribute("data-kick"));
+    });
   }
 
   function viewUsers() {
     shell("users", t("nav_users"), '<div class="page-head"><div><h1>' + t("nav_users") + "</h1><p>" + t("users_sub") + '</p></div><div class="toolbar"><button class="btn btn-ghost btn-sm" id="refresh-users">' + ic("refresh") + t("refresh") + '</button><button class="btn btn-primary btn-sm" id="add">' + t("new_user") + '</button></div></div><div class="panel"><div class="panel-head"><div class="toolbar"><input type="search" id="q" aria-label="' + t("search") + '" placeholder="' + t("search") + '"><select id="user-role" aria-label="' + t("role") + '"><option value="">' + t("all_roles") + '</option><option value="admin">Admin</option><option value="user">User</option></select></div><span class="muted" id="cnt" role="status"></span></div><div class="panel-body flush" id="list"><div class="empty">' + t("loading") + '</div></div><div class="pagination" id="user-pages"></div></div>');
-    var users = [], q = "", live = {}, liveReady = false, role = "", page = 1, pageSize = 25, loading = false;
+    var users = [], total = 0, pages = 1, q = "", live = {}, liveReady = false, role = "", page = 1, pageSize = 25, loading = false, timer = null;
     var view = document.getElementById("view");
     function paint() {
       if (!view.isConnected) return;
-      var list = users.filter(function (u) { return (!role || u.role === role) && (!q || (u.username + " " + u.email).toLowerCase().indexOf(q) >= 0); });
-      var pages = Math.max(1, Math.ceil(list.length / pageSize)); page = Math.min(page, pages);
-      view.querySelector("#cnt").textContent = list.length + " / " + users.length;
-      view.querySelector("#list").innerHTML = list.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>' + t("username") + "</th><th>" + t("email") + "</th><th>" + t("role") + '</th><th class="num">' + t("k_tunnels") + "</th><th>" + t("created") + "</th><th></th></tr></thead><tbody>" +
-        list.slice((page - 1) * pageSize, page * pageSize).map(function (u) {
+      view.querySelector("#cnt").textContent = String(total);
+      view.querySelector("#list").innerHTML = users.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>' + t("username") + "</th><th>" + t("email") + "</th><th>" + t("role") + '</th><th class="num">' + t("k_tunnels") + "</th><th>" + t("created") + "</th><th></th></tr></thead><tbody>" +
+        users.map(function (u) {
           var self = u.username === me.username;
-          return "<tr><td><b>" + esc(u.username) + "</b>" + (self ? ' <span class="role">' + t("own_account") + '</span>' : '') + "</td><td>" + esc(u.email) + '</td><td><span class="role ' + esc(u.role) + '">' + esc(u.role) + '</span></td><td class="num">' + (liveReady ? live[u.username] || 0 : t("na")) + "</td><td>" + date(u.created_at) + '</td><td class="actions">' +
+          return "<tr><td><b>" + esc(u.username) + "</b>" + (self ? ' <span class="role">' + t("own_account") + '</span>' : '') + (u.totp_enabled ? ' <span class="chip">2FA</span>' : '') + "</td><td>" + esc(u.email) + '</td><td><span class="role ' + esc(u.role) + '">' + esc(u.role) + '</span></td><td class="num">' + (liveReady ? live[u.username] || 0 : t("na")) + "</td><td>" + date(u.created_at) + '</td><td class="actions">' +
             (self ? "" : '<button class="btn btn-ghost btn-sm" data-role="' + esc(u.id) + '" data-to="' + (u.role === "admin" ? "user" : "admin") + '">' + (u.role === "admin" ? t("make_user") : t("make_admin")) + '</button> <button class="btn btn-ghost btn-sm" data-key="' + esc(u.id) + '">' + t("reset_key") + '</button> <button class="btn btn-danger btn-sm" data-del="' + esc(u.id) + '" data-name="' + esc(u.username) + '">' + t("del") + "</button>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : '<div class="empty"><b>' + t("no_results") + '</b></div>';
-      view.querySelector("#user-pages").innerHTML = '<span>' + t("page") + ' ' + page + ' / ' + pages + '</span><div><button class="btn btn-ghost btn-sm" data-page="-1"' + (page <= 1 ? ' disabled' : '') + '>' + t("previous") + '</button> <button class="btn btn-ghost btn-sm" data-page="1"' + (page >= pages ? ' disabled' : '') + '>' + t("next") + '</button></div>';
+      view.querySelector("#user-pages").innerHTML = pagerControls(page, pages, "data-user-page");
     }
     function load() {
-      if (loading || !view.isConnected) return;
+      if (!view.isConnected) return;
       loading = true; view.querySelector("#refresh-users").disabled = true;
-      Promise.all([api("GET", "/api/admin/users"), api("GET", "/api/admin/tunnels").catch(function () { return null; })]).then(function (r) {
-        users = r[0] || []; live = {}; liveReady = r[1] !== null;
+      var qs = new URLSearchParams({ page: String(page), limit: String(pageSize) });
+      if (q) qs.set("q", q);
+      if (role) qs.set("role", role);
+      Promise.all([api("GET", "/api/admin/users?" + qs.toString()), api("GET", "/api/admin/tunnels").catch(function () { return null; })]).then(function (r) {
+        var res = r[0] || {};
+        users = Array.isArray(res) ? res : (res.items || []);
+        total = Array.isArray(res) ? users.length : Number(res.total || 0);
+        pages = Array.isArray(res) ? 1 : Math.max(1, Number(res.total_pages || 1));
+        page = Array.isArray(res) ? 1 : Math.min(page, pages);
+        live = {}; liveReady = r[1] !== null;
         (r[1] || []).forEach(function (tn) { if (tn.owner) live[tn.owner] = (live[tn.owner] || 0) + 1; });
         paint();
       }).catch(function (x) { if (x.message && view.isConnected) view.querySelector("#list").innerHTML = '<div class="empty" role="alert"><b>' + esc(x.message) + '</b><button class="btn btn-ghost btn-sm" data-retry-users>' + t("retry") + '</button></div>'; }).then(function () { loading = false; if (view.isConnected) view.querySelector("#refresh-users").disabled = false; });
     }
     load();
-    view.querySelector("#q").addEventListener("input", function (e) { q = e.target.value.trim().toLowerCase(); page = 1; paint(); });
-    view.querySelector("#user-role").addEventListener("change", function (e) { role = e.target.value; page = 1; paint(); });
+    view.querySelector("#q").addEventListener("input", function (e) { q = e.target.value.trim(); page = 1; clearTimeout(timer); timer = setTimeout(load, 220); });
+    view.querySelector("#user-role").addEventListener("change", function (e) { role = e.target.value; page = 1; load(); });
     view.querySelector("#refresh-users").addEventListener("click", load);
     view.querySelector("#add").addEventListener("click", function () {
       modal("<h3>" + t("new_user") + '</h3><form id="nu"><div class="field"><label for="nu-name">' + t("username") + '</label><input id="nu-name" name="username" required minlength="3" maxlength="50" pattern="(?:[a-zA-Z0-9_.]|-){3,50}" autocomplete="off"></div><div class="field"><label for="nu-email">' + t("email") + '</label><input id="nu-email" name="email" type="email" required maxlength="254"></div><div class="field"><label for="nu-password">' + t("password") + '</label><input id="nu-password" name="password" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></div><div class="field"><label for="nu-role">' + t("role") + '</label><select id="nu-role" name="role"><option value="user">user</option><option value="admin">admin</option></select></div><div class="row"><button type="button" class="btn btn-ghost" data-close>' + t("cancel") + '</button><button class="btn btn-primary" type="submit">' + t("create") + "</button></div></form>",
@@ -1118,7 +1218,7 @@
     });
     view.addEventListener("click", function (e) {
       var b;
-      if ((b = e.target.closest("[data-page]"))) { page += Number(b.getAttribute("data-page")); paint(); }
+      if ((b = e.target.closest("[data-user-page]"))) { page = Math.max(1, Number(b.getAttribute("data-user-page"))); load(); }
       else if (e.target.closest("[data-retry-users]")) load();
       else if ((b = e.target.closest("[data-role]"))) {
         confirmBox(t("role_change_q"), t("role_change_d"), t("confirm"), true).then(function (ok) { if (!ok) return; b.disabled = true;
@@ -1140,9 +1240,21 @@
   }
 
   function viewSecurity() {
-    shell("security", t("nav_security"), '<div class="page-head"><div><h1>' + t("nav_security") + "</h1><p>" + t("sec_sub") + '</p></div></div><div class="cols two"><div class="panel"><div class="panel-head"><h3>' + t("blocked") + '</h3></div><div class="panel-body"><form id="bf" class="toolbar" style="margin-bottom:12px"><input name="ip" placeholder="203.0.113.10" required style="flex:1;min-width:150px"><select name="minutes"><option value="60">' + t("m60") + '</option><option value="1440" selected>' + t("m1440") + '</option><option value="10080">' + t("m10080") + '</option><option value="43200">' + t("m43200") + '</option></select><input name="reason" placeholder="' + t("reason") + '" style="flex:1;min-width:120px"><button class="btn btn-danger btn-sm">' + t("block") + '</button></form><div id="bl"></div></div></div><div class="panel"><div class="panel-head"><h3>' + t("ports") + '</h3></div><div class="panel-body" id="pp"></div></div></div><div class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + t("claims") + '</h3></div><div class="panel-body flush" id="cl"></div></div>');
-    var view = document.getElementById("view");
+    shell("security", t("nav_security"), '<div class="page-head"><div><h1>' + t("nav_security") + "</h1><p>" + t("sec_sub") + '</p></div></div><div class="cols two"><div class="panel"><div class="panel-head"><h3>' + t("blocked") + '</h3></div><div class="panel-body"><form id="bf" class="toolbar" style="margin-bottom:12px"><input name="ip" placeholder="203.0.113.10" required style="flex:1;min-width:150px"><select name="minutes"><option value="60">' + t("m60") + '</option><option value="1440" selected>' + t("m1440") + '</option><option value="10080">' + t("m10080") + '</option><option value="43200">' + t("m43200") + '</option></select><input name="reason" placeholder="' + t("reason") + '" style="flex:1;min-width:120px"><button class="btn btn-danger btn-sm">' + t("block") + '</button></form><div id="bl"></div></div></div><div class="panel"><div class="panel-head"><h3>' + t("ports") + '</h3></div><div class="panel-body" id="pp"></div></div></div><div class="panel" style="margin-top:18px"><div class="panel-head"><h3>' + t("claims") + '</h3></div><div class="panel-body flush" id="cl"></div><div class="pagination" id="sub-pages"></div></div>');
+    var view = document.getElementById("view"), subPage = 1;
     ["bl", "pp", "cl"].forEach(function (id) { view.querySelector("#" + id).innerHTML = '<div class="empty">' + t("loading") + '</div>'; });
+    function loadSubdomains() {
+      api("GET", "/api/admin/subdomains?page=" + subPage + "&limit=25").then(function (res) {
+        var list = Array.isArray(res) ? res : ((res && res.items) || []);
+        var pages = Array.isArray(res) ? 1 : Math.max(1, Number((res && res.total_pages) || 1));
+        subPage = Array.isArray(res) ? 1 : Math.min(subPage, pages);
+        document.getElementById("cl").innerHTML = list.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>' + t("nav_subdomains") + "</th><th>" + t("owner") + "</th><th>" + t("created") + "</th><th></th></tr></thead><tbody>" +
+          list.map(function (s) { return '<tr><td class="mono">' + esc(s.subdomain) + "</td><td>" + esc(s.username) + "</td><td>" + date(s.created_at) + '</td><td class="actions"><button class="btn btn-ghost btn-sm" data-rel="' + esc(s.subdomain) + '">' + t("release") + "</button></td></tr>"; }).join("") + "</tbody></table></div>"
+          : '<div class="empty">' + t("none_subs") + "</div>";
+        var sp = document.getElementById("sub-pages");
+        if (sp) sp.innerHTML = pagerControls(subPage, pages, "data-sub-page");
+      }).catch(function (x) { loadError(view.querySelector("#cl"), x, loadSubdomains); });
+    }
     function load() {
       api("GET", "/api/admin/blocks").then(function (b) {
         var ips = Object.keys(b || {});
@@ -1154,11 +1266,7 @@
         document.getElementById("pp").innerHTML = '<dl class="kv"><dt>' + t("range") + "</dt><dd>" + p.start + " – " + p.end + " (" + p.total + ")</dd><dt>" + t("available") + "</dt><dd>" + p.available + "</dd><dt>" + t("in_use") + "</dt><dd>" + p.in_use + "</dd><dt>" + t("excluded") + '</dt><dd class="mono">' + esc(p.excluded_list || t("na")) + "</dd><dt>" + t("host_busy") + '</dt><dd><div class="chips">' + ((p.host_busy_ports || []).map(function (x) { return '<span class="chip">' + x + "</span>"; }).join("") || t("na")) + "</div></dd></dl>" +
           '<div class="meter" style="margin-top:14px"><i style="width:' + pct(p.in_use, p.total - p.excluded) + '%"></i></div>';
       }).catch(function (x) { loadError(view.querySelector("#pp"), x, load); });
-      api("GET", "/api/admin/subdomains").then(function (c) {
-        document.getElementById("cl").innerHTML = (c || []).length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>' + t("nav_subdomains") + "</th><th>" + t("owner") + "</th><th>" + t("created") + "</th><th></th></tr></thead><tbody>" +
-          c.map(function (s) { return '<tr><td class="mono">' + esc(s.subdomain) + "</td><td>" + esc(s.username) + "</td><td>" + date(s.created_at) + '</td><td class="actions"><button class="btn btn-ghost btn-sm" data-rel="' + esc(s.subdomain) + '">' + t("release") + "</button></td></tr>"; }).join("") + "</tbody></table></div>"
-          : '<div class="empty">' + t("none_subs") + "</div>";
-      }).catch(function (x) { loadError(view.querySelector("#cl"), x, load); });
+      loadSubdomains();
     }
     load();
     view.querySelector("#bf").addEventListener("submit", function (e) {
@@ -1168,8 +1276,9 @@
     });
     view.addEventListener("click", function (e) {
       var b;
-      if ((b = e.target.closest("[data-unblock]"))) runAction(b, function () { return api("DELETE", "/api/admin/blocks/" + encodeURIComponent(b.getAttribute("data-unblock"))).then(load); });
-      else if ((b = e.target.closest("[data-rel]"))) confirmBox(t("release_q"), t("release_d"), t("release"), true).then(function (ok) { if (ok) runAction(b, function () { return api("DELETE", "/api/admin/subdomains/" + encodeURIComponent(b.getAttribute("data-rel"))).then(load); }); });
+      if ((b = e.target.closest("[data-sub-page]"))) { subPage = Math.max(1, Number(b.getAttribute("data-sub-page"))); loadSubdomains(); }
+      else if ((b = e.target.closest("[data-unblock]"))) runAction(b, function () { return api("DELETE", "/api/admin/blocks/" + encodeURIComponent(b.getAttribute("data-unblock"))).then(load); });
+      else if ((b = e.target.closest("[data-rel]"))) confirmBox(t("release_q"), t("release_d"), t("release"), true).then(function (ok) { if (ok) runAction(b, function () { return api("DELETE", "/api/admin/subdomains/" + encodeURIComponent(b.getAttribute("data-rel"))).then(loadSubdomains); }); });
     });
   }
 
@@ -1437,24 +1546,41 @@
     if (!me || me.role !== "admin") return;
     var editID = hashParam("edit"), creating = hashParam("new") === "1";
     if (editID || creating) return viewPostEditor(editID);
-    shell("posts", t("nav_posts"), '<div class="page-head"><div><h1>' + t("nav_posts") + '</h1><p>' + t("posts_sub") + '</p></div><a class="btn btn-primary" href="#/posts?new=1">' + ic("book") + t("post_new") + '</a></div><section class="panel"><div class="panel-head posts-list-head"><h2>' + t("nav_posts") + ' <span class="hint" id="posts-count" role="status" aria-live="polite"></span></h2><div class="toolbar posts-filters" role="search" aria-label="' + t("post_filter") + '"><div><label class="sr-only" for="posts-search">' + t("post_search") + '</label><input id="posts-search" type="search" placeholder="' + t("post_search") + '"></div><div><label class="sr-only" for="posts-status">' + t("post_all_status") + '</label><select id="posts-status"><option value="">' + t("post_all_status") + '</option><option value="published">' + t("post_published") + '</option><option value="draft">' + t("post_draft") + '</option></select></div><div><label class="sr-only" for="posts-language">' + t("post_language") + '</label><select id="posts-language"><option value="">' + t("post_all_languages") + '</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div><button type="button" class="btn btn-ghost btn-sm" id="posts-refresh">' + ic("refresh") + t("refresh") + '</button></div></div><div id="posts-list" aria-busy="true"><div class="empty" role="status">' + t("loading") + '</div></div></section>' + postPublicChecks());
-    var view = document.getElementById("view"), list = view.querySelector("#posts-list"), posts = [];
+    shell("posts", t("nav_posts"), '<div class="page-head"><div><h1>' + t("nav_posts") + '</h1><p>' + t("posts_sub") + '</p></div><a class="btn btn-primary" href="#/posts?new=1">' + ic("book") + t("post_new") + '</a></div><section class="panel"><div class="panel-head posts-list-head"><h2>' + t("nav_posts") + ' <span class="hint" id="posts-count" role="status" aria-live="polite"></span></h2><div class="toolbar posts-filters" role="search" aria-label="' + t("post_filter") + '"><div><label class="sr-only" for="posts-search">' + t("post_search") + '</label><input id="posts-search" type="search" placeholder="' + t("post_search") + '"></div><div><label class="sr-only" for="posts-status">' + t("post_all_status") + '</label><select id="posts-status"><option value="">' + t("post_all_status") + '</option><option value="published">' + t("post_published") + '</option><option value="draft">' + t("post_draft") + '</option></select></div><div><label class="sr-only" for="posts-language">' + t("post_language") + '</label><select id="posts-language"><option value="">' + t("post_all_languages") + '</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div><button type="button" class="btn btn-ghost btn-sm" id="posts-refresh">' + ic("refresh") + t("refresh") + '</button></div></div><div id="posts-list" aria-busy="true"><div class="empty" role="status">' + t("loading") + '</div></div><div class="pagination" id="posts-pages"></div></section>' + postPublicChecks());
+    var view = document.getElementById("view"), list = view.querySelector("#posts-list"), posts = [], total = 0, pages = 1, page = 1, pageSize = 25, timer = null;
     var search = view.querySelector("#posts-search"), status = view.querySelector("#posts-status"), language = view.querySelector("#posts-language");
     function paint() {
-      var q = search.value.trim().toLocaleLowerCase(), filtered = posts.filter(function (post) { return (!status.value || post.status === status.value) && (!language.value || post.language === language.value) && (!q || [post.title, post.slug, post.description, post.author].join(" ").toLocaleLowerCase().indexOf(q) >= 0); });
-      view.querySelector("#posts-count").textContent = filtered.length + " / " + posts.length;
+      view.querySelector("#posts-count").textContent = String(total);
       list.setAttribute("aria-busy", "false");
-      if (!filtered.length) { list.innerHTML = '<div class="empty"><b>' + t(posts.length ? "no_results" : "post_none") + '</b><p>' + t(posts.length ? "post_no_matches" : "post_none_hint") + '</p></div>'; return; }
-      list.innerHTML = '<ul class="posts-list">' + filtered.map(function (post) {
+      var pg = view.querySelector("#posts-pages");
+      if (pg) pg.innerHTML = pagerControls(page, pages, "data-post-page");
+      if (!posts.length) { list.innerHTML = '<div class="empty"><b>' + t((search.value.trim() || status.value || language.value) ? "no_results" : "post_none") + '</b><p>' + t((search.value.trim() || status.value || language.value) ? "post_no_matches" : "post_none_hint") + '</p></div>'; return; }
+      list.innerHTML = '<ul class="posts-list">' + posts.map(function (post) {
         return '<li class="post-list-item"><div class="post-list-main"><div class="post-list-meta"><span class="state ' + (post.status === "published" ? "good" : "pending") + '">' + t(post.status === "published" ? "post_published" : "post_draft") + '</span><span class="chip">' + esc(post.language === "vi" ? "VI" : "EN") + '</span></div><h3><a href="#/posts?edit=' + encodeURIComponent(post.id) + '">' + esc(post.title) + '</a></h3><p class="hint post-list-summary">' + esc(post.description) + '</p><p class="hint post-list-url">' + esc(postPublicPath(post)) + '</p><p class="hint">' + t("post_updated") + ': ' + date(post.updated_at) + '</p></div><div class="post-list-actions"><a class="btn btn-ghost btn-sm" href="#/posts?edit=' + encodeURIComponent(post.id) + '">' + t("post_edit") + '</a>' + (post.status === "published" ? '<a class="btn btn-ghost btn-sm" href="' + esc(postPublicPath(post)) + '" target="_blank" rel="noopener noreferrer">' + t("post_view") + '</a>' : '') + '<button type="button" class="btn btn-ghost btn-sm post-delete" data-post-delete="' + esc(post.id) + '">' + t("del") + '<span class="sr-only">: ' + esc(post.title) + '</span></button></div></li>';
       }).join("") + '</ul>';
     }
     function load() {
       list.setAttribute("aria-busy", "true");
       list.innerHTML = '<div class="empty" role="status">' + t("loading") + '</div>';
-      return api("GET", "/api/admin/posts").then(function (result) { posts = Array.isArray(result.posts) ? result.posts : []; paint(); }).catch(function (error) { list.setAttribute("aria-busy", "false"); loadError(list, error, load); });
+      var qs = new URLSearchParams({ page: String(page), limit: String(pageSize) });
+      if (search.value.trim()) qs.set("q", search.value.trim());
+      if (status.value) qs.set("status", status.value);
+      if (language.value) qs.set("language", language.value);
+      return api("GET", "/api/admin/posts?" + qs.toString()).then(function (result) {
+        posts = Array.isArray(result.posts) ? result.posts : [];
+        total = Number(result.total != null ? result.total : posts.length);
+        pages = Math.max(1, Number(result.total_pages || 1));
+        page = Math.min(page, pages);
+        paint();
+      }).catch(function (error) { list.setAttribute("aria-busy", "false"); loadError(list, error, load); });
     }
-    search.addEventListener("input", paint); status.addEventListener("change", paint); language.addEventListener("change", paint);
+    search.addEventListener("input", function () { page = 1; clearTimeout(timer); timer = setTimeout(load, 220); });
+    status.addEventListener("change", function () { page = 1; load(); });
+    language.addEventListener("change", function () { page = 1; load(); });
+    view.querySelector("#posts-pages").addEventListener("click", function (event) {
+      var b = event.target.closest("[data-post-page]"); if (!b) return;
+      page = Math.max(1, Number(b.getAttribute("data-post-page"))); load();
+    });
     view.querySelector("#posts-refresh").addEventListener("click", function (event) { runAction(event.currentTarget, load); });
     list.addEventListener("click", function (event) {
       var button = event.target.closest("[data-post-delete]"); if (!button) return;

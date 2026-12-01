@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -128,6 +129,30 @@ func blogAPIError(c *gin.Context, err error) {
 // registerAdminBlogRoutes must be mounted beneath the authenticated admin group.
 func (s *server) registerAdminBlogRoutes(g *gin.RouterGroup) {
 	g.GET("/posts", func(c *gin.Context) {
+		if c.Query("page") != "" || c.Query("limit") != "" {
+			page, err := strconv.Atoi(c.Query("page"))
+			if err != nil || page < 1 {
+				page = 1
+			}
+			limit, err := strconv.Atoi(c.Query("limit"))
+			if err != nil || limit < 1 {
+				limit = 25
+			}
+			if limit > 100 {
+				limit = 100
+			}
+			posts, total, err := s.db.ListAdminBlogPostSummariesPage(c.Query("status"), c.Query("language"), c.Query("q"), limit, (page-1)*limit)
+			if err != nil {
+				blogAPIError(c, err)
+				return
+			}
+			totalPages := (total + limit - 1) / limit
+			if totalPages < 1 {
+				totalPages = 1
+			}
+			c.JSON(http.StatusOK, gin.H{"posts": posts, "total": total, "page": page, "limit": limit, "total_pages": totalPages})
+			return
+		}
 		posts, err := s.db.ListBlogPostSummaries(true)
 		if err != nil {
 			blogAPIError(c, err)
