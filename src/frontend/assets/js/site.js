@@ -256,7 +256,7 @@
     $$("[data-contact-email]").forEach(function (el) { if (cfg.contact_email) { el.textContent = cfg.contact_email; el.href = "mailto:" + cfg.contact_email; } });
 
     if (cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "")) {
-      setTimeout(function () { detectAdblock(cfg.ads.client); }, 1200);
+      setTimeout(function () { detectAdblock(cfg.ads); }, 1200);
       if (trackingAllowed()) loadAds(cfg.ads);
     }
     if (trackingAllowed() && cfg.analytics_id && /^G-[A-Z0-9]{4,32}$/.test(cfg.analytics_id)) loadGA(cfg.analytics_id);
@@ -297,10 +297,15 @@
     document.body.appendChild(wrap);
     btn.focus();
   }
-  function detectAdblock(client) {
+  function verifyAdSenseRuntime() {
+    if (!window.adsbygoogle || window.adsbygoogle.loaded !== true || typeof window.google_ad_modifications !== "object") {
+      showAdblockNotice();
+    }
+  }
+  function detectAdblock(ads) {
     if (!document.body || typeof window.getComputedStyle !== "function") return;
     var bait = document.createElement("div");
-    bait.className = "adsbox ad-banner ad-unit banner-ads pub_300x250";
+    bait.className = "adsbox ad-banner ad-placement doubleclick pub_300x250";
     bait.setAttribute("aria-hidden", "true");
     bait.style.cssText = "position:fixed;left:0;bottom:0;width:300px;height:250px;opacity:0;pointer-events:none;z-index:-1;";
     document.body.appendChild(bait);
@@ -312,24 +317,23 @@
       } catch (e) {}
       if (bait.parentNode) bait.parentNode.removeChild(bait);
       if (blocked) { showAdblockNotice(); return; }
+      var client = ads && ads.client;
       if (typeof window.fetch === "function" && client) {
         window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
           method: "GET", mode: "no-cors", cache: "no-store"
         }).then(function () {
-          // If AdSense script hasn't been appended yet, probe it directly so uBlock surrogates are caught.
-          if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
-            var s = document.createElement("script");
-            s.async = true;
-            s.crossOrigin = "anonymous";
-            s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
-            s.onload = function () {
-              setTimeout(function () {
-                if (!window.adsbygoogle || window.adsbygoogle.loaded !== true) showAdblockNotice();
-              }, 200);
-            };
-            s.onerror = function () { showAdblockNotice(); };
-            document.head.appendChild(s);
+          var existing = document.querySelector('script[src*="adsbygoogle.js"]');
+          if (existing) {
+            setTimeout(verifyAdSenseRuntime, 400);
+            return;
           }
+          var s = document.createElement("script");
+          s.async = true;
+          s.crossOrigin = "anonymous";
+          s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
+          s.onload = function () { setTimeout(verifyAdSenseRuntime, 200); };
+          s.onerror = function () { showAdblockNotice(); };
+          document.head.appendChild(s);
         }).catch(function () { showAdblockNotice(); });
       }
     }, 150);
@@ -357,9 +361,7 @@
         s.async = true; s.crossOrigin = "anonymous";
         s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
         s.onload = function () {
-          setTimeout(function () {
-            if (!window.adsbygoogle || window.adsbygoogle.loaded !== true) showAdblockNotice();
-          }, 200);
+          setTimeout(verifyAdSenseRuntime, 200);
           finish();
         };
         s.onerror = function () { showAdblockNotice(); finish(new Error("ad script unavailable")); };
