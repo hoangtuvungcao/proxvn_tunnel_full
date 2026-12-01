@@ -255,7 +255,10 @@
     $$("[data-abuse-email]").forEach(function (el) { if (cfg.abuse_email) { el.textContent = cfg.abuse_email; el.href = "mailto:" + cfg.abuse_email; } });
     $$("[data-contact-email]").forEach(function (el) { if (cfg.contact_email) { el.textContent = cfg.contact_email; el.href = "mailto:" + cfg.contact_email; } });
 
-    if (trackingAllowed() && cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "")) loadAds(cfg.ads);
+    if (cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "")) {
+      setTimeout(function () { detectAdblock(cfg.ads.client); }, 1200);
+      if (trackingAllowed()) loadAds(cfg.ads);
+    }
     if (trackingAllowed() && cfg.analytics_id && /^G-[A-Z0-9]{4,32}$/.test(cfg.analytics_id)) loadGA(cfg.analytics_id);
     if (!trackingAllowed()) $$(".ad-slot.on").forEach(function (el) { el.classList.add("empty"); el.setAttribute("aria-hidden", "true"); });
   }).catch(function () {});
@@ -294,12 +297,12 @@
     document.body.appendChild(wrap);
     btn.focus();
   }
-  function detectAdblock() {
+  function detectAdblock(client) {
     if (!document.body || typeof window.getComputedStyle !== "function") return;
     var bait = document.createElement("div");
     bait.className = "adsbox ad-banner pub_300x250";
     bait.setAttribute("aria-hidden", "true");
-    bait.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;";
+    bait.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;pointer-events:none;";
     document.body.appendChild(bait);
     setTimeout(function () {
       var blocked = false;
@@ -308,12 +311,16 @@
         blocked = !bait.parentNode || bait.offsetHeight === 0 || cs.display === "none" || cs.visibility === "hidden";
       } catch (e) {}
       if (bait.parentNode) bait.parentNode.removeChild(bait);
-      if (blocked) showAdblockNotice();
+      if (blocked) { showAdblockNotice(); return; }
+      if (typeof window.fetch === "function" && client) {
+        window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
+          method: "HEAD", mode: "no-cors", cache: "no-store"
+        }).catch(function () { showAdblockNotice(); });
+      }
     }, 150);
   }
   function loadAds(ads) {
     var scriptReady, observer;
-    setTimeout(detectAdblock, 1200);
     function hideSlot(el) {
       // Keep the reserved box in flow after an unfilled/blocked response;
       // removing it would move article text and create layout shift.
