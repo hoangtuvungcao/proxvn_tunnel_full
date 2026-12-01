@@ -348,8 +348,10 @@
       var s = document.createElement("script"); s.id = "pv-analytics"; s.async = true;
       s.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.appendChild(s);
     }
-    if (window.requestIdleCallback) window.requestIdleCallback(appendScript, { timeout: 2000 });
-    else setTimeout(appendScript, 0);
+    setTimeout(appendScript, 3200);
+    ["pointerdown", "keydown", "scroll"].forEach(function (ev) {
+      window.addEventListener(ev, appendScript, { once: true, passive: true });
+    });
   }
   function analyticsReferrer() {
     try { var referrer = new URL(document.referrer); return /^https?:$/.test(referrer.protocol) ? referrer.origin + "/" : ""; } catch (e) { return ""; }

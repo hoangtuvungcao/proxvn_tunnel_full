@@ -23,6 +23,15 @@ SITE = "https://__SITE_DOMAIN__"
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
 
 
+CSS_FILE = ROOT / "assets" / "css" / "site.css"
+
+
+def inline_site_css():
+    css = CSS_FILE.read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return re.sub(r"\s+", " ", css).strip()
+
+
 def L(en, vi):
     """Pick a string for the language being built."""
     return vi if LANG == "vi" else en
@@ -152,7 +161,7 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 <meta name="twitter:image" content="{SITE}/assets/img/og.png?v={ASSET_REV}">
 <meta name="twitter:image:alt" content="{L('ProxVN — connect localhost to the world', 'ProxVN — kết nối localhost với thế giới')}">
 <script>try{{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}}catch(e){{}}</script>
-<link rel="stylesheet" href="/assets/css/site.css?v={ASSET_V}">
+<style>{inline_site_css()}</style>
 {ld}</head>
 <body>
 {header(pfx() + active if active else "", alt)}
