@@ -260,8 +260,60 @@
     if (!trackingAllowed()) $$(".ad-slot.on").forEach(function (el) { el.classList.add("empty"); el.setAttribute("aria-hidden", "true"); });
   }).catch(function () {});
 
+  function showAdblockNotice() {
+    if (!document.body || document.getElementById("pv-ab-wall")) return;
+    var wrap = document.createElement("div");
+    wrap.id = "pv-ab-wall";
+    wrap.className = "ab-backdrop";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-labelledby", "pv-ab-title");
+    var card = document.createElement("div");
+    card.className = "ab-modal";
+    var h2 = document.createElement("h2");
+    h2.id = "pv-ab-title";
+    h2.textContent = t("Please disable your ad blocker", "Vui lòng tắt trình chặn quảng cáo");
+    var p = document.createElement("p");
+    p.textContent = t(
+      "ProxVN provides free tunneling and relies on ads to cover server, bandwidth, and domain renewal costs. Please pause your ad blocker on this site and reload to continue.",
+      "ProxVN cung cấp dịch vụ tunnel miễn phí và cần doanh thu quảng cáo để duy trì máy chủ, băng thông và gia hạn tên miền. Vui lòng tắt AdBlock / uBlock trên trang này rồi tải lại để tiếp tục sử dụng."
+    );
+    var actions = document.createElement("div");
+    actions.className = "ab-actions";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-primary";
+    btn.textContent = t("I turned it off — Reload", "Tôi đã tắt — Tải lại trang");
+    btn.addEventListener("click", function () { location.reload(); });
+    actions.appendChild(btn);
+    card.appendChild(h2);
+    card.appendChild(p);
+    card.appendChild(actions);
+    wrap.appendChild(card);
+    document.body.style.overflow = "hidden";
+    document.body.appendChild(wrap);
+    btn.focus();
+  }
+  function detectAdblock() {
+    if (!document.body || typeof window.getComputedStyle !== "function") return;
+    var bait = document.createElement("div");
+    bait.className = "adsbox ad-banner pub_300x250";
+    bait.setAttribute("aria-hidden", "true");
+    bait.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;";
+    document.body.appendChild(bait);
+    setTimeout(function () {
+      var blocked = false;
+      try {
+        var cs = window.getComputedStyle(bait);
+        blocked = !bait.parentNode || bait.offsetHeight === 0 || cs.display === "none" || cs.visibility === "hidden";
+      } catch (e) {}
+      if (bait.parentNode) bait.parentNode.removeChild(bait);
+      if (blocked) showAdblockNotice();
+    }, 150);
+  }
   function loadAds(ads) {
     var scriptReady, observer;
+    setTimeout(detectAdblock, 1200);
     function hideSlot(el) {
       // Keep the reserved box in flow after an unfilled/blocked response;
       // removing it would move article text and create layout shift.
@@ -283,7 +335,7 @@
         s.async = true; s.crossOrigin = "anonymous";
         s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
         s.onload = function () { finish(); };
-        s.onerror = function () { finish(new Error("ad script unavailable")); };
+        s.onerror = function () { showAdblockNotice(); finish(new Error("ad script unavailable")); };
         document.head.appendChild(s);
       });
       return scriptReady;

@@ -17,7 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "frontend"
 V = "__VERSION__"
-ASSET_REV = "mono20261201-a11y1"
+ASSET_REV = "mono20261201-ab1"
 ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
