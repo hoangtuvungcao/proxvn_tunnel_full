@@ -251,7 +251,9 @@
         el.appendChild(tag); el.appendChild(a); el.classList.add("on");
       });
     }
-    $$("[data-donate]").forEach(function (el) { var url = safeURL(cfg.donate_url); if (url) { el.href = url; el.hidden = false; } });
+    var donateURL = safeURL(cfg.donate_url);
+    $$("[data-donate]").forEach(function (el) { if (donateURL) { el.href = donateURL; el.hidden = false; } });
+    if (donateURL) $$("[data-donate-box]").forEach(function (el) { el.hidden = false; });
     $$("[data-abuse-email]").forEach(function (el) { if (cfg.abuse_email) { el.textContent = cfg.abuse_email; el.href = "mailto:" + cfg.abuse_email; } });
     $$("[data-contact-email]").forEach(function (el) { if (cfg.contact_email) { el.textContent = cfg.contact_email; el.href = "mailto:" + cfg.contact_email; } });
 

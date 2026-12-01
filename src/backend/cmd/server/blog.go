@@ -399,7 +399,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 				content.WriteString("<p>No published articles yet.</p>")
 			}
 		}
-		content.WriteString(`</div><div class="ad-slot" data-ad="docs_bottom"></div>`)
+		content.WriteString(`</div><div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div>`)
 		if markdown {
 			serveGenerated(w, r, "text/markdown; charset=utf-8", "no-cache", md.String())
 			return true
@@ -417,7 +417,7 @@ func (st *staticSite) blogDocument(language, canonical, title, desc, body string
 	}
 	base := "https://" + st.s.siteDomain()
 	var head strings.Builder
-	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-ab4"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
+	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-sp1"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
 	rel := strings.TrimPrefix(canonical, "/") + ".html"
 	if strings.HasSuffix(canonical, "/") {
 		rel = strings.TrimPrefix(canonical, "/") + "index.html"
@@ -455,7 +455,7 @@ func (st *staticSite) blogDocument(language, canonical, title, desc, body string
 	if language == "vi" {
 		skip = "Đến nội dung"
 	}
-	fmt.Fprintf(&head, `</head><body><a class="skip" href="#main">%s</a><div class="announce" role="status"></div>%s<main id="main" class="container blog-page">%s</main><nav class="container blog-nav" aria-label="Content formats"><a href="%s/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a><a href="/llms.txt">AI / Markdown</a></nav>%s<script src="/assets/js/site.js?v=%s-mono20261201-ab4" defer></script></body></html>`, skip, header, body, prefix, footer, htmlAttr(tunnel.Version))
+	fmt.Fprintf(&head, `</head><body><a class="skip" href="#main">%s</a><div class="announce" role="status"></div>%s<main id="main" class="container blog-page">%s</main><nav class="container blog-nav" aria-label="Content formats"><a href="%s/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a><a href="/llms.txt">AI / Markdown</a></nav>%s<script src="/assets/js/site.js?v=%s-mono20261201-sp1" defer></script></body></html>`, skip, header, body, prefix, footer, htmlAttr(tunnel.Version))
 	return string(reserveAdSlots([]byte(head.String()), serviceSettings()))
 }
 

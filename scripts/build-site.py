@@ -17,7 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "frontend"
 V = "__VERSION__"
-ASSET_REV = "mono20261201-ab4"
+ASSET_REV = "mono20261201-sp1"
 ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
@@ -259,7 +259,8 @@ def docs_page(slug, title, desc, content):
 {bc}
 {content}
 <div class="ad-slot" data-ad="docs_bottom"></div>
-<div class="sponsor" style="margin-top:24px"></div>
+<div class="sponsor" style="margin-top:20px"></div>
+<div class="callout" data-donate-box hidden style="margin-top:20px"><strong>{L("ProxVN is free to use.", "ProxVN miễn phí cho cộng đồng.")}</strong> {L("If it saves you time, you can", "Nếu công cụ giúp ích cho bạn, có thể")} <a href="#" data-donate rel="noopener noreferrer" target="_blank">{L("support server hosting costs →", "ủng hộ chi phí duy trì server →")}</a></div>
 {pager}
 </article>
 </div>"""
@@ -788,6 +789,8 @@ def build_download_vi():
 {cmd('proxvn login YOUR_ACCOUNT_API_KEY')}
 <p>Thay <code>YOUR_ACCOUNT_API_KEY</code> bằng khóa của bạn và giữ kín. Lệnh chỉ lưu khóa trên máy; lần mở kết nối tiếp theo mới kiểm tra với server. Nếu đã dùng file cấu hình riêng, xem <a href="/docs/client#config">thứ tự chọn cấu hình</a>. Chạy lại lệnh HTTP sau khi đăng nhập để kết nối thuộc tài khoản.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:20px"></div>
+<div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN miễn phí cho cộng đồng.</strong> Nếu công cụ giúp ích cho bạn, có thể <a href="#" data-donate rel="noopener noreferrer" target="_blank">ủng hộ chi phí duy trì server →</a></div>
 <h2 id="server-install">Máy chủ riêng: chỉ cài trên VPS của bạn</h2>
 <p>VPS là máy thuê chạy trên Internet. Đây là lựa chọn nâng cao, cần tên miền, DNS, mở cổng mạng và kế hoạch sao lưu; tiền thuê máy/tên miền do bạn trả. Chuẩn bị theo <a href="/blog/self-host-server">bài thực hành Ubuntu</a> trước khi chạy, bao gồm cài curl, kho chứng chỉ CA và less để đọc script. Thay các tên miền ví dụ bằng của bạn:</p>
 {pre('curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh\nless install-server.sh\nsudo bash install-server.sh --domain example.com --public-host tunnel.example.com --source https://proxvn.io.vn')}
@@ -806,7 +809,7 @@ def build_blog_vi():
     cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in all_posts)
     bc, bc_ld = breadcrumb([("Blog", None)])
     page("blog/index.html", "Blog ProxVN – Kinh nghiệm tunnel, webhook, self-host", "Bài viết về tunnel, test webhook, mở server game, self-host và mẹo phát triển web từ đội ngũ ProxVN.",
-         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">Hướng dẫn thực hành từ đầu đến cuối: cài client, public localhost và tự dựng server trên VPS. Có lệnh để sao chép, bước kiểm tra kết quả và bản dịch English tương ứng qua nút EN.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
+         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">Hướng dẫn thực hành từ đầu đến cuối: cài client, public localhost và tự dựng server trên VPS. Có lệnh để sao chép, bước kiểm tra kết quả và bản dịch English tương ứng qua nút EN.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div><div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN miễn phí cho cộng đồng.</strong> Nếu công cụ giúp ích cho bạn, có thể <a href="#" data-donate rel="noopener noreferrer" target="_blank">ủng hộ chi phí duy trì server →</a></div></div>',
          active="/blog/", jsonld=[bc_ld])
 
     def post(slug, title, desc, date, content):
@@ -815,7 +818,7 @@ def build_blog_vi():
               "dateModified": date, "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"},
               "image": SITE + "/assets/img/og.png", "mainEntityOfPage": SITE + pfx() + "/blog/" + slug}
         page(f"blog/{slug}.html", title, desc,
-             f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}<h1>{html.escape(title)}</h1><p class="meta">Đăng ngày {date} · ProxVN</p>{content}<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article></div>',
+             f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}<h1>{html.escape(title)}</h1><p class="meta">Đăng ngày {date} · ProxVN</p>{content}<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div><div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN miễn phí cho cộng đồng.</strong> Nếu công cụ giúp ích cho bạn, có thể <a href="#" data-donate rel="noopener noreferrer" target="_blank">ủng hộ chi phí duy trì server →</a></div></article></div>',
              active="/blog/", jsonld=[bc_ld, ld], og_type="article")
 
     post(*posts[0][:2], posts[0][2], posts[0][3], f"""

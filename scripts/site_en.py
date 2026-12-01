@@ -526,6 +526,8 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 <p>Never publish your real key. The login command saves it locally; it does not test it against the server. Stop and restart your tunnel, then confirm it appears in the Console under <b>My tunnels</b>. If another configuration file or environment token is selected, follow the <a href="/docs/client#config">configuration precedence guide</a>. Complete email verification if the server requests it.</p>
 <p>Continue with the <a href="/blog/run-client">step-by-step client walkthrough</a> or the <a href="/docs/client">full client handbook</a> for other modes, persistent setup, updates and troubleshooting. To update the client, stop it and rerun the installer for your operating system, then check <code>proxvn version</code> again.</p>
 <div class="ad-slot" data-ad="docs_bottom"></div>
+<div class="sponsor" style="margin-top:20px"></div>
+<div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN is free to use.</strong> If it saves you time, you can <a href="#" data-donate rel="noopener noreferrer" target="_blank">support server hosting costs →</a></div>
 <h2 id="server-install" style="margin-top:40px">Your own server: a separate installation</h2>
 <p>Only do this if you want to operate the relay yourself. You need an Ubuntu/Debian server with systemd, sudo access, a domain you control and correctly configured DNS and firewall rules. Hosting and domain costs are yours. Read the <a href="/blog/self-host-server">complete server walkthrough</a> before running the installer on that server, including installing curl, CA certificates and less to read the script.</p>
 <p>Replace <code>example.com</code> with your own domain. This installs and configures server software; it is not the client installation command:</p>
@@ -543,7 +545,7 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
     cards = "".join(f'<a class="card" href="/blog/{s}"><span class="pill">{d}</span><h3 style="margin-top:10px">{html.escape(t)}</h3><p>{html.escape(ds)}</p></a>' for s, t, ds, d in all_posts)
     bc, bc_ld = breadcrumb([("Blog", None)])
     page("blog/index.html", "ProxVN Blog – Tunnels, webhooks and self-hosting", "Articles about tunnels, webhook testing, game servers, self-hosting and web development tips from the ProxVN team.",
-         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">End-to-end walkthroughs for installing the client, publishing localhost and hosting your own VPS server. Copy the commands, check each result and use the VI button for the matching Vietnamese guide.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div></div>',
+         f'<div class="container" style="padding:40px 16px 64px">{bc}<h1>Blog</h1><p class="lead">End-to-end walkthroughs for installing the client, publishing localhost and hosting your own VPS server. Copy the commands, check each result and use the VI button for the matching Vietnamese guide.</p><div class="grid grid-2">{cards}</div><div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div><div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN is free to use.</strong> If it saves you time, you can <a href="#" data-donate rel="noopener noreferrer" target="_blank">support server hosting costs →</a></div></div>',
          active="/blog/", jsonld=[bc_ld])
 
     def post(slug, title, desc, date, content):
@@ -552,7 +554,7 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
               "dateModified": date, "inLanguage": "en", "author": {"@type": "Organization", "name": "ProxVN"},
               "image": SITE + "/assets/img/og.png", "mainEntityOfPage": SITE + "/blog/" + slug}
         page(f"blog/{slug}.html", title, desc,
-             f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}<h1>{html.escape(title)}</h1><p class="meta">Published {date} · ProxVN</p>{content}<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article></div>',
+             f'<div class="container" style="padding:40px 16px 64px"><article class="prose" style="margin:0 auto">{bc}<h1>{html.escape(title)}</h1><p class="meta">Published {date} · ProxVN</p>{content}<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div><div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN is free to use.</strong> If it saves you time, you can <a href="#" data-donate rel="noopener noreferrer" target="_blank">support server hosting costs →</a></div></article></div>',
              active="/blog/", jsonld=[bc_ld, ld], og_type="article")
 
     post(*posts[0], f"""
