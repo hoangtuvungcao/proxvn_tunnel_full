@@ -463,7 +463,7 @@ install -m 0755 "$(command -v proxvn)" ./proxvn-linux
 </table></div>
 <p>Đây là mặc định của phần mềm; người vận hành có thể thay đổi. Xem giới hạn tài khoản hiện tại trong trang quản lý. Giới hạn request giảm một phần lạm dụng ở ứng dụng, không ngăn được DDoS làm nghẽn đường truyền Internet. Khi tự vận hành server, xem <a href="/docs/self-host#ports">phạm vi mở cổng và bảo vệ mạng</a>.</p>""")
 
-    docs_page("webhook", "Test webhook payOS, VNPay, MoMo, Stripe trên localhost", "Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.", f"""
+    docs_page("webhook", "Test webhook trên localhost", "Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.", f"""
 <h1>Test webhook thanh toán trên localhost</h1>
 <p class="lead">Cổng thanh toán (payOS, VNPay, MoMo, ZaloPay, Stripe…) và bot (Telegram, Zalo OA, Facebook) cần một URL <b>HTTPS công khai</b> để gửi webhook/IPN. ProxVN cho bạn URL đó ngay trên máy dev, không cần deploy.</p>
 <h2 id="buoc">Các bước</h2>

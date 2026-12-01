@@ -29,7 +29,7 @@ func (s *server) registerAccountRoutes(g *gin.RouterGroup) {
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
 			"tunnels": mine, "subdomains": claims,
 			"limits": gin.H{"tunnels": st.MaxTunnelsPerUser, "subdomains": st.MaxSubdomainsPerUser},
-			"server": gin.H{"tunnel_addr": s.configuredTunnelAddress(), "http_domain": s.httpBaseDomain(), "cert_pin": s.configuredCurrentCertPin(), "discovery_url": s.connectionDiscoveryURL()},
+			"server": gin.H{"http_domain": s.httpBaseDomain()},
 			"ssh":    s.sshPublicInfo(),
 		}})
 	})

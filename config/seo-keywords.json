@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "market": "Vietnam and English-speaking developers",
+  "notes": [
+    "Keyword phrases are editorial hypotheses, not search-volume or ranking data.",
+    "Assign one search intent to each page. Use supporting phrases naturally in useful explanations; do not add keyword-stuffing or meta keywords tags.",
+    "Refine this map with real Search Console queries, impressions, clicks, and conversions."
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "language": "en",
+      "intent": "Understand and try a localhost tunnel",
+      "primary": "share a local app with an Internet link",
+      "supporting": ["expose localhost to the Internet", "public HTTPS link for a local app", "local web app tunnel"]
+    },
+    {
+      "path": "/vi/",
+      "language": "vi",
+      "intent": "Tìm công cụ chia sẻ ứng dụng đang chạy trên máy qua Internet",
+      "primary": "chia sẻ ứng dụng từ máy tính ra Internet",
+      "supporting": ["đưa localhost ra Internet", "tạo link công khai cho web local", "phần mềm tunnel localhost"]
+    },
+    {
+      "path": "/docs/",
+      "language": "en",
+      "intent": "Get started with a local tunnel",
+      "primary": "expose localhost to the Internet",
+      "supporting": ["create a tunnel to localhost", "share a local web app", "localhost tunnel quick start"]
+    },
+    {
+      "path": "/vi/docs/",
+      "language": "vi",
+      "intent": "Hướng dẫn bắt đầu tạo tunnel từ localhost",
+      "primary": "đưa localhost ra Internet",
+      "supporting": ["tạo tunnel localhost", "chia sẻ web local qua link", "hướng dẫn tunnel nhanh"]
+    },
+    {
+      "path": "/docs/client",
+      "language": "en",
+      "intent": "Learn client commands and setup",
+      "primary": "ProxVN client guide",
+      "supporting": ["HTTP TCP UDP tunnel commands", "run a local app through a tunnel", "ProxVN client configuration"]
+    },
+    {
+      "path": "/vi/docs/client",
+      "language": "vi",
+      "intent": "Học cách cài và dùng client ProxVN",
+      "primary": "hướng dẫn dùng ProxVN client",
+      "supporting": ["lệnh tunnel HTTP TCP UDP", "chạy ứng dụng local qua tunnel", "cấu hình ProxVN client"]
+    },
+    {
+      "path": "/download",
+      "language": "en",
+      "intent": "Install the client for a supported operating system",
+      "primary": "install ProxVN",
+      "supporting": ["ProxVN download Windows macOS Linux Android", "install a localhost tunnel client", "verify ProxVN installation"]
+    },
+    {
+      "path": "/vi/download",
+      "language": "vi",
+      "intent": "Tải và cài client ProxVN",
+      "primary": "cài ProxVN",
+      "supporting": ["tải ProxVN Windows macOS Linux Termux", "cài phần mềm tunnel localhost", "kiểm tra cài đặt ProxVN"]
+    },
+    {
+      "path": "/docs/webhook",
+      "language": "en",
+      "intent": "Receive development webhooks on a local machine",
+      "primary": "test webhooks on localhost",
+      "supporting": ["test payment webhooks locally", "receive Stripe webhook on localhost", "test a webhook without deploying"]
+    },
+    {
+      "path": "/vi/docs/webhook",
+      "language": "vi",
+      "intent": "Nhận webhook thanh toán trên máy local để phát triển",
+      "primary": "test webhook trên localhost",
+      "supporting": ["test webhook payOS VNPay MoMo Stripe", "nhận webhook trên máy local", "test webhook không cần deploy"]
+    },
+    {
+      "path": "/docs/ssh",
+      "language": "en",
+      "intent": "Open a tunnel using the SSH client already installed",
+      "primary": "SSH tunnel without installing a client",
+      "supporting": ["SSH reverse forwarding", "share localhost with ssh -R", "SSH tunnel for a local web app"]
+    },
+    {
+      "path": "/vi/docs/ssh",
+      "language": "vi",
+      "intent": "Tạo tunnel bằng SSH có sẵn, không cài client riêng",
+      "primary": "tunnel bằng SSH không cần cài",
+      "supporting": ["SSH reverse tunnel", "chia sẻ localhost bằng ssh -R", "tunnel SSH cho web local"]
+    },
+    {
+      "path": "/docs/game-server",
+      "language": "en",
+      "intent": "Connect friends to a compatible locally hosted game server",
+      "primary": "host a game server without port forwarding",
+      "supporting": ["Minecraft server tunnel", "connect to a local game server", "TCP UDP tunnel for games"]
+    },
+    {
+      "path": "/vi/docs/game-server",
+      "language": "vi",
+      "intent": "Cho bạn bè kết nối server game tương thích đang chạy trên máy",
+      "primary": "mở server game không cần mở port",
+      "supporting": ["tunnel server Minecraft", "kết nối server game trên máy tính", "tunnel TCP UDP cho game"]
+    },
+    {
+      "path": "/docs/file-sharing",
+      "language": "en",
+      "intent": "Share selected local files through a protected link",
+      "primary": "share a folder with a link",
+      "supporting": ["password-protected file sharing", "access a folder with WebDAV", "share files from a local computer"]
+    },
+    {
+      "path": "/vi/docs/file-sharing",
+      "language": "vi",
+      "intent": "Chia sẻ một thư mục đã chọn qua link có bảo vệ",
+      "primary": "chia sẻ thư mục qua link",
+      "supporting": ["chia sẻ file có mật khẩu", "truy cập thư mục bằng WebDAV", "chia sẻ file từ máy tính"]
+    },
+    {
+      "path": "/docs/self-host",
+      "language": "en",
+      "intent": "Configure and operate a self-hosted relay server",
+      "primary": "self-host a ProxVN server",
+      "supporting": ["self-host a tunneling server", "ProxVN VPS server setup", "tunnel server DNS TLS backups"]
+    },
+    {
+      "path": "/vi/docs/self-host",
+      "language": "vi",
+      "intent": "Cấu hình và vận hành server relay tự quản lý",
+      "primary": "tự host server ProxVN",
+      "supporting": ["tự dựng server tunnel", "cài server ProxVN trên VPS", "cấu hình DNS TLS sao lưu tunnel"]
+    },
+    {
+      "path": "/blog/self-host-server",
+      "language": "en",
+      "intent": "Follow a practical VPS installation walkthrough",
+      "primary": "install a tunnel server on an Ubuntu VPS",
+      "supporting": ["self-host ProxVN step by step", "configure a VPS tunnel server", "Ubuntu DNS TLS tunnel setup"]
+    },
+    {
+      "path": "/vi/blog/self-host-server",
+      "language": "vi",
+      "intent": "Làm theo bài thực hành cài server tunnel trên VPS",
+      "primary": "cài server tunnel trên VPS Ubuntu",
+      "supporting": ["tự host ProxVN từng bước", "cấu hình server tunnel VPS", "cài tunnel Ubuntu DNS TLS"]
+    },
+    {
+      "path": "/blog/proxvn-vs-ngrok",
+      "language": "en",
+      "intent": "Compare two tunneling products before choosing",
+      "primary": "ProxVN vs ngrok",
+      "supporting": ["compare localhost tunneling tools", "ProxVN and ngrok features", "choose a tunnel for development"]
+    },
+    {
+      "path": "/vi/blog/proxvn-vs-ngrok",
+      "language": "vi",
+      "intent": "So sánh công cụ tunnel trước khi lựa chọn",
+      "primary": "ProxVN vs ngrok",
+      "supporting": ["so sánh công cụ tunnel localhost", "tính năng ProxVN và ngrok", "chọn tunnel để phát triển"]
+    }
+  ]
+}

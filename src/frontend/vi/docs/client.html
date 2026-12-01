@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN</title>
+<title>Hướng dẫn dùng ProxVN client – Tài liệu ProxVN</title>
 <meta name="description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/client">
@@ -19,7 +19,7 @@
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN">
+<meta property="og:title" content="Hướng dẫn dùng ProxVN client – Tài liệu ProxVN">
 <meta property="og:description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/client">
 <meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
@@ -28,14 +28,14 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ – Tài liệu ProxVN">
+<meta name="twitter:title" content="Hướng dẫn dùng ProxVN client – Tài liệu ProxVN">
 <meta name="twitter:description" content="Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.">
 <meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
 <link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ", "description": "Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/client"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Hướng dẫn dùng ProxVN client"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Hướng dẫn dùng ProxVN client", "description": "Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/client"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Bỏ qua tới nội dung</a>
@@ -61,9 +61,9 @@
 <div class="container docs">
 <aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client" aria-current="page">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
 <article class="prose">
-<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ</nav>
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Hướng dẫn dùng ProxVN client</nav>
 
-<h1>Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ</h1>
+<h1>Hướng dẫn dùng ProxVN client</h1>
 <p class="lead">Bạn muốn người khác mở trang web, vào game hoặc xem thư mục từ máy của mình? Hãy cài chương trình ProxVN, gọi là client, trên máy có ứng dụng hoặc thư mục đó. Hướng dẫn này đi từng bước, từ chọn lệnh cài đặt tới kiểm tra địa chỉ gửi cho người khác.</p>
 <p>Khi dùng thông thường, bạn chỉ cài client trên máy của mình và kết nối tới server ProxVN công khai đang có sẵn. Bạn không cần thuê hay cài máy chủ để làm theo hướng dẫn này. Người mở trang web được chia sẻ dùng trình duyệt bình thường. Nếu muốn tự vận hành máy chủ công khai, xem riêng <a href="/vi/docs/self-host">hướng dẫn cài server</a>.</p>
 <p>Giữ máy thức và có kết nối Internet. Cả ứng dụng của bạn lẫn ProxVN đều phải tiếp tục chạy: đóng một trong hai chương trình, tắt máy hoặc để máy ngủ sẽ làm gián đoạn truy cập. Cài ProxVN không tự khởi chạy trang web hay game giúp bạn.</p>

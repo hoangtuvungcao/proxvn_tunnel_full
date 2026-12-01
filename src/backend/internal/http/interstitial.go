@@ -192,20 +192,19 @@ func (p *HTTPProxyServer) writeInterstitial(w http.ResponseWriter, r *http.Reque
 const interstitialTpl = `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>%s</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--fg:#0d1424;--mut:#5d6679;--bd:#e2e6ef;--ac:#4f46e5;--warn:#b45309;--wbg:#fff7ed;--code:#f3f5fa}
-@media (prefers-color-scheme:dark){:root{--bg:#080c16;--card:#0f1626;--fg:#e9edf6;--mut:#8d97ad;--bd:#1c2538;--ac:#8b8cff;--warn:#fbbf24;--wbg:#2a1d0a;--code:#141c2f}}
+:root{color-scheme:light;--bg:#f7f7f7;--card:#ffffff;--fg:#171717;--mut:#666666;--bd:#dedede;--ac:#171717;--ac2:#404040;--warn:#404040;--wbg:#eeeeee;--code:#f3f3f3}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
-.c{max-width:560px;width:100%%;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 12px 32px -16px rgba(15,23,42,.18);animation:in .35s ease-out both}
+.c{max-width:560px;width:100%%;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 28px -18px rgba(0,0,0,.22);animation:in .35s ease-out both}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 .b{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}.b svg{width:28px;height:28px;flex:none}
-.w{display:inline-block;font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--warn);background:var(--wbg);padding:6px 9px;border-radius:6px;letter-spacing:.06em}
+.w{display:inline-block;font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--warn);background:var(--wbg);border:1px solid var(--bd);padding:6px 9px;border-radius:6px;letter-spacing:.06em}
 h1{margin:12px 0 10px;font-size:22px;line-height:1.3}p{margin:0 0 14px;color:var(--mut);word-break:break-word}ul{margin:0 0 20px;padding-left:20px;color:var(--fg)}li{margin:6px 0}
 code{font:14px ui-monospace,Menlo,monospace;background:var(--code);border:1px solid var(--bd);padding:1px 6px;border-radius:6px;color:var(--fg)}
-button{font:600 16px system-ui,sans-serif;background:var(--ac);color:#fff;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;width:100%%;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
-button:hover{filter:brightness(1.08);box-shadow:0 6px 18px -8px var(--ac)}button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%%,transparent);outline-offset:2px}
+button{font:600 16px system-ui,sans-serif;background:var(--ac);color:#fff;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;width:100%%;transition:transform .12s ease,background .12s ease}
+button:hover{background:var(--ac2)}button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.c{animation:none}button{transition:none}}
-a{color:var(--ac);font-weight:600;text-decoration:none}.f{margin-top:16px;font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-</style></head><body><main class="c"><div class="b"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5b4cf5"/><stop offset=".55" stop-color="#3b6cf6"/><stop offset="1" stop-color="#06c4d4"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#g)"/><path d="M20 49V15h12.5a10.5 10.5 0 0 1 0 21H27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 46h13m-5-5 5 5-5 5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>ProxVN</div><span class="w">⚠ ANONYMOUS TUNNEL</span><h1>%s</h1><p>%s</p>
+a{color:var(--fg);font-weight:600;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px}a:hover{text-decoration-color:currentColor}.f{margin-top:16px;font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style></head><body><main class="c"><div class="b"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#141414"/><rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".16"/><path d="M17 49V15h16a13 13 0 0 1 0 26h-7v8h-9Zm9-17h7a4 4 0 0 0 0-8h-7v8Z" fill="#fff" fill-rule="evenodd"/><path d="M33 46h16m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>ProxVN</div><span class="w">⚠ ANONYMOUS TUNNEL</span><h1>%s</h1><p>%s</p>
 <ul><li>%s</li><li>%s</li><li>%s</li></ul>
 <form method="post" action="%s"><input type="hidden" name="t" value="%s"><input type="hidden" name="next" value="%s"><button type="submit">%s</button></form>
 <div class="f"><a href="%s" rel="noopener">%s</a></div><p style="margin:14px 0 0;font-size:13px">%s</p></main></body></html>`

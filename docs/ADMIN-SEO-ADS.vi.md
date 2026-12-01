@@ -89,6 +89,34 @@ kết nội bộ cho người đọc.
 5. Kiểm tra ảnh chia sẻ mới `/assets/img/og.png` và biểu tượng trình duyệt sau
    khi xóa cache CDN khi phát hành.
 
+## Keyword map và kiểm tra trước khi phát hành
+
+`config/seo-keywords.json` ánh xạ một ý định tìm kiếm chính và các cụm hỗ trợ
+cho từng trang EN/VI. Đây là giả thuyết biên tập dựa trên tính năng thật của
+ProxVN, không phải dữ liệu volume/ranking. Google không dùng thẻ `meta
+keywords` để xếp hạng; hãy viết nội dung hữu ích cho đúng ý định tìm kiếm,
+không lặp cụm từ máy móc hoặc tạo nhiều trang gần như giống nhau.
+
+Các cụm trọng tâm hiện tại gồm: đưa localhost ra Internet; cài và dùng client;
+test webhook trên localhost; tunnel bằng SSH; mở server game tương thích không
+cần mở port; chia sẻ thư mục qua link/WebDAV; tự host server trên VPS; và so
+sánh ProxVN với ngrok. Mỗi trang có một mục đích riêng. Dùng báo cáo hiệu suất
+trong Search Console để thay giả thuyết bằng truy vấn thật, rồi cập nhật tiêu
+đề, đoạn mở đầu, tiêu đề phụ và liên kết nội bộ phù hợp.
+
+Chạy kiểm tra tĩnh sau khi sinh lại site:
+
+```sh
+python3 scripts/build-site.py
+python3 scripts/seo-audit.py
+```
+
+Công cụ chỉ đọc HTML dưới `src/frontend` và file keyword map; không gửi lượt
+truy cập, không gọi URL, không dùng proxy và không xác nhận site đã được Google
+lập chỉ mục. `PASS` chỉ cho biết kiểm tra biên tập/cấu trúc cơ bản; hãy kiểm
+tra domain thật, sitemap và trạng thái lập chỉ mục theo phần “SEO sau khi triển
+khai” ở trên.
+
 Các URL `.html` và URL thư mục không chuẩn chuyển hướng 301 về URL chuẩn.
 Các route SEO hỗ trợ cả GET và HEAD. Nội dung tải xuống và tệp tĩnh không
 được phép đi ra ngoài thư mục cung cấp bằng liên kết tượng trưng.

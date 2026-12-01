@@ -413,7 +413,7 @@ func (p *HTTPProxyServer) handlePlainHTTP(w http.ResponseWriter, r *http.Request
 	}
 	release, status := p.admitRequest(p.visitorIP(r))
 	if status != 0 {
-		rejectRequest(w, status)
+		rejectRequest(w, r, status, p.siteDomain)
 		return
 	}
 	defer release()
@@ -454,7 +454,7 @@ func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) 
 	}
 	release, status := p.admitRequest(ip)
 	if status != 0 {
-		rejectRequest(w, status)
+		rejectRequest(w, r, status, p.siteDomain)
 		return
 	}
 	defer release()
@@ -498,7 +498,7 @@ func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) 
 	case route.active <- struct{}{}:
 		defer func() { <-route.active }()
 	default:
-		rejectRequest(w, http.StatusServiceUnavailable)
+		rejectRequest(w, r, http.StatusServiceUnavailable, p.siteDomain)
 		return
 	}
 

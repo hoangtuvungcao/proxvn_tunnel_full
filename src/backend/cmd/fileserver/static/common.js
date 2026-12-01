@@ -71,9 +71,7 @@
   var saved = store.get("pv-theme");
   if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
   function currentTheme() {
-    var a = root.getAttribute("data-theme");
-    if (a) return a;
-    return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return root.getAttribute("data-theme") || "light";
   }
   function syncThemeChrome() {
     var dark = currentTheme() === "dark";
@@ -155,11 +153,6 @@
     });
     applyI18n();
     syncThemeChrome();
-  }
-  if (window.matchMedia) {
-    var themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
-    if (themeMedia.addEventListener) themeMedia.addEventListener("change", syncThemeChrome);
-    else if (themeMedia.addListener) themeMedia.addListener(syncThemeChrome);
   }
   window.addEventListener("storage", function (event) {
     if (event.key !== "pv-theme") return;

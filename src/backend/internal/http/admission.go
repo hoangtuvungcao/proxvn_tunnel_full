@@ -4,6 +4,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"strings"
 	"sync"
 )
 
@@ -68,9 +69,19 @@ func visitorKey(ip string) string {
 
 // Rejection responses stay small under floods and must never be cached by an
 // edge, otherwise one abusive visitor could deny service to other visitors.
-func rejectRequest(w http.ResponseWriter, status int) {
+func rejectRequest(w http.ResponseWriter, r *http.Request, status int, siteDomain string) {
 	w.Header().Set("Retry-After", "1")
 	w.Header().Set("Cache-Control", "no-store")
+	if r != nil && strings.Contains(strings.ToLower(r.Header.Get("Accept")), "text/html") {
+		switch status {
+		case http.StatusTooManyRequests:
+			WriteErrorPageL(w, r, status, Msg{"Too many requests", "Quá nhiều yêu cầu"}, Msg{"This service is receiving too many requests right now. Please wait a moment and try again.", "Dịch vụ đang nhận quá nhiều yêu cầu. Vui lòng đợi một chút rồi thử lại."}, siteDomain)
+			return
+		case http.StatusServiceUnavailable:
+			WriteErrorPageL(w, r, status, Msg{"Service temporarily busy", "Dịch vụ tạm thời quá tải"}, Msg{"The service is temporarily unable to handle this request. Please wait a moment and try again.", "Dịch vụ tạm thời chưa thể xử lý yêu cầu này. Vui lòng đợi một chút rồi thử lại."}, siteDomain)
+			return
+		}
+	}
 	http.Error(w, http.StatusText(status), status)
 }
 

@@ -17,9 +17,7 @@
   if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
   var themeColor = $('meta[name="theme-color"]');
   function currentTheme() {
-    var t = root.getAttribute("data-theme");
-    if (t) return t;
-    return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return root.getAttribute("data-theme") || "light";
   }
   function syncThemeColor() {
     if (themeColor) themeColor.content = currentTheme() === "dark" ? "#0b0b0b" : "#f7f7f7";
@@ -39,12 +37,6 @@
       syncThemeColor();
     });
   });
-  if (window.matchMedia) {
-    var colorScheme = matchMedia("(prefers-color-scheme: dark)");
-    var syncSystemTheme = function () { if (!root.hasAttribute("data-theme")) syncThemeColor(); };
-    if (colorScheme.addEventListener) colorScheme.addEventListener("change", syncSystemTheme);
-    else if (colorScheme.addListener) colorScheme.addListener(syncSystemTheme);
-  }
 
   // ---- Mobile nav ----
   var menuBtn = $("[data-menu]"), mobile = $(".mobile-nav");

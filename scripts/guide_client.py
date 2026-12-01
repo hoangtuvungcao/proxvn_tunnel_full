@@ -24,7 +24,7 @@ def _plain_terms(m):
 
 def build(m):
     L, pre, cmd = m.L, m.pre, m.cmd
-    title = L("Use ProxVN on your computer: complete client guide", "Dùng ProxVN trên máy của bạn: hướng dẫn client đầy đủ")
+    title = L("Use ProxVN: complete client guide", "Hướng dẫn dùng ProxVN client")
     desc = L(
         "Install and verify the client on Linux, macOS, Windows and Termux; publish HTTP, TCP, UDP and folders; configure accounts, self-hosted servers and automatic startup.",
         "Cài và kiểm tra client trên Linux, macOS, Windows, Termux; mở HTTP, TCP, UDP, chia sẻ thư mục; cấu hình tài khoản, server riêng và tự khởi động.",

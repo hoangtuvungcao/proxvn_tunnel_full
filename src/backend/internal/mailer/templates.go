@@ -22,26 +22,26 @@ func pick(lang, viText, enText string) string {
 // layout wraps content in a small, client-safe HTML card (inline styles only).
 func layout(site, title, introHTML, button, link string, rows []kv, footHTML string) string {
 	var b strings.Builder
-	b.WriteString(`<!doctype html><html><body style="margin:0;padding:0;background:#f4f5fb;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2333">`)
-	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5fb;padding:28px 12px"><tr><td align="center">`)
-	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid #e4e6f0">`)
-	b.WriteString(`<tr><td style="padding:22px 28px 0;font-weight:800;font-size:18px;color:#4f46e5">ProxVN</td></tr>`)
+	b.WriteString(`<!doctype html><html><body style="margin:0;padding:0;background:#f7f7f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#171717">`)
+	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f7f7;padding:28px 12px"><tr><td align="center">`)
+	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid #dedede">`)
+	b.WriteString(`<tr><td style="padding:22px 28px 0;font-weight:800;font-size:18px;color:#171717">ProxVN</td></tr>`)
 	b.WriteString(`<tr><td style="padding:14px 28px 6px"><h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">` + html.EscapeString(title) + `</h1>`)
 	b.WriteString(`<div style="font-size:15px;line-height:1.6">` + introHTML + `</div>`)
 	if len(rows) > 0 {
-		b.WriteString(`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0;font-size:14px;width:100%;background:#f7f7fc;border-radius:10px">`)
+		b.WriteString(`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0;font-size:14px;width:100%;background:#f3f3f3;border-radius:10px">`)
 		for _, r := range rows {
-			b.WriteString(`<tr><td style="padding:8px 12px;color:#6b7086;white-space:nowrap;vertical-align:top">` + html.EscapeString(r.K) + `</td><td style="padding:8px 12px;font-family:Menlo,Consolas,monospace;word-break:break-all">` + html.EscapeString(r.V) + `</td></tr>`)
+			b.WriteString(`<tr><td style="padding:8px 12px;color:#666666;white-space:nowrap;vertical-align:top">` + html.EscapeString(r.K) + `</td><td style="padding:8px 12px;font-family:Menlo,Consolas,monospace;word-break:break-all">` + html.EscapeString(r.V) + `</td></tr>`)
 		}
 		b.WriteString(`</table>`)
 	}
 	if button != "" && link != "" {
 		l := html.EscapeString(link)
-		b.WriteString(`<p style="margin:22px 0"><a href="` + l + `" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">` + html.EscapeString(button) + `</a></p>`)
-		b.WriteString(`<p style="font-size:12px;color:#6b7086;word-break:break-all">` + l + `</p>`)
+		b.WriteString(`<p style="margin:22px 0"><a href="` + l + `" style="display:inline-block;background:#171717;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">` + html.EscapeString(button) + `</a></p>`)
+		b.WriteString(`<p style="font-size:12px;color:#666666;word-break:break-all">` + l + `</p>`)
 	}
-	b.WriteString(`</td></tr><tr><td style="padding:14px 28px 24px;font-size:12px;line-height:1.5;color:#8a8fa5;border-top:1px solid #eef0f6">` + footHTML)
-	b.WriteString(`<br><a href="https://` + html.EscapeString(site) + `" style="color:#8a8fa5">` + html.EscapeString(site) + `</a></td></tr></table></td></tr></table></body></html>`)
+	b.WriteString(`</td></tr><tr><td style="padding:14px 28px 24px;font-size:12px;line-height:1.5;color:#737373;border-top:1px solid #e5e5e5">` + footHTML)
+	b.WriteString(`<br><a href="https://` + html.EscapeString(site) + `" style="color:#737373">` + html.EscapeString(site) + `</a></td></tr></table></td></tr></table></body></html>`)
 	return b.String()
 }
 

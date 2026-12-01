@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -66,6 +67,49 @@ func TestFrontDoorRejectsExcessInFlightRequests(t *testing.T) {
 				t.Fatalf("inactive visitors retained: %+v", p.requests)
 			}
 		})
+	}
+}
+
+func TestRejectRequestUsesBrandedPageForBrowser(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "https://example.test/", nil)
+	r.Header.Set("Accept", "text/html,application/xhtml+xml")
+	r.Header.Set("Accept-Language", "vi,en;q=0.8")
+	w := httptest.NewRecorder()
+	rejectRequest(w, r, http.StatusServiceUnavailable, "example.test")
+
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", w.Code, http.StatusServiceUnavailable)
+	}
+	if got := w.Header().Get("Retry-After"); got != "1" {
+		t.Fatalf("Retry-After = %q, want 1", got)
+	}
+	if got := w.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
+	if got := w.Header().Get("Content-Type"); !strings.Contains(got, "text/html") {
+		t.Fatalf("browser Content-Type = %q, want HTML", got)
+	}
+	body := w.Body.String()
+	if strings.Contains(body, "%!") {
+		t.Fatal("error page template contains an unexpanded format placeholder")
+	}
+	for _, want := range []string{"Dịch vụ tạm thời quá tải", "ProxVN", "#141414"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("branded HTML error missing %q", want)
+		}
+	}
+	if strings.Contains(body, "linearGradient") || strings.Contains(body, "cloudflare.com") {
+		t.Fatal("error page contains stale or third-party branding")
+	}
+}
+
+func TestRejectRequestKeepsNonHTMLResponse(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "https://example.test/api", nil)
+	r.Header.Set("Accept", "application/json")
+	w := httptest.NewRecorder()
+	rejectRequest(w, r, http.StatusServiceUnavailable, "example.test")
+	if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("non-HTML rejection changed response: %d %q", w.Code, w.Header().Get("Content-Type"))
 	}
 }
 

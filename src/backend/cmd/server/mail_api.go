@@ -430,8 +430,12 @@ func (am *accountMail) registerUnsubscribe(pub *gin.RouterGroup) {
 	page := func(c *gin.Context, title, body string) {
 		c.Header("Content-Type", "text/html; charset=utf-8")
 		c.Header("Cache-Control", "no-store")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("X-Frame-Options", "DENY")
+		c.Header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+		c.Header("Referrer-Policy", "no-referrer")
 		c.String(http.StatusOK, `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>`+html.EscapeString(title)+`</title>`+
-			`<style>body{font-family:system-ui,sans-serif;background:#f4f5fb;color:#1f2333;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border:1px solid #e4e6f0;border-radius:14px;padding:28px;max-width:440px}button{background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;font-size:15px;cursor:pointer}@media (prefers-color-scheme:dark){body{background:#0f1117;color:#e6e8f0}main{background:#181b24;border-color:#2a2e3b}}</style></head><body><main>`+body+`</main></body></html>`)
+			`<style>body{font-family:system-ui,sans-serif;background:#f7f7f7;color:#171717;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border:1px solid #dedede;border-radius:14px;padding:28px;max-width:440px}button{background:#171717;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;font-size:15px;cursor:pointer}button:hover{background:#404040}</style></head><body><main>`+body+`</main></body></html>`)
 	}
 	valid := func(c *gin.Context) (string, bool) {
 		uid := database.NormID(c.Query("u"))
@@ -444,7 +448,7 @@ func (am *accountMail) registerUnsubscribe(pub *gin.RouterGroup) {
 			return
 		}
 		q := html.EscapeString(c.Request.URL.RawQuery)
-		page(c, "Hủy nhận tin ProxVN", `<h2>Hủy nhận tin ProxVN</h2><p>Bạn sẽ không nhận email thông báo và khuyến mãi nữa. Email bảo mật quan trọng vẫn được gửi.</p><p style="color:#6b7086;font-size:14px">Stop receiving ProxVN news and offers. Important security mail is still sent.</p><form method="post" action="/api/public/unsubscribe?`+q+`"><button>Hủy đăng ký / Unsubscribe</button></form>`)
+		page(c, "Hủy nhận tin ProxVN", `<h2>Hủy nhận tin ProxVN</h2><p>Bạn sẽ không nhận email thông báo và khuyến mãi nữa. Email bảo mật quan trọng vẫn được gửi.</p><p style="color:#666666;font-size:14px">Stop receiving ProxVN news and offers. Important security mail is still sent.</p><form method="post" action="/api/public/unsubscribe?`+q+`"><button>Hủy đăng ký / Unsubscribe</button></form>`)
 	})
 	// POST is also the RFC 8058 one-click target used by Gmail's "Unsubscribe" button.
 	pub.POST("/unsubscribe", func(c *gin.Context) {

@@ -495,7 +495,7 @@
   }, true);
 
   function shell(view, title, inner) {
-    var nav = '<div class="side-brand"><a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-ui20261201" width="32" height="32" alt=""> ProxVN <span class="role">Console</span></a><button type="button" class="icon-btn side-close" data-act="close-menu" aria-label="' + t("navigation_close") + '">' + ic("x") + '</button></div>';
+    var nav = '<div class="side-brand"><a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="32" height="32" alt=""> ProxVN <span class="role">Console</span></a><button type="button" class="icon-btn side-close" data-act="close-menu" aria-label="' + t("navigation_close") + '">' + ic("x") + '</button></div>';
     nav += '<nav class="side-nav" aria-label="' + t("g_me") + '"><p class="nav-group">' + t("g_me") + "</p>" + USER_NAV.filter(function (n) { return !me.email_verification_blocked || n[0] === "account"; }).map(function (n) { return '<a href="#/' + n[0] + '" class="' + (view === n[0] ? "active" : "") + '">' + ic(n[1]) + '<span>' + t(n[2]) + "</span></a>"; }).join("") + '</nav>';
     if (me.role === "admin") nav += '<nav class="side-nav" aria-label="' + t("g_admin") + '"><p class="nav-group">' + t("g_admin") + "</p>" + ADMIN_NAV.map(function (n) { return '<a href="#/' + n[0] + '" class="' + (view === n[0] ? "active" : "") + '">' + ic(n[1]) + '<span>' + t(n[2]) + "</span></a>"; }).join("") + '</nav>';
     nav += '<div class="grow"></div><div class="side-footer"><a href="/' + (lang === "vi" ? 'vi/' : '') + '">' + ic("arrow") + t("back_site") + '</a><button type="button" class="side-action" data-act="logout">' + ic("logout") + t("logout") + "</button></div>";
@@ -503,7 +503,7 @@
       '<a class="skip-content" href="#view">' + t("skip_content") + '</a><div class="shell"><aside class="side" id="side" aria-label="ProxVN Console">' + nav + '</aside><div class="scrim" id="scrim"></div><div class="main-region">' +
       '<header class="topbar"><button type="button" class="icon-btn menu-btn" data-act="menu" aria-label="' + t("menu") + '" aria-controls="side" aria-expanded="false">' + ic("menu") + '</button><div class="topbar-location"><span class="workspace-caption">' + t(ADMIN_NAV.some(function (n) { return n[0] === view; }) ? "g_admin" : "g_me") + '</span><span class="topbar-title">' + esc(title) + '</span></div><div class="spacer"></div>' +
       '<button type="button" class="icon-btn lang-btn" data-act="lang" aria-label="' + t("lang") + '" title="' + t("lang") + '">' + (lang === "vi" ? "EN" : "VI") + '</button>' +
-      '<button type="button" class="icon-btn" data-act="theme" aria-label="' + t("switch_theme") + '" aria-pressed="' + (document.documentElement.getAttribute("data-theme") === "dark" || (!document.documentElement.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches)) + '">' + ic("moon") + '</button>' +
+      '<button type="button" class="icon-btn" data-act="theme" aria-label="' + t("switch_theme") + '" aria-pressed="' + (document.documentElement.getAttribute("data-theme") === "dark") + '">' + ic("moon") + '</button>' +
       '<a class="user-chip" href="#/account" aria-label="' + esc(t("nav_account")) + '" title="' + esc(t("nav_account")) + '"><span class="avatar" data-avatar="placeholder">' + esc((me.display_name || me.username || "??").slice(0, 2)) + '</span><span class="uname" title="' + esc(me.username) + '">' + esc(me.display_name || me.username) + '</span><span class="role ' + esc(me.role) + '">' + esc(me.role) + "</span></a></header>" +
       '<main class="content" id="view" tabindex="-1">' + inner + "</main></div></div>";
     var active = document.querySelector(".side a.active"); if (active) active.setAttribute("aria-current", "page");
@@ -569,7 +569,7 @@
     else if (act === "close-menu") { setMenu(false); var menuButton = document.querySelector('[data-act="menu"]'); if (menuButton) menuButton.focus(); }
     else if (act === "lang") { lang = lang === "vi" ? "en" : "vi"; store.set("pv-lang", lang); document.documentElement.lang = lang; render(); }
     else if (act === "theme") {
-      var cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      var cur = document.documentElement.getAttribute("data-theme") || "light";
       var next = cur === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", next); store.set("pv-theme", next);
       document.querySelectorAll('[data-act="theme"]').forEach(function (button) { button.setAttribute("aria-pressed", next === "dark" ? "true" : "false"); });
       if (currentPaint) currentPaint();
@@ -594,7 +594,7 @@
 
   // ------------------------------------------------------------------ auth views
   function authFrame(title, sub, inner) {
-    return '<div class="auth"><div class="auth-card"><a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-ui20261201" width="36" height="36" alt=""> ProxVN <span class="role">Console</span></a><h1>' + esc(title) + '</h1>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + inner + '<div class="auth-tools"><a href="/' + (lang === "vi" ? 'vi/' : '') + '">' + t("auth_back_site") + '</a><span><button type="button" class="icon-btn lang-btn" data-act="lang" aria-label="' + t("lang") + '">' + (lang === "vi" ? "EN" : "VI") + '</button> <button type="button" class="icon-btn" data-act="theme" aria-label="' + t("switch_theme") + '">' + ic("moon") + '</button></span></div></div></div>';
+    return '<div class="auth"><div class="auth-card"><a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="36" height="36" alt=""> ProxVN <span class="role">Console</span></a><h1>' + esc(title) + '</h1>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + inner + '<div class="auth-tools"><a href="/' + (lang === "vi" ? 'vi/' : '') + '">' + t("auth_back_site") + '</a><span><button type="button" class="icon-btn lang-btn" data-act="lang" aria-label="' + t("lang") + '">' + (lang === "vi" ? "EN" : "VI") + '</button> <button type="button" class="icon-btn" data-act="theme" aria-label="' + t("switch_theme") + '">' + ic("moon") + '</button></span></div></div></div>';
   }
 
   function hashParam(name) {
@@ -662,7 +662,7 @@
     if (mode === "verify") return renderVerifyEmail();
     var reg = mode === "register";
     app.innerHTML = '<div class="auth"><form class="auth-card" novalidate>' +
-      '<a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-ui20261201" width="32" height="32" alt=""> ProxVN</a>' +
+      '<a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo.svg?v=__VERSION__-mono20261201" width="32" height="32" alt=""> ProxVN</a>' +
       "<h1>" + (reg ? t("signup") : t("signin")) + '</h1><p class="sub">' + (reg ? t("signup_sub") : t("signin_sub")) + "</p>" +
       '<div class="field"><label for="u">' + t(reg ? "username" : "login_id") + '</label><input id="u" name="username" autocomplete="username" required minlength="' + (reg ? 3 : 1) + '" maxlength="' + (reg ? 50 : 254) + '"></div>' +
       (reg ? '<div class="field"><label for="e">' + t("email") + '</label><input id="e" name="email" type="email" autocomplete="email" required maxlength="254"></div>' : "") +
@@ -761,12 +761,14 @@
     shell("tunnels", t("nav_tunnels"), '<div class="page-head"><div><h1>' + t("nav_tunnels") + "</h1><p>" + t("my_tunnels_sub") + '</p></div></div><div id="limits" class="kpis"></div><div class="panel"><div class="panel-body flush" id="list"><div class="empty">…</div></div></div><p class="muted" style="font-size:.85rem">' + t("guest_note") + "</p>");
     function load() {
       api("GET", "/api/me/summary").then(function (d) {
-        var lim = d.limits || {};
+        var lim = d.limits || {}, tuns = d.tunnels || [];
+        var conns = 0, total = 0, upDown = 0;
+        tuns.forEach(function (x) { conns += x.active_conns || 0; total += x.total_conns || 0; upDown += (x.bytes_up || 0) + (x.bytes_down || 0); });
         var el = document.getElementById("limits"); if (!el) return;
-        el.innerHTML = kpi(t("k_tunnels"), (d.tunnels || []).length + (lim.tunnels ? " / " + lim.tunnels : ""), "", lim.tunnels ? pct(d.tunnels.length, lim.tunnels) : null) +
+        el.innerHTML = kpi(t("k_tunnels"), tuns.length + (lim.tunnels ? " / " + lim.tunnels : ""), "", lim.tunnels ? pct(tuns.length, lim.tunnels) : null) +
           kpi(t("limit_subs"), (d.subdomains || []).length + (lim.subdomains ? " / " + lim.subdomains : ""), esc((d.subdomains || []).map(function (s) { return s.subdomain; }).join(", ")) || t("na")) +
-          kpi("Server", esc(d.server.tunnel_addr), esc(d.server.http_domain ? "*." + d.server.http_domain : "")) +
-          kpi(t("traffic"), bytes((d.tunnels || []).reduce(function (a, x) { return a + x.bytes_up + x.bytes_down; }, 0)), "");
+          kpi(t("k_conns_now"), conns, total + " " + t("total_conns")) +
+          kpi(t("traffic"), bytes(upDown), "");
         var list = document.getElementById("list");
         list.innerHTML = (d.tunnels || []).length ? tunnelTable(d.tunnels, false)
           : '<div class="empty"><b>' + t("none_tunnels") + "</b>" + t("none_tunnels_hint") + '<div style="max-width:520px;margin:14px auto 0;text-align:left">' + codeRow("proxvn http 3000") + "</div></div>";
@@ -908,8 +910,7 @@
         paintProfile(p); if (paintResend) paintResend();
         if (!$("quick") || p.email_verification_blocked) return p;
         return api("GET", "/api/me/summary").then(function (d) {
-          var flag = d.server.tunnel_addr && d.server.tunnel_addr !== "tunnel.proxvn.io.vn:8882" ? "--server " + d.server.tunnel_addr + " " : "";
-          var rows = codeRow("proxvn " + flag + "http 3000") + codeRow("proxvn " + flag + "http 3000 --subdomain myapp") + codeRow("proxvn " + flag + "tcp 22") + codeRow("proxvn " + flag + "share ./folder");
+          var rows = codeRow("proxvn http 3000") + codeRow("proxvn http 3000 --subdomain myapp") + codeRow("proxvn tcp 22") + codeRow("proxvn share ./folder");
           if (d.ssh && d.ssh.enabled) rows += codeRow("ssh " + (d.ssh.port_flag ? d.ssh.port_flag + " " : "") + "-R0:localhost:3000 login@" + d.ssh.host);
           $("quick").innerHTML = rows;
           return p;
@@ -1238,12 +1239,11 @@
     }
     function paintStart() {
       var el = document.getElementById("hstart"); if (!el || !data) return;
-      var srv = data.server || {}, subs = data.subdomains || [], sub = (subs[0] && subs[0].subdomain) || "myapp";
-      var flag = srv.tunnel_addr && srv.tunnel_addr !== "tunnel.proxvn.io.vn:8882" ? "--server " + srv.tunnel_addr + " " : "";
+      var subs = data.subdomains || [], sub = (subs[0] && subs[0].subdomain) || "myapp";
       if (tab === "client") {
         el.innerHTML = '<p class="qstep"><b>1</b>' + t("step_install") + "</p>" + codeRow("curl -fsSL " + siteBase() + "/install.sh | sh") + codeRow("irm " + siteBase() + "/install.ps1 | iex") +
           '<p class="qstep"><b>2</b>' + t("step_login") + ' <a href="#/account">' + t("nav_account") + "</a></p>" + codeRow("proxvn login <API-KEY>") +
-          '<p class="qstep"><b>3</b>' + t("step_run") + "</p>" + codeRow("proxvn " + flag + "http 3000 --subdomain " + sub) + codeRow("proxvn " + flag + "tcp 22") + codeRow("proxvn " + flag + "udp 19132");
+          '<p class="qstep"><b>3</b>' + t("step_run") + "</p>" + codeRow("proxvn http 3000 --subdomain " + sub) + codeRow("proxvn tcp 22") + codeRow("proxvn udp 19132");
       } else {
         var s = data.ssh || {};
         if (!s.enabled) { el.innerHTML = '<div class="empty"><b>' + t("ssh_off_user") + "</b></div>"; return; }
@@ -1528,7 +1528,7 @@
         runAction(button, function () { return api("POST", "/api/admin/posts/preview", values).then(function (result) {
           if (!host.isConnected) return;
           var frame = document.createElement("iframe"); frame.className = "post-preview-frame"; frame.title = t("post_preview"); frame.setAttribute("sandbox", ""); frame.setAttribute("referrerpolicy", "no-referrer");
-          frame.srcdoc = '<!doctype html><html lang="' + esc(values.language) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: http: data:; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;"><style>:root{color-scheme:light dark}body{font:16px/1.75 system-ui,sans-serif;margin:24px auto;padding:0 20px;max-width:760px;overflow-wrap:anywhere}h1,h2,h3{line-height:1.25}h1{font-size:2rem}img,video,iframe{max-width:100%;height:auto}pre{overflow:auto;padding:16px;background:light-dark(#f4f4f4,#222);border-radius:8px}code{font-family:monospace}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{padding:8px;border:1px solid #888}a{color:light-dark(#1742a6,#9ebcff)}blockquote{margin-inline:0;padding-left:16px;border-left:3px solid #888}</style></head><body><article><h1>' + esc(values.title) + '</h1><p>' + esc(values.description) + '</p><p><small>' + esc(values.author || "ProxVN") + '</small></p>' + String(result.html || "") + '</article></body></html>';
+          frame.srcdoc = '<!doctype html><html lang="' + esc(values.language) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: http: data:; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;"><style>:root{color-scheme:light}body{font:16px/1.75 system-ui,sans-serif;margin:24px auto;padding:0 20px;max-width:760px;overflow-wrap:anywhere;background:#ffffff;color:#171717}h1,h2,h3{line-height:1.25}h1{font-size:2rem}img,video,iframe{max-width:100%;height:auto}pre{overflow:auto;padding:16px;background:#f3f3f3;border:1px solid #dedede;border-radius:8px}code{font-family:monospace}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{padding:8px;border:1px solid #dedede}a{color:#171717;text-decoration:underline;text-underline-offset:3px}blockquote{margin-inline:0;padding-left:16px;border-left:3px solid #b5b5b5}</style></head><body><article><h1>' + esc(values.title) + '</h1><p>' + esc(values.description) + '</p><p><small>' + esc(values.author || "ProxVN") + '</small></p>' + String(result.html || "") + '</article></body></html>';
           var output = host.querySelector("#post-preview-output"); output.replaceChildren(frame); previewed = true;
           previewState.textContent = JSON.stringify(postValues(fields, post.status)) === previewVersion ? "" : t("post_preview_stale");
           host.querySelector("#post-preview-heading").focus();

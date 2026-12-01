@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test webhook payOS, VNPay, MoMo, Stripe trên localhost – Tài liệu ProxVN</title>
+<title>Test webhook trên localhost – Tài liệu ProxVN</title>
 <meta name="description" content="Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://__SITE_DOMAIN__/vi/docs/webhook">
@@ -19,7 +19,7 @@
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="Test webhook payOS, VNPay, MoMo, Stripe trên localhost – Tài liệu ProxVN">
+<meta property="og:title" content="Test webhook trên localhost – Tài liệu ProxVN">
 <meta property="og:description" content="Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.">
 <meta property="og:url" content="https://__SITE_DOMAIN__/vi/docs/webhook">
 <meta property="og:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
@@ -28,14 +28,14 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Test webhook payOS, VNPay, MoMo, Stripe trên localhost – Tài liệu ProxVN">
+<meta name="twitter:title" content="Test webhook trên localhost – Tài liệu ProxVN">
 <meta name="twitter:description" content="Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.">
 <meta name="twitter:image" content="https://__SITE_DOMAIN__/assets/img/og.png?v=mono20261201">
 <meta name="twitter:image:alt" content="ProxVN — kết nối localhost với thế giới">
 <script>try{var pvTheme=localStorage.getItem('pv-theme');if(pvTheme==='light'||pvTheme==='dark')document.documentElement.setAttribute('data-theme',pvTheme);}catch(e){}</script>
 <link rel="stylesheet" href="/assets/css/site.css?v=__VERSION__-mono20261201">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Test webhook payOS, VNPay, MoMo, Stripe trên localhost"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Test webhook payOS, VNPay, MoMo, Stripe trên localhost", "description": "Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/webhook"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://__SITE_DOMAIN__/vi/"}, {"@type": "ListItem", "position": 2, "name": "Tài liệu", "item": "https://__SITE_DOMAIN__/vi/docs/"}, {"@type": "ListItem", "position": 3, "name": "Test webhook trên localhost"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Test webhook trên localhost", "description": "Cách nhận webhook/IPN từ payOS, VNPay, MoMo, ZaloPay, Stripe, Telegram về máy local bằng ProxVN: URL HTTPS cố định, không cần deploy.", "inLanguage": "vi", "author": {"@type": "Organization", "name": "ProxVN"}, "publisher": {"@type": "Organization", "name": "ProxVN", "logo": {"@type": "ImageObject", "url": "https://__SITE_DOMAIN__/assets/img/icon-512.png"}}, "mainEntityOfPage": "https://__SITE_DOMAIN__/vi/docs/webhook"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Bỏ qua tới nội dung</a>
@@ -61,7 +61,7 @@
 <div class="container docs">
 <aside class="docs-nav" aria-label="Docs"><h4>Bắt đầu</h4><a href="/vi/docs/">Bắt đầu nhanh</a><a href="/vi/docs/glossary">Giải thích từ ngữ dễ hiểu</a><a href="/vi/docs/client">Hướng dẫn client đầy đủ</a><a href="/vi/docs/cli">Lệnh & tùy chọn</a><a href="/vi/docs/account">Tài khoản & tên miền cố định</a><a href="/vi/docs/console">Trang quản lý tài khoản</a><a href="/vi/docs/addresses">Địa chỉ & kết nối lại</a><h4>Hướng dẫn</h4><a href="/vi/docs/ssh">Tunnel bằng SSH (không cần cài)</a><a href="/vi/docs/webhook" aria-current="page">Test webhook thanh toán</a><a href="/vi/docs/game-server">Mở server game (UDP)</a><a href="/vi/docs/file-sharing">Chia sẻ thư mục</a><a href="/vi/docs/mcp">MCP cho AI agent</a><h4>Vận hành</h4><a href="/vi/docs/self-host">Tự dựng server</a><a href="/vi/docs/troubleshooting">Xử lý sự cố</a></aside>
 <article class="prose">
-<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Test webhook payOS, VNPay, MoMo, Stripe trên localhost</nav>
+<nav class="breadcrumb" aria-label="breadcrumb"><a href="/vi/">Trang chủ</a> / <a href="/vi/docs/">Tài liệu</a> / Test webhook trên localhost</nav>
 
 <h1>Test webhook thanh toán trên localhost</h1>
 <p class="lead">Cổng thanh toán (payOS, VNPay, MoMo, ZaloPay, Stripe…) và bot (Telegram, Zalo OA, Facebook) cần một URL <b>HTTPS công khai</b> để gửi webhook/IPN. ProxVN cho bạn URL đó ngay trên máy dev, không cần deploy.</p>

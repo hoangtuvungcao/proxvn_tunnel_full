@@ -382,7 +382,7 @@ func (p *HTTPProxyServer) serveTunnel(w http.ResponseWriter, r *http.Request, su
 		o, err := prov.TunnelOptions(ctx)
 		cancel()
 		if err != nil {
-			rejectRequest(w, http.StatusServiceUnavailable)
+			rejectRequest(w, r, http.StatusServiceUnavailable, p.siteDomain)
 			return
 		}
 		opts = o

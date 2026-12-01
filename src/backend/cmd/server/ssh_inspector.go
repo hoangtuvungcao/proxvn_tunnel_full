@@ -149,6 +149,7 @@ func (t *sshTunnel) inspectorHandler() http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
@@ -159,8 +160,7 @@ func (t *sshTunnel) inspectorHandler() http.Handler {
 const inspectorPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ProxVN Inspector</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--fg:#0d1424;--mut:#5d6679;--bd:#e2e6ef;--ac:#4f46e5;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--code:#f3f5fa}
-@media (prefers-color-scheme:dark){:root{--bg:#080c16;--card:#0f1626;--fg:#e9edf6;--mut:#8d97ad;--bd:#1c2538;--ac:#8b8cff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--code:#141c2f}}
+:root{color-scheme:light;--bg:#f7f7f7;--card:#ffffff;--fg:#171717;--mut:#666666;--bd:#dedede;--ac:#171717;--ok:#404040;--warn:#525252;--bad:#171717;--code:#f3f3f3}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header b{font-size:16px}header a{color:var(--ac);word-break:break-all}.mut{color:var(--mut)}
