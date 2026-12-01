@@ -86,9 +86,9 @@ def footer():
         <p style="margin-top:12px;max-width:22rem">{L("Share a web app, game or selected folder from your own computer. Start with the installation guide and keep your computer connected.", "Chia sẻ ứng dụng web, game hoặc thư mục bạn chọn từ máy tính của mình. Bắt đầu bằng hướng dẫn cài đặt và giữ máy kết nối Internet.")}</p>
         <p><span class="dot" style="display:inline-block;margin-right:8px"></span><span data-status>{L("Checking server status…", "Đang kiểm tra trạng thái…")}</span></p>
       </div>
-      <div><h4>{L("Product", "Sản phẩm")}</h4><a href="{P}/download">{L("Install", "Cài đặt")}</a><a href="{P}/docs/">{L("Quick start", "Bắt đầu nhanh")}</a><a href="{P}/docs/glossary">{L("Plain-language glossary", "Giải thích thuật ngữ")}</a><a href="{P}/docs/self-host">{L("Run your own server", "Tự vận hành máy chủ")}</a><a href="/console/">{L("Account dashboard", "Trang quản lý tài khoản")}</a></div>
-      <div><h4>{L("Guides", "Hướng dẫn")}</h4><a href="{P}/docs/client">{L("Client handbook", "Hướng dẫn client đầy đủ")}</a><a href="{P}/blog/self-host-server">{L("VPS installation walkthrough", "Cài server từng bước trên VPS")}</a><a href="{P}/docs/webhook">{L("Test webhooks locally", "Test webhook thanh toán")}</a><a href="{P}/docs/game-server">{L("Host a game server", "Mở server game")}</a><a href="{P}/docs/file-sharing">{L("Share a folder", "Chia sẻ thư mục")}</a><a href="{P}/docs/troubleshooting">{L("Troubleshooting", "Xử lý sự cố")}</a></div>
-      <div><h4>{L("Company", "Thông tin")}</h4><a href="{P}/about">{L("About", "Giới thiệu")}</a><a href="{P}/about#abuse">{L("Report abuse", "Báo cáo lạm dụng")}</a><a href="{P}/privacy">{L("Privacy", "Chính sách bảo mật")}</a><a href="{P}/terms">{L("Terms", "Điều khoản sử dụng")}</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>{L("Support the project", "Ủng hộ dự án")}</a></div>
+      <div><p class="foot-h">{L("Product", "Sản phẩm")}</p><a href="{P}/download">{L("Install", "Cài đặt")}</a><a href="{P}/docs/">{L("Quick start", "Bắt đầu nhanh")}</a><a href="{P}/docs/glossary">{L("Plain-language glossary", "Giải thích thuật ngữ")}</a><a href="{P}/docs/self-host">{L("Run your own server", "Tự vận hành máy chủ")}</a><a href="/console/">{L("Account dashboard", "Trang quản lý tài khoản")}</a></div>
+      <div><p class="foot-h">{L("Guides", "Hướng dẫn")}</p><a href="{P}/docs/client">{L("Client handbook", "Hướng dẫn client đầy đủ")}</a><a href="{P}/blog/self-host-server">{L("VPS installation walkthrough", "Cài server từng bước trên VPS")}</a><a href="{P}/docs/webhook">{L("Test webhooks locally", "Test webhook thanh toán")}</a><a href="{P}/docs/game-server">{L("Host a game server", "Mở server game")}</a><a href="{P}/docs/file-sharing">{L("Share a folder", "Chia sẻ thư mục")}</a><a href="{P}/docs/troubleshooting">{L("Troubleshooting", "Xử lý sự cố")}</a></div>
+      <div><p class="foot-h">{L("Company", "Thông tin")}</p><a href="{P}/about">{L("About", "Giới thiệu")}</a><a href="{P}/about#abuse">{L("Report abuse", "Báo cáo lạm dụng")}</a><a href="{P}/privacy">{L("Privacy", "Chính sách bảo mật")}</a><a href="{P}/terms">{L("Terms", "Điều khoản sử dụng")}</a><a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a><a href="#" data-donate hidden>{L("Support the project", "Ủng hộ dự án")}</a></div>
     </div>
     <div class="foot-bottom"><span>© <span data-year>__YEAR__</span> ProxVN · __SITE_DOMAIN__</span><span>{L("Open-source software", "Phần mềm mã nguồn mở")}</span></div>
   </div>
@@ -656,8 +656,8 @@ def build_home_vi():
     </div>
     <div class="term" data-term>
       <div class="term-bar"><i></i><i></i><i></i><span class="tt">terminal</span>
-        <div class="term-tabs" role="tablist">
-          <button data-scene="http" aria-selected="true">Web</button><button data-scene="ssh">SSH</button><button data-scene="game">Game</button><button data-scene="share">File</button>
+        <div class="term-tabs" role="tablist" aria-label="Ví dụ">
+          <button type="button" role="tab" data-scene="http" aria-selected="true">Web</button><button type="button" role="tab" data-scene="ssh" aria-selected="false">SSH</button><button type="button" role="tab" data-scene="game" aria-selected="false">Game</button><button type="button" role="tab" data-scene="share" aria-selected="false">File</button>
         </div>
       </div>
       <pre aria-live="polite"></pre>

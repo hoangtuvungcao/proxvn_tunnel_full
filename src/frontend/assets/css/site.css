@@ -271,7 +271,7 @@ tr:last-child td { border-bottom: 0; }
 .site-footer { border-top: 1px solid var(--border); padding: 44px 0 28px; color: var(--muted); font-size: .92rem; background: var(--bg-2); }
 .foot { display: grid; gap: 28px; }
 @media (min-width: 820px) { .foot { grid-template-columns: 1.4fr repeat(3, 1fr); } }
-.foot h4 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); margin-bottom: 10px; }
+.foot h4, .foot .foot-h { font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); margin: 0 0 10px; }
 .foot a { display: block; color: var(--muted); padding: 3px 0; }
 .foot a:hover { color: var(--fg); }
 .foot-bottom { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; }

@@ -78,7 +78,7 @@ def build_en(m):
     </div>
     <div class="term" data-term>
       <div class="term-bar"><i></i><i></i><i></i><span class="tt">terminal</span>
-        <div class="term-tabs" role="tablist"><button data-scene="http" aria-selected="true">Web</button><button data-scene="ssh">SSH</button><button data-scene="game">Game</button><button data-scene="share">Files</button></div>
+        <div class="term-tabs" role="tablist" aria-label="Examples"><button type="button" role="tab" data-scene="http" aria-selected="true">Web</button><button type="button" role="tab" data-scene="ssh" aria-selected="false">SSH</button><button type="button" role="tab" data-scene="game" aria-selected="false">Game</button><button type="button" role="tab" data-scene="share" aria-selected="false">Files</button></div>
       </div>
       <pre aria-live="polite"></pre>
     </div>
