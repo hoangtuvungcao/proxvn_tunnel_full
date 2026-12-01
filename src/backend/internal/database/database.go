@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"proxvn/backend/internal/models"
@@ -27,6 +28,7 @@ type Database struct {
 	closed        bool
 	closeOnce     sync.Once
 	closeErr      error
+	blogRevision  atomic.Uint64
 }
 
 func NewDatabase(dsn string) (*Database, error) {
@@ -395,6 +397,9 @@ func (d *Database) migrate() error {
 			`ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''`,
 			`ALTER TABLE users ADD COLUMN pending_email TEXT NOT NULL DEFAULT ''`,
 			`ALTER TABLE users ADD COLUMN avatar BLOB`,
+		},
+		10: {
+			`CREATE INDEX IF NOT EXISTS idx_blog_posts_lang_public ON blog_posts(language, status, deleted_at, published_at, created_at);`,
 		},
 		3: {
 			`CREATE TABLE IF NOT EXISTS settings (

@@ -32,6 +32,15 @@ var (
 )
 
 const blogPostColumns = `id, language, slug, title, description, content, format, status, author, created_at, updated_at, published_at`
+const blogPostSummaryColumns = `id, language, slug, title, description, '' AS content, format, status, author, created_at, updated_at, published_at`
+
+// BlogRevision increments on every blog post write so HTTP caches can invalidate cheaply.
+func (d *Database) BlogRevision() uint64 {
+	if d == nil {
+		return 0
+	}
+	return d.blogRevision.Load()
+}
 
 func scanBlogPost(row interface{ Scan(...any) error }) (*BlogPost, error) {
 	post := &BlogPost{}
@@ -50,9 +59,8 @@ func scanBlogPost(row interface{ Scan(...any) error }) (*BlogPost, error) {
 	return post, nil
 }
 
-// ListBlogPosts omits deleted posts. Public consumers must pass false.
-func (d *Database) ListBlogPosts(includeDrafts bool) ([]BlogPost, error) {
-	query := `SELECT ` + blogPostColumns + ` FROM blog_posts WHERE deleted_at IS NULL`
+func (d *Database) listBlogPosts(columns string, includeDrafts bool) ([]BlogPost, error) {
+	query := `SELECT ` + columns + ` FROM blog_posts WHERE deleted_at IS NULL`
 	if !includeDrafts {
 		query += ` AND status = 'published'`
 	}
@@ -71,6 +79,75 @@ func (d *Database) ListBlogPosts(includeDrafts bool) ([]BlogPost, error) {
 		posts = append(posts, *post)
 	}
 	return posts, rows.Err()
+}
+
+// ListBlogPosts omits deleted posts. Public consumers must pass false.
+func (d *Database) ListBlogPosts(includeDrafts bool) ([]BlogPost, error) {
+	return d.listBlogPosts(blogPostColumns, includeDrafts)
+}
+
+// ListBlogPostSummaries omits article bodies so listings and sitemaps stay small.
+func (d *Database) ListBlogPostSummaries(includeDrafts bool) ([]BlogPost, error) {
+	return d.listBlogPosts(blogPostSummaryColumns, includeDrafts)
+}
+
+// ListPublishedBlogPosts returns up to limit published posts (including bodies) for one language.
+func (d *Database) ListPublishedBlogPosts(language string, limit int) ([]BlogPost, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := d.db.Query(`SELECT `+blogPostColumns+` FROM blog_posts WHERE language = ? AND status = 'published' AND deleted_at IS NULL ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT ?`, language, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	posts := make([]BlogPost, 0, limit)
+	for rows.Next() {
+		post, err := scanBlogPost(rows)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, *post)
+	}
+	return posts, rows.Err()
+}
+
+// ListPublishedBlogPage returns one page of published article summaries plus total count for a language.
+func (d *Database) ListPublishedBlogPage(language string, limit, offset int) ([]BlogPost, int, error) {
+	var total int
+	if err := d.db.QueryRow(`SELECT COUNT(*) FROM blog_posts WHERE language = ? AND status = 'published' AND deleted_at IS NULL`, language).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 || offset >= total || limit <= 0 {
+		return []BlogPost{}, total, nil
+	}
+	rows, err := d.db.Query(`SELECT `+blogPostSummaryColumns+` FROM blog_posts WHERE language = ? AND status = 'published' AND deleted_at IS NULL ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT ? OFFSET ?`, language, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	posts := make([]BlogPost, 0, limit)
+	for rows.Next() {
+		post, err := scanBlogPost(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		posts = append(posts, *post)
+	}
+	return posts, total, rows.Err()
+}
+
+// HasPublishedBlogPost checks translation existence without reading article bodies.
+func (d *Database) HasPublishedBlogPost(language, slug string) (bool, error) {
+	var exists int
+	err := d.db.QueryRow(`SELECT 1 FROM blog_posts WHERE language = ? AND slug = ? AND status = 'published' AND deleted_at IS NULL LIMIT 1`, language, slug).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (d *Database) GetBlogPost(id string) (*BlogPost, error) {
@@ -128,6 +205,9 @@ func blogMutationError(err error) error {
 func (d *Database) CreateBlogPost(post *BlogPost) error {
 	prepareBlogPost(post)
 	_, err := d.db.Exec(insertBlogPost, blogPostArgs(post)...)
+	if err == nil {
+		d.blogRevision.Add(1)
+	}
 	return blogMutationError(err)
 }
 
@@ -145,6 +225,7 @@ func (d *Database) UpdateBlogPost(post *BlogPost) error {
 		return blogMutationError(err)
 	}
 	*post = *updated
+	d.blogRevision.Add(1)
 	return nil
 }
 
@@ -161,6 +242,7 @@ func (d *Database) DeleteBlogPost(id string) error {
 	if count == 0 {
 		return ErrBlogPostNotFound
 	}
+	d.blogRevision.Add(1)
 	return nil
 }
 
@@ -189,5 +271,9 @@ func (d *Database) ImportBlogPosts(posts []BlogPost) error {
 	if _, err := tx.Exec(`INSERT INTO settings (key, value) VALUES ('blog_imported_v1', 'true')`); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	d.blogRevision.Add(1)
+	return nil
 }

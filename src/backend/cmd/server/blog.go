@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -155,11 +156,45 @@ func blogPostPath(post database.BlogPost) string {
 	return prefix + "/blog/" + post.Slug
 }
 
-func (st *staticSite) blogPosts() ([]database.BlogPost, error) {
+const blogPostsPerPage = 20
+
+func (st *staticSite) blogSummaries() ([]database.BlogPost, error) {
 	if st.s.db != nil {
-		return st.s.db.ListBlogPosts(false)
+		return st.s.db.ListBlogPostSummaries(false)
 	}
 	return st.bundledBlogPosts()
+}
+
+func (st *staticSite) blogFeedPosts(language string, limit int) ([]database.BlogPost, error) {
+	if st.s.db != nil {
+		return st.s.db.ListPublishedBlogPosts(language, limit)
+	}
+	return st.bundledBlogPosts()
+}
+
+func (st *staticSite) blogPage(language string, limit, offset int) ([]database.BlogPost, int, error) {
+	if st.s.db != nil {
+		return st.s.db.ListPublishedBlogPage(language, limit, offset)
+	}
+	all, err := st.bundledBlogPosts()
+	if err != nil {
+		return nil, 0, err
+	}
+	filtered := make([]database.BlogPost, 0, len(all))
+	for _, post := range all {
+		if post.Language == language && post.Status == "published" {
+			filtered = append(filtered, post)
+		}
+	}
+	total := len(filtered)
+	if offset >= total || limit <= 0 {
+		return []database.BlogPost{}, total, nil
+	}
+	end := offset + limit
+	if end > total {
+		end = total
+	}
+	return filtered[offset:end], total, nil
 }
 
 func (st *staticSite) blogPostHTML(post database.BlogPost) (string, error) {
@@ -305,6 +340,38 @@ func (st *staticSite) bundledBlogPosts() ([]database.BlogPost, error) {
 	return posts, nil
 }
 
+func blogIndexPageURL(base string, page int) string {
+	if page <= 1 {
+		return base + "/"
+	}
+	return fmt.Sprintf("%s/?page=%d", base, page)
+}
+
+func blogPagerHTML(base, language string, pageNum, totalPages int) string {
+	if totalPages <= 1 {
+		return ""
+	}
+	prevLabel, nextLabel, pageWord := "← Newer", "Older →", "Page"
+	if language == "vi" {
+		prevLabel, nextLabel, pageWord = "← Bài mới hơn", "Bài cũ hơn →", "Trang"
+	}
+	var b strings.Builder
+	b.WriteString(`<nav class="blog-pager" aria-label="Pagination">`)
+	if pageNum > 1 {
+		fmt.Fprintf(&b, `<a rel="prev" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, pageNum-1)), prevLabel)
+	} else {
+		b.WriteString(`<span></span>`)
+	}
+	fmt.Fprintf(&b, `<span class="meta">%s %d / %d</span>`, pageWord, pageNum, totalPages)
+	if pageNum < totalPages {
+		fmt.Fprintf(&b, `<a rel="next" href="%s">%s</a>`, htmlAttr(blogIndexPageURL(base, pageNum+1)), nextLabel)
+	} else {
+		b.WriteString(`<span></span>`)
+	}
+	b.WriteString(`</nav>`)
+	return b.String()
+}
+
 func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 	if st.s.db == nil {
 		return false
@@ -317,17 +384,39 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 	if p != base && !strings.HasPrefix(p, base+"/") {
 		return false
 	}
-	// Revalidate every response, including formerly published URLs at proxies.
-	w.Header().Set("Cache-Control", "no-cache")
 	index := p == base || p == base+"/" || p == base+"/index.html" || p == base+"/index.md"
 	markdown := strings.HasSuffix(p, ".md")
 	canonical := base + "/"
-	var post *database.BlogPost
+	title, desc := "ProxVN Blog", "Guides, product updates and practical tutorials from ProxVN."
+	if language == "vi" {
+		desc = "Hướng dẫn thực hành, bài viết và cập nhật từ ProxVN."
+	}
+
 	if !index {
 		slug := strings.TrimPrefix(p, base+"/")
 		slug = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(slug, "/"), ".html"), ".md")
-		var err error
-		post, err = st.s.db.FindBlogPost(language, slug)
+		expectedCanonical := base + "/" + slug
+		// Fast path: cached entries exist only for verified published canonical URLs
+		// at the current BlogRevision, so warm reads skip SQLite completely.
+		if p == expectedCanonical || (markdown && p == expectedCanonical+".md") {
+			ver := st.currentBlogCacheVersion()
+			cacheKey := "blog:html:" + language + ":" + slug
+			cacheCtl := "public, max-age=60, must-revalidate"
+			if markdown {
+				cacheKey = "blog:md:" + language + ":" + slug
+				cacheCtl = "public, no-cache"
+			}
+			if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
+				if markdown {
+					w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), expectedCanonical))
+					w.Header().Set("X-Robots-Tag", "noindex")
+				}
+				servePreparedFile(w, r, cf, cacheCtl, http.StatusOK)
+				return true
+			}
+		}
+
+		post, err := st.s.db.FindBlogPost(language, slug)
 		if errors.Is(err, database.ErrBlogPostNotFound) || err == nil && post.Status != "published" {
 			st.notFound(w, r)
 			return true
@@ -338,12 +427,66 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		canonical = blogPostPath(*post)
+		if markdown {
+			w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), canonical))
+			w.Header().Set("X-Robots-Tag", "noindex")
+		}
+		if !markdown && p != canonical {
+			target := canonical
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusMovedPermanently) // #nosec G710 -- canonical uses a fixed local /blog/ or /vi/blog/ prefix; the request contributes only a query suffix, never a scheme or authority.
+			return true
+		}
+		if markdown {
+			st.serveCachedGenerated(w, r, "blog:md:"+language+":"+slug, "text/markdown; charset=utf-8", "public, no-cache", func() (string, int, string, error) {
+				body, err := st.blogPostHTML(*post)
+				if err != nil {
+					return "", http.StatusInternalServerError, "Article temporarily unavailable", err
+				}
+				md, err := publicMarkdownFromHTML("<article>"+body+"</article>", "https://"+st.s.siteDomain()+canonical)
+				if err != nil {
+					return "", http.StatusInternalServerError, "Article temporarily unavailable", err
+				}
+				return "# " + post.Title + "\n\n" + post.Description + "\n\n" + md, http.StatusOK, "", nil
+			})
+			return true
+		}
+		st.serveCachedGenerated(w, r, "blog:html:"+language+":"+slug, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+			body, err := st.blogPostHTML(*post)
+			if err != nil {
+				return "", http.StatusInternalServerError, "Article temporarily unavailable", err
+			}
+			var content strings.Builder
+			fmt.Fprintf(&content, `<article class="prose"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="%s/">Home</a> / <a href="%s/">Blog</a></nav><h1>%s</h1><p class="meta"><time datetime="%s">%s</time> · %s</p>%s<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article>`, prefix, base, htmlAttr(post.Title), post.UpdatedAt.UTC().Format(time.RFC3339), post.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(post.Author), body)
+			return st.blogDocument(language, canonical, post.Title, post.Description, content.String(), post, ""), http.StatusOK, "", nil
+		})
+		return true
 	}
+
 	if markdown {
 		w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), canonical))
 		w.Header().Set("X-Robots-Tag", "noindex")
+		st.serveCachedGenerated(w, r, "blog:index:md:"+language, "text/markdown; charset=utf-8", "public, no-cache", func() (string, int, string, error) {
+			posts, err := st.blogSummaries()
+			if err != nil {
+				return "", http.StatusServiceUnavailable, "Articles temporarily unavailable", err
+			}
+			var md strings.Builder
+			fmt.Fprintf(&md, "# %s\n\n%s\n\n", title, desc)
+			for _, item := range posts {
+				if item.Language != language {
+					continue
+				}
+				fmt.Fprintf(&md, "- [%s](https://%s%s.md): %s\n", item.Title, st.s.siteDomain(), blogPostPath(item), item.Description)
+			}
+			return md.String(), http.StatusOK, "", nil
+		})
+		return true
 	}
-	if !markdown && p != canonical {
+
+	if p != canonical {
 		target := canonical
 		if r.URL.RawQuery != "" {
 			target += "?" + r.URL.RawQuery
@@ -351,78 +494,93 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		http.Redirect(w, r, target, http.StatusMovedPermanently) // #nosec G710 -- canonical uses a fixed local /blog/ or /vi/blog/ prefix; the request contributes only a query suffix, never a scheme or authority.
 		return true
 	}
-	title, desc := "ProxVN Blog", "Guides, product updates and practical tutorials from ProxVN."
-	if language == "vi" {
-		desc = "Hướng dẫn thực hành, bài viết và cập nhật từ ProxVN."
+
+	pageNum := 1
+	if rawPage := r.URL.Query().Get("page"); rawPage != "" {
+		n, err := strconv.Atoi(rawPage)
+		if err != nil || n <= 1 {
+			http.Redirect(w, r, canonical, http.StatusMovedPermanently) // #nosec G710 -- canonical is fixed local /blog/ or /vi/blog/.
+			return true
+		}
+		pageNum = n
 	}
-	var content strings.Builder
-	if post != nil {
-		title, desc = post.Title, post.Description
-		body, err := st.blogPostHTML(*post)
-		if err != nil {
-			http.Error(w, "Article temporarily unavailable", http.StatusInternalServerError)
-			return true
+
+	cacheKey := fmt.Sprintf("blog:index:html:%s:%d", language, pageNum)
+	ver := st.currentBlogCacheVersion()
+	if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
+		servePreparedFile(w, r, cf, "public, max-age=60, must-revalidate", http.StatusOK)
+		return true
+	}
+
+	posts, total, err := st.blogPage(language, blogPostsPerPage, (pageNum-1)*blogPostsPerPage)
+	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Error(w, "Articles temporarily unavailable", http.StatusServiceUnavailable)
+		return true
+	}
+	if pageNum > 1 && len(posts) == 0 {
+		st.notFound(w, r)
+		return true
+	}
+	totalPages := (total + blogPostsPerPage - 1) / blogPostsPerPage
+	if totalPages == 0 {
+		totalPages = 1
+	}
+	pageCanonical := blogIndexPageURL(base, pageNum)
+	pageTitle := title
+	if pageNum > 1 {
+		if language == "vi" {
+			pageTitle = fmt.Sprintf("%s – Trang %d", title, pageNum)
+		} else {
+			pageTitle = fmt.Sprintf("%s – Page %d", title, pageNum)
 		}
-		if markdown {
-			md, err := publicMarkdownFromHTML("<article>"+body+"</article>", "https://"+st.s.siteDomain()+canonical)
-			if err != nil {
-				http.Error(w, "Article temporarily unavailable", http.StatusInternalServerError)
-				return true
-			}
-			md = "# " + title + "\n\n" + desc + "\n\n" + md
-			serveGenerated(w, r, "text/markdown; charset=utf-8", "no-cache", md)
-			return true
-		}
-		fmt.Fprintf(&content, `<article class="prose"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="%s/">Home</a> / <a href="%s/">Blog</a></nav><h1>%s</h1><p class="meta"><time datetime="%s">%s</time> · %s</p>%s<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article>`, prefix, base, htmlAttr(title), post.UpdatedAt.UTC().Format(time.RFC3339), post.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(post.Author), body)
-	} else {
-		posts, err := st.blogPosts()
-		if err != nil {
-			http.Error(w, "Articles temporarily unavailable", http.StatusServiceUnavailable)
-			return true
-		}
-		var md strings.Builder
-		fmt.Fprintf(&md, "# %s\n\n%s\n\n", title, desc)
+	}
+	var pagerHead strings.Builder
+	siteBase := "https://" + st.s.siteDomain()
+	if pageNum > 1 {
+		fmt.Fprintf(&pagerHead, `<link rel="prev" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, pageNum-1)))
+	}
+	if pageNum < totalPages {
+		fmt.Fprintf(&pagerHead, `<link rel="next" href="%s">`, htmlAttr(siteBase+blogIndexPageURL(base, pageNum+1)))
+	}
+
+	st.serveCachedGenerated(w, r, cacheKey, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		var content strings.Builder
 		fmt.Fprintf(&content, `<h1>%s</h1><p class="lead">%s</p><p><a href="%s/rss.xml">RSS</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/llms.txt">AI / Markdown</a></p><div class="grid grid-2">`, htmlAttr(title), htmlAttr(desc), prefix)
-		count := 0
 		for _, item := range posts {
-			if item.Language != language {
-				continue
-			}
-			count++
 			fmt.Fprintf(&content, `<a class="card" href="%s"><span class="pill">%s</span><h2>%s</h2><p>%s</p></a>`, htmlAttr(blogPostPath(item)), item.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(item.Title), htmlAttr(item.Description))
-			fmt.Fprintf(&md, "- [%s](https://%s%s.md): %s\n", item.Title, st.s.siteDomain(), blogPostPath(item), item.Description)
 		}
-		if count == 0 {
+		if len(posts) == 0 {
 			if language == "vi" {
 				content.WriteString("<p>Chưa có bài viết được xuất bản.</p>")
 			} else {
 				content.WriteString("<p>No published articles yet.</p>")
 			}
 		}
-		content.WriteString(`</div><div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div>`)
-		if markdown {
-			serveGenerated(w, r, "text/markdown; charset=utf-8", "no-cache", md.String())
-			return true
-		}
-	}
-	raw := st.blogDocument(language, canonical, title, desc, content.String(), post)
-	serveGenerated(w, r, "text/html; charset=utf-8", "no-cache", raw)
+		content.WriteString(`</div>`)
+		content.WriteString(blogPagerHTML(base, language, pageNum, totalPages))
+		content.WriteString(`<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor" style="margin-top:20px"></div>`)
+		return st.blogDocument(language, pageCanonical, pageTitle, desc, content.String(), nil, pagerHead.String()), http.StatusOK, "", nil
+	})
 	return true
 }
 
-func (st *staticSite) blogDocument(language, canonical, title, desc, body string, post *database.BlogPost) string {
+func (st *staticSite) blogDocument(language, canonical, title, desc, body string, post *database.BlogPost, extraHead string) string {
 	prefix, home, docs, install, published := "", "Home", "Docs", "Install", "Blog"
 	if language == "vi" {
 		prefix, home, docs, install, published = "/vi", "Trang chủ", "Tài liệu", "Cài đặt", "Bài viết"
 	}
 	base := "https://" + st.s.siteDomain()
 	var head strings.Builder
-	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-sp1"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
-	rel := strings.TrimPrefix(canonical, "/") + ".html"
-	if strings.HasSuffix(canonical, "/") {
-		rel = strings.TrimPrefix(canonical, "/") + "index.html"
+	fmt.Fprintf(&head, `<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><meta name="description" content="%s"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="%s"><meta property="og:type" content="%s"><meta property="og:site_name" content="ProxVN"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%s/assets/img/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg?v=%s"><link rel="stylesheet" href="/assets/css/site.css?v=%s-mono20261201-sp1"><style>main.blog-page{padding-block:40px 64px}.blog-page .prose{margin-inline:auto}.blog-page img{max-width:100%%;height:auto}.blog-page pre{overflow:auto}.blog-page table{display:block;overflow:auto}.blog-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:16px}.blog-pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}.blog-pager a{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line,#e5e5e5);border-radius:8px;text-decoration:none}</style>`, language, htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), map[bool]string{true: "article", false: "website"}[post != nil], htmlAttr(title), htmlAttr(desc), htmlAttr(base+canonical), htmlAttr(base), htmlAttr(tunnel.Version), htmlAttr(tunnel.Version))
+	discoveryRel := strings.TrimPrefix(strings.SplitN(canonical, "?", 2)[0], "/") + ".html"
+	if strings.HasSuffix(strings.SplitN(canonical, "?", 2)[0], "/") {
+		discoveryRel = strings.TrimPrefix(strings.SplitN(canonical, "?", 2)[0], "/") + "index.html"
 	}
-	head.WriteString(st.discoveryHead(rel))
+	head.WriteString(st.discoveryHead(discoveryRel))
+	if extraHead != "" {
+		head.WriteString(extraHead)
+	}
 	if post != nil {
 		ld := map[string]any{"@context": "https://schema.org", "@type": "BlogPosting", "headline": title, "description": desc, "inLanguage": language, "mainEntityOfPage": base + canonical, "image": base + "/assets/img/og.png", "author": map[string]string{"@type": "Organization", "name": post.Author}, "dateModified": post.UpdatedAt.UTC().Format(time.RFC3339)}
 		if post.PublishedAt != nil {
@@ -440,8 +598,8 @@ func (st *staticSite) blogDocument(language, canonical, title, desc, body string
 		if language == "vi" {
 			otherLanguage = "en"
 		}
-		if other, err := st.s.db.FindBlogPost(otherLanguage, post.Slug); err == nil && other.Status == "published" {
-			alt = blogPostPath(*other)
+		if ok, err := st.s.db.HasPublishedBlogPost(otherLanguage, post.Slug); err == nil && ok {
+			alt = blogPostPath(database.BlogPost{Language: otherLanguage, Slug: post.Slug})
 			fmt.Fprintf(&head, `<link rel="alternate" hreflang="%s" href="%s"><link rel="alternate" hreflang="%s" href="%s">`, language, htmlAttr(base+canonical), otherLanguage, htmlAttr(base+alt))
 		}
 	}

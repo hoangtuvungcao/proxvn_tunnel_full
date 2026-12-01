@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -121,5 +123,83 @@ func TestBlogPublicPagesReflectStateAndEscapeMetadata(t *testing.T) {
 	}
 	if w := serveStatic(st, http.MethodGet, "/vi/blog/xin-chao"); w.Code != 404 {
 		t.Fatalf("unpublished post exposed: %d", w.Code)
+	}
+}
+
+func TestBlogIndexPaginationGzipAndCacheInvalidation(t *testing.T) {
+	st := newTestStaticSite(t)
+	db, err := database.NewDatabase(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	st.s.db = db
+
+	for i := 0; i < blogPostsPerPage+3; i++ {
+		p := &database.BlogPost{
+			Language:    "en",
+			Slug:        fmt.Sprintf("article-%02d", i),
+			Title:       fmt.Sprintf("Article %02d", i),
+			Description: "Summary line",
+			Content:     strings.Repeat("Body sentence. ", 30),
+			Format:      "markdown",
+			Status:      "published",
+		}
+		if err := db.CreateBlogPost(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Page 1 shows pager and ?page=2 link, compressed when client accepts gzip.
+	req := httptest.NewRequest(http.MethodGet, "/blog/", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	w1 := httptest.NewRecorder()
+	st.ServeHTTP(w1, req)
+	if w1.Code != http.StatusOK || w1.Header().Get("Content-Encoding") != "gzip" || w1.Header().Get("ETag") == "" {
+		t.Fatalf("unexpected compressed blog index: code=%d headers=%v", w1.Code, w1.Header())
+	}
+
+	// Uncompressed page 2 shows remaining 3 posts and rel=prev link.
+	w2 := serveStatic(st, http.MethodGet, "/blog/?page=2")
+	if w2.Code != http.StatusOK || !strings.Contains(w2.Body.String(), `rel="prev"`) || !strings.Contains(w2.Body.String(), "Article 00") || strings.Contains(w2.Body.String(), fmt.Sprintf("Article %02d", blogPostsPerPage+2)) {
+		t.Fatalf("unexpected page 2 body: code=%d %s", w2.Code, w2.Body.String())
+	}
+
+	// ?page=1 and invalid ?page=0 redirect cleanly to canonical /blog/.
+	for _, redir := range []string{"/blog/?page=1", "/blog/?page=0", "/blog/?page=bad"} {
+		rw := serveStatic(st, http.MethodGet, redir)
+		if rw.Code != http.StatusMovedPermanently || rw.Header().Get("Location") != "/blog/" {
+			t.Fatalf("expected 301 to /blog/ for %s, got %d %q", redir, rw.Code, rw.Header().Get("Location"))
+		}
+	}
+
+	// Out-of-range page returns 404.
+	if w99 := serveStatic(st, http.MethodGet, "/blog/?page=99"); w99.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for empty page 99, got %d", w99.Code)
+	}
+
+	// Conditional request hits cache with 304, then invalidates immediately on post edit.
+	art := serveStatic(st, http.MethodGet, "/blog/article-00")
+	if art.Code != http.StatusOK {
+		t.Fatalf("article-00: %d", art.Code)
+	}
+	cond := httptest.NewRequest(http.MethodGet, "/blog/article-00", nil)
+	cond.Header.Set("If-None-Match", art.Header().Get("ETag"))
+	condW := httptest.NewRecorder()
+	st.ServeHTTP(condW, cond)
+	if condW.Code != http.StatusNotModified {
+		t.Fatalf("expected 304 for matching ETag, got %d", condW.Code)
+	}
+	stored, err := db.FindBlogPost("en", "article-00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored.Content = "## Updated body marker\n\nFresh content."
+	if err := db.UpdateBlogPost(stored); err != nil {
+		t.Fatal(err)
+	}
+	after := serveStatic(st, http.MethodGet, "/blog/article-00")
+	if after.Code != http.StatusOK || !strings.Contains(after.Body.String(), "Updated body marker") || after.Header().Get("ETag") == art.Header().Get("ETag") {
+		t.Fatalf("cache failed to invalidate after DB update: %d %s", after.Code, after.Body.String())
 	}
 }

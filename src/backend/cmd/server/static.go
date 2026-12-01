@@ -37,23 +37,41 @@ var siteGeneration atomic.Uint64
 // Text assets are templated (domain placeholders), pre-gzipped and cached in
 // memory, so serving the site costs almost no CPU.
 type staticSite struct {
-	s        *server
-	root     string
-	binDir   string
-	mu       sync.RWMutex
-	loadMu   sync.Mutex
-	cache    map[string]*cachedFile
-	pageList []string
+	s          *server
+	root       string
+	binDir     string
+	mu         sync.RWMutex
+	loadMu     sync.Mutex
+	cache      map[string]*cachedFile
+	genMu      sync.RWMutex
+	genBuildMu sync.Mutex
+	genVer     blogCacheVersion
+	genCache   map[string]*cachedFile
+	pageList   []string
 }
 
+type blogCacheVersion struct {
+	siteGen uint64
+	blogRev uint64
+	rootMod int64
+	enMod   int64
+	viMod   int64
+}
+
+const maxGeneratedCacheEntries = 512
+
 type cachedFile struct {
-	mod     time.Time
-	gen     uint64
-	ctype   string
-	raw     []byte
-	gz      []byte
-	etag    string
-	dynamic bool
+	mod          time.Time
+	gen          uint64
+	ctype        string
+	raw          []byte
+	gz           []byte
+	etag         string
+	dynamic      bool
+	chromeParsed bool
+	chromeOK     bool
+	chromeHeader string
+	chromeFooter string
 }
 
 func firstExistingDir(cands ...string) string {
@@ -217,8 +235,23 @@ func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
 	case ".html":
 		ctype = "text/html; charset=utf-8"
 	}
+	cf = prepareCachedFile(info.ModTime(), gen, ctype, raw, true, dynamic)
+	st.mu.Lock()
+	if st.cache == nil {
+		st.cache = make(map[string]*cachedFile)
+	}
+	st.cache[file] = cf
+	st.mu.Unlock()
+	return cf, nil
+}
+
+func prepareCachedFile(mod time.Time, gen uint64, ctype string, raw []byte, weakETag, dynamic bool) *cachedFile {
 	sum := sha256.Sum256(raw)
-	cf = &cachedFile{mod: info.ModTime(), gen: gen, ctype: ctype, raw: raw, etag: `W/"` + hex.EncodeToString(sum[:16]) + `"`, dynamic: dynamic}
+	etag := `"` + hex.EncodeToString(sum[:16]) + `"`
+	if weakETag {
+		etag = `W/` + etag
+	}
+	cf := &cachedFile{mod: mod, gen: gen, ctype: ctype, raw: raw, etag: etag, dynamic: dynamic}
 	if len(raw) > 512 {
 		var buf bytes.Buffer
 		zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
@@ -226,25 +259,12 @@ func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
 		_ = zw.Close()
 		cf.gz = buf.Bytes()
 	}
-	st.mu.Lock()
-	st.cache[file] = cf
-	st.mu.Unlock()
-	return cf, nil
+	return cf
 }
 
-func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file string, info os.FileInfo, cacheCtl string, status int) {
-	cf, err := st.load(file, info)
-	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
+func servePreparedFile(w http.ResponseWriter, r *http.Request, cf *cachedFile, cacheCtl string, status int) {
 	h := w.Header()
 	h.Set("Content-Type", cf.ctype)
-	if cf.dynamic && filepath.Ext(file) != ".html" {
-		// Versioned JS/installers still contain live host/pin placeholders. Their
-		// URLs do not change when an administrator moves the relay to a new VPS.
-		cacheCtl = "public, no-cache"
-	}
 	h.Set("Cache-Control", cacheCtl)
 	h.Set("ETag", cf.etag)
 	h.Set("Vary", "Accept-Encoding")
@@ -262,6 +282,91 @@ func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file str
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(body)
 	}
+}
+
+func fileModUnixNano(p string) int64 {
+	if info, err := os.Stat(p); err == nil { // #nosec G703 -- paths are derived from static root directories.
+		return info.ModTime().UnixNano()
+	}
+	return 0
+}
+
+func (st *staticSite) currentBlogCacheVersion() blogCacheVersion {
+	var blogRev uint64
+	if st.s != nil && st.s.db != nil {
+		blogRev = st.s.db.BlogRevision()
+	}
+	return blogCacheVersion{
+		siteGen: siteGeneration.Load(),
+		blogRev: blogRev,
+		rootMod: fileModUnixNano(st.root),
+		enMod:   fileModUnixNano(filepath.Join(st.root, "blog")),
+		viMod:   fileModUnixNano(filepath.Join(st.root, "vi", "blog")),
+	}
+}
+
+func (st *staticSite) getGeneratedCache(key string, ver blogCacheVersion) *cachedFile {
+	st.genMu.RLock()
+	defer st.genMu.RUnlock()
+	if st.genVer != ver || st.genCache == nil {
+		return nil
+	}
+	return st.genCache[key]
+}
+
+func (st *staticSite) putGeneratedCache(key string, ver blogCacheVersion, cf *cachedFile) {
+	st.genMu.Lock()
+	defer st.genMu.Unlock()
+	if st.genVer != ver || st.genCache == nil || len(st.genCache) >= maxGeneratedCacheEntries {
+		st.genCache = make(map[string]*cachedFile)
+		st.genVer = ver
+	}
+	st.genCache[key] = cf
+}
+
+// serveCachedGenerated serves cached pre-gzipped dynamic output, rebuilding only
+// on a cache miss or when blog data, settings or template directories change.
+func (st *staticSite) serveCachedGenerated(w http.ResponseWriter, r *http.Request, key, ctype, cacheCtl string, build func() (string, int, string, error)) {
+	ver := st.currentBlogCacheVersion()
+	if cf := st.getGeneratedCache(key, ver); cf != nil {
+		servePreparedFile(w, r, cf, cacheCtl, http.StatusOK)
+		return
+	}
+	st.genBuildMu.Lock()
+	defer st.genBuildMu.Unlock()
+	ver = st.currentBlogCacheVersion()
+	if cf := st.getGeneratedCache(key, ver); cf != nil {
+		servePreparedFile(w, r, cf, cacheCtl, http.StatusOK)
+		return
+	}
+	body, status, errMsg, err := build()
+	if err != nil {
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		if status == http.StatusServiceUnavailable {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		http.Error(w, errMsg, status)
+		return
+	}
+	cf := prepareCachedFile(time.Time{}, ver.blogRev, ctype, []byte(body), false, true)
+	st.putGeneratedCache(key, ver, cf)
+	servePreparedFile(w, r, cf, cacheCtl, http.StatusOK)
+}
+
+func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file string, info os.FileInfo, cacheCtl string, status int) {
+	cf, err := st.load(file, info)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if cf.dynamic && filepath.Ext(file) != ".html" {
+		// Versioned JS/installers still contain live host/pin placeholders. Their
+		// URLs do not change when an administrator moves the relay to a new VPS.
+		cacheCtl = "public, no-cache"
+	}
+	servePreparedFile(w, r, cf, cacheCtl, status)
 }
 
 func matchesETag(header, tag string) bool {
@@ -485,20 +590,8 @@ func canonicalHTMLPath(rel string) string {
 }
 
 func serveGenerated(w http.ResponseWriter, r *http.Request, ctype, cache, body string) {
-	w.Header().Set("Content-Type", ctype)
-	w.Header().Set("Cache-Control", cache)
-	sum := sha256.Sum256([]byte(body))
-	etag := `"` + hex.EncodeToString(sum[:16]) + `"`
-	w.Header().Set("ETag", etag)
-	if matchesETag(r.Header.Get("If-None-Match"), etag) {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
-	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-	w.WriteHeader(http.StatusOK)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte(body))
-	}
+	cf := prepareCachedFile(time.Time{}, 0, ctype, []byte(body), false, true)
+	servePreparedFile(w, r, cf, cache, http.StatusOK)
 }
 
 func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
@@ -557,40 +650,42 @@ func (st *staticSite) sitemapPages() []sitemapPage {
 }
 
 func (st *staticSite) sitemap(w http.ResponseWriter, r *http.Request) {
-	site := st.s.siteDomain()
-	pages := st.sitemapPages()
-	available := make(map[string]bool, len(pages))
-	for _, pg := range pages {
-		available[pg.loc] = true
-	}
-	pageURL := func(p string) string {
-		u := (&url.URL{Scheme: "https", Host: site, Path: p}).String()
-		var escaped strings.Builder
-		_ = xml.EscapeText(&escaped, []byte(u))
-		return escaped.String()
-	}
-	var b strings.Builder
-	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
-	for _, pg := range pages {
-		en := pg.loc
-		if strings.HasPrefix(en, "/vi/") {
-			en = strings.TrimPrefix(en, "/vi")
+	st.serveCachedGenerated(w, r, "discovery:sitemap", "application/xml; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		site := st.s.siteDomain()
+		pages := st.sitemapPages()
+		available := make(map[string]bool, len(pages))
+		for _, pg := range pages {
+			available[pg.loc] = true
 		}
-		vi := "/vi" + en
-		fmt.Fprintf(&b, "  <url><loc>%s</loc>", pageURL(pg.loc))
-		if !pg.mod.IsZero() {
-			fmt.Fprintf(&b, "<lastmod>%s</lastmod>", pg.mod.UTC().Format("2006-01-02"))
+		pageURL := func(p string) string {
+			u := (&url.URL{Scheme: "https", Host: site, Path: p}).String()
+			var escaped strings.Builder
+			_ = xml.EscapeText(&escaped, []byte(u))
+			return escaped.String()
 		}
-		fmt.Fprintf(&b, "<priority>%s</priority>", pg.pri)
-		for _, alt := range []struct{ lang, loc string }{{"en", en}, {"vi", vi}, {"x-default", en}} {
-			if available[alt.loc] {
-				fmt.Fprintf(&b, `<xhtml:link rel="alternate" hreflang="%s" href="%s"/>`, alt.lang, pageURL(alt.loc))
+		var b strings.Builder
+		b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
+		for _, pg := range pages {
+			en := pg.loc
+			if strings.HasPrefix(en, "/vi/") {
+				en = strings.TrimPrefix(en, "/vi")
 			}
+			vi := "/vi" + en
+			fmt.Fprintf(&b, "  <url><loc>%s</loc>", pageURL(pg.loc))
+			if !pg.mod.IsZero() {
+				fmt.Fprintf(&b, "<lastmod>%s</lastmod>", pg.mod.UTC().Format("2006-01-02"))
+			}
+			fmt.Fprintf(&b, "<priority>%s</priority>", pg.pri)
+			for _, alt := range []struct{ lang, loc string }{{"en", en}, {"vi", vi}, {"x-default", en}} {
+				if available[alt.loc] {
+					fmt.Fprintf(&b, `<xhtml:link rel="alternate" hreflang="%s" href="%s"/>`, alt.lang, pageURL(alt.loc))
+				}
+			}
+			b.WriteString("</url>\n")
 		}
-		b.WriteString("</url>\n")
-	}
-	b.WriteString("</urlset>\n")
-	serveGenerated(w, r, "application/xml; charset=utf-8", "public, no-cache", b.String())
+		b.WriteString("</urlset>\n")
+		return b.String(), http.StatusOK, "", nil
+	})
 }
 
 func (st *staticSite) adsTxt(w http.ResponseWriter, r *http.Request) {

@@ -7,9 +7,13 @@ import (
 	"golang.org/x/net/html"
 )
 
+const blogChromeAltSentinel = "__PROXVN_BLOG_ALT_HREF__"
+
 // blogChrome reuses the shipped public navigation and footer without changing
 // the article template or the source file. Missing templates use the caller's
 // small fallback, including deployments that do not ship the public frontend.
+// Parsed header/footer templates are cached per loaded file so blog pages do
+// not re-parse the index template HTML on every request.
 func (st *staticSite) blogChrome(language, alternatePath string) (header, footer string, ok bool) {
 	rel := "blog/index.html"
 	otherLanguage := "vi"
@@ -28,7 +32,35 @@ func (st *staticSite) blogChrome(language, alternatePath string) (header, footer
 	if err != nil {
 		return "", "", false
 	}
-	doc, err := html.Parse(strings.NewReader(st.replacements().Replace(string(cf.raw))))
+	st.loadMu.Lock()
+	if cf.chromeParsed {
+		ok, header, footer = cf.chromeOK, cf.chromeHeader, cf.chromeFooter
+		st.loadMu.Unlock()
+		if !ok {
+			return "", "", false
+		}
+		return strings.ReplaceAll(header, blogChromeAltSentinel, htmlAttr(alternatePath)), footer, true
+	}
+	st.loadMu.Unlock()
+
+	headerTpl, footerTpl, parsedOK := parseBlogChromeTemplate(string(cf.raw), otherLanguage)
+	st.loadMu.Lock()
+	cf.chromeParsed = true
+	cf.chromeOK = parsedOK
+	cf.chromeHeader = headerTpl
+	cf.chromeFooter = footerTpl
+	st.loadMu.Unlock()
+	if !parsedOK {
+		return "", "", false
+	}
+	return strings.ReplaceAll(headerTpl, blogChromeAltSentinel, htmlAttr(alternatePath)), footerTpl, true
+}
+
+func parseBlogChromeTemplate(source, otherLanguage string) (header, footer string, ok bool) {
+	if strings.Contains(source, blogChromeAltSentinel) {
+		return "", "", false
+	}
+	doc, err := html.Parse(strings.NewReader(source))
 	if err != nil {
 		return "", "", false
 	}
@@ -50,12 +82,12 @@ func (st *staticSite) blogChrome(language, alternatePath string) (header, footer
 				found := false
 				for i, attr := range node.Attr {
 					if attr.Key == "href" {
-						node.Attr[i].Val = alternatePath
+						node.Attr[i].Val = blogChromeAltSentinel
 						found = true
 					}
 				}
 				if !found {
-					node.Attr = append(node.Attr, html.Attribute{Key: "href", Val: alternatePath})
+					node.Attr = append(node.Attr, html.Attribute{Key: "href", Val: blogChromeAltSentinel})
 				}
 			}
 		}

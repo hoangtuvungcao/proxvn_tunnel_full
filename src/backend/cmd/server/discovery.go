@@ -66,57 +66,54 @@ type rssGUID struct {
 }
 
 func (st *staticSite) rss(w http.ResponseWriter, r *http.Request, language string) {
-	posts, err := st.blogPosts()
-	if err != nil {
-		w.Header().Set("Cache-Control", "no-store")
-		http.Error(w, "Feed temporarily unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	base := "https://" + st.s.siteDomain()
-	listing := "/blog/"
-	description := "Published ProxVN guides, tutorials and updates."
-	if language == "vi" {
-		listing = "/vi/blog/"
-		description = "Bài hướng dẫn, kinh nghiệm và cập nhật đã xuất bản của ProxVN."
-	}
-	channel := rssChannel{Title: "ProxVN Blog", Link: base + listing, Description: description, Language: language}
-	var latest time.Time
-	for _, post := range posts {
-		if post.Language != language || post.Status != "published" {
-			continue
-		}
-		link := base + blogPostPath(post)
-		item := rssItem{Title: post.Title, Link: link, GUID: rssGUID{Permalink: true, Value: link}, Description: post.Description}
-		body, err := st.blogPostHTML(post)
-		if err == nil {
-			body, err = absoluteRSSHTML(body, link)
-		}
+	st.serveCachedGenerated(w, r, "discovery:rss:"+language, "application/rss+xml; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		posts, err := st.blogFeedPosts(language, 50)
 		if err != nil {
-			w.Header().Set("Cache-Control", "no-store")
-			http.Error(w, "Feed temporarily unavailable", http.StatusServiceUnavailable)
-			return
+			return "", http.StatusServiceUnavailable, "Feed temporarily unavailable", err
 		}
-		item.Content.HTML = body
-		if post.PublishedAt != nil && !post.PublishedAt.IsZero() {
-			item.Published = post.PublishedAt.UTC().Format(time.RFC1123Z)
+		base := "https://" + st.s.siteDomain()
+		listing := "/blog/"
+		description := "Published ProxVN guides, tutorials and updates."
+		if language == "vi" {
+			listing = "/vi/blog/"
+			description = "Bài hướng dẫn, kinh nghiệm và cập nhật đã xuất bản của ProxVN."
 		}
-		if post.UpdatedAt.After(latest) {
-			latest = post.UpdatedAt
+		channel := rssChannel{Title: "ProxVN Blog", Link: base + listing, Description: description, Language: language}
+		var latest time.Time
+		for _, post := range posts {
+			if post.Language != language || post.Status != "published" {
+				continue
+			}
+			link := base + blogPostPath(post)
+			item := rssItem{Title: post.Title, Link: link, GUID: rssGUID{Permalink: true, Value: link}, Description: post.Description}
+			body, err := st.blogPostHTML(post)
+			if err == nil {
+				body, err = absoluteRSSHTML(body, link)
+			}
+			if err != nil {
+				return "", http.StatusServiceUnavailable, "Feed temporarily unavailable", err
+			}
+			item.Content.HTML = body
+			if post.PublishedAt != nil && !post.PublishedAt.IsZero() {
+				item.Published = post.PublishedAt.UTC().Format(time.RFC1123Z)
+			}
+			if post.UpdatedAt.After(latest) {
+				latest = post.UpdatedAt
+			}
+			channel.Items = append(channel.Items, item)
+			if len(channel.Items) >= 50 {
+				break
+			}
 		}
-		channel.Items = append(channel.Items, item)
-		if len(channel.Items) >= 50 {
-			break
+		if !latest.IsZero() {
+			channel.LastBuildDate = latest.UTC().Format(time.RFC1123Z)
 		}
-	}
-	if !latest.IsZero() {
-		channel.LastBuildDate = latest.UTC().Format(time.RFC1123Z)
-	}
-	body, err := xml.MarshalIndent(rssDocument{Version: "2.0", ContentXMLNS: "http://purl.org/rss/1.0/modules/content/", Channel: channel}, "", "  ")
-	if err != nil {
-		http.Error(w, "Feed temporarily unavailable", http.StatusInternalServerError)
-		return
-	}
-	serveGenerated(w, r, "application/rss+xml; charset=utf-8", "public, no-cache", xml.Header+string(body)+"\n")
+		body, err := xml.MarshalIndent(rssDocument{Version: "2.0", ContentXMLNS: "http://purl.org/rss/1.0/modules/content/", Channel: channel}, "", "  ")
+		if err != nil {
+			return "", http.StatusInternalServerError, "Feed temporarily unavailable", err
+		}
+		return xml.Header + string(body) + "\n", http.StatusOK, "", nil
+	})
 }
 
 // Feed readers do not share the website's base URL. Keep destinations usable
@@ -175,50 +172,50 @@ func (st *staticSite) discoveryHead(rel string) string {
 }
 
 func (st *staticSite) llms(w http.ResponseWriter, r *http.Request) {
-	base := "https://" + st.s.siteDomain()
-	var b strings.Builder
-	b.WriteString("# ProxVN\n\n> ProxVN shares local HTTP, TCP and UDP services through a relay and provides file sharing.\n\n")
-	b.WriteString("Public documentation and published articles are available as HTML and Markdown. English pages use /; Vietnamese pages use /vi/.\n\n")
-	fmt.Fprintf(&b, "## Discovery\n\n- [Sitemap](%s/sitemap.xml): Public canonical HTML pages.\n- [English RSS](%s/rss.xml): Published English articles.\n- [Vietnamese RSS](%s/vi/rss.xml): Published Vietnamese articles.\n\n", base, base, base)
-	posts, err := st.blogPosts()
-	if err != nil {
-		w.Header().Set("Cache-Control", "no-store")
-		http.Error(w, "Content index temporarily unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	postTitles := make(map[string]string, len(posts))
-	for _, post := range posts {
-		if post.Status == "published" {
-			postTitles[blogPostPath(post)] = post.Title
+	st.serveCachedGenerated(w, r, "discovery:llms", "text/plain; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		base := "https://" + st.s.siteDomain()
+		var b strings.Builder
+		b.WriteString("# ProxVN\n\n> ProxVN shares local HTTP, TCP and UDP services through a relay and provides file sharing.\n\n")
+		b.WriteString("Public documentation and published articles are available as HTML and Markdown. English pages use /; Vietnamese pages use /vi/.\n\n")
+		fmt.Fprintf(&b, "## Discovery\n\n- [Sitemap](%s/sitemap.xml): Public canonical HTML pages.\n- [English RSS](%s/rss.xml): Published English articles.\n- [Vietnamese RSS](%s/vi/rss.xml): Published Vietnamese articles.\n\n", base, base, base)
+		posts, err := st.blogSummaries()
+		if err != nil {
+			return "", http.StatusServiceUnavailable, "Content index temporarily unavailable", err
 		}
-	}
-	groups := []struct {
-		title string
-		match func(string) bool
-	}{
-		{"English documentation", func(p string) bool { return strings.HasPrefix(p, "/docs/") }},
-		{"Tài liệu tiếng Việt", func(p string) bool { return strings.HasPrefix(p, "/vi/docs/") }},
-		{"Published articles / Bài đã xuất bản", func(p string) bool { return isBlogPath(p) }},
-		{"Other public pages", func(p string) bool {
-			return !strings.HasPrefix(p, "/docs/") && !strings.HasPrefix(p, "/vi/docs/") && !isBlogPath(p)
-		}},
-	}
-	pages := st.sitemapPages()
-	for _, group := range groups {
-		fmt.Fprintf(&b, "## %s\n\n", group.title)
-		for _, pg := range pages {
-			if !group.match(pg.loc) {
-				continue
+		postTitles := make(map[string]string, len(posts))
+		for _, post := range posts {
+			if post.Status == "published" {
+				postTitles[blogPostPath(post)] = post.Title
 			}
-			title := postTitles[pg.loc]
-			if title == "" {
-				title = st.publicPageTitle(pg.loc)
-			}
-			fmt.Fprintf(&b, "- [%s](%s%s) ([HTML](%s%s))\n", markdownLabel(title), base, markdownPath(pg.loc), base, pg.loc)
 		}
-		b.WriteString("\n")
-	}
-	serveGenerated(w, r, "text/plain; charset=utf-8", "public, no-cache", b.String())
+		groups := []struct {
+			title string
+			match func(string) bool
+		}{
+			{"English documentation", func(p string) bool { return strings.HasPrefix(p, "/docs/") }},
+			{"Tài liệu tiếng Việt", func(p string) bool { return strings.HasPrefix(p, "/vi/docs/") }},
+			{"Published articles / Bài đã xuất bản", func(p string) bool { return isBlogPath(p) }},
+			{"Other public pages", func(p string) bool {
+				return !strings.HasPrefix(p, "/docs/") && !strings.HasPrefix(p, "/vi/docs/") && !isBlogPath(p)
+			}},
+		}
+		pages := st.sitemapPages()
+		for _, group := range groups {
+			fmt.Fprintf(&b, "## %s\n\n", group.title)
+			for _, pg := range pages {
+				if !group.match(pg.loc) {
+					continue
+				}
+				title := postTitles[pg.loc]
+				if title == "" {
+					title = st.publicPageTitle(pg.loc)
+				}
+				fmt.Fprintf(&b, "- [%s](%s%s) ([HTML](%s%s))\n", markdownLabel(title), base, markdownPath(pg.loc), base, pg.loc)
+			}
+			b.WriteString("\n")
+		}
+		return b.String(), http.StatusOK, "", nil
+	})
 }
 
 func isBlogPath(p string) bool {
@@ -582,7 +579,7 @@ func (st *staticSite) appendBlogSitemap(pages []sitemapPage) []sitemapPage {
 			filtered = append(filtered, pg)
 		}
 	}
-	posts, _ := st.blogPosts()
+	posts, _ := st.blogSummaries()
 	for _, post := range posts {
 		if post.Status != "published" {
 			continue

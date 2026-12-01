@@ -128,7 +128,7 @@ func blogAPIError(c *gin.Context, err error) {
 // registerAdminBlogRoutes must be mounted beneath the authenticated admin group.
 func (s *server) registerAdminBlogRoutes(g *gin.RouterGroup) {
 	g.GET("/posts", func(c *gin.Context) {
-		posts, err := s.db.ListBlogPosts(true)
+		posts, err := s.db.ListBlogPostSummaries(true)
 		if err != nil {
 			blogAPIError(c, err)
 			return

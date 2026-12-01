@@ -2,6 +2,7 @@ package database
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -144,5 +145,51 @@ func TestBlogImportRollbackAndLanguageSlugIdentity(t *testing.T) {
 	conflict := sampleBlogPost("same-slug")
 	if err := db.CreateBlogPost(&conflict); !errors.Is(err, ErrBlogSlugConflict) {
 		t.Fatalf("duplicate slug: %v", err)
+	}
+}
+
+func TestBlogSummariesPaginationAndRevisionTracking(t *testing.T) {
+	db := testDatabase(t)
+	rev0 := db.BlogRevision()
+	for i := 0; i < 5; i++ {
+		p := sampleBlogPost(fmt.Sprintf("post-%d", i))
+		p.Status = "published"
+		p.CreatedAt = time.Date(2026, 12, 1, 0, i, 0, 0, time.UTC)
+		if err := db.CreateBlogPost(&p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	draft := sampleBlogPost("secret-draft")
+	draft.Status = "draft"
+	if err := db.CreateBlogPost(&draft); err != nil {
+		t.Fatal(err)
+	}
+	if db.BlogRevision() <= rev0 {
+		t.Fatalf("expected BlogRevision to advance from %d, got %d", rev0, db.BlogRevision())
+	}
+	summaries, err := db.ListBlogPostSummaries(false)
+	if err != nil || len(summaries) != 5 {
+		t.Fatalf("summaries: len=%d err=%v", len(summaries), err)
+	}
+	for _, s := range summaries {
+		if s.Content != "" || s.Title == "" {
+			t.Fatalf("expected summary without body content: %+v", s)
+		}
+	}
+	page1, total, err := db.ListPublishedBlogPage("vi", 2, 0)
+	if err != nil || total != 5 || len(page1) != 2 {
+		t.Fatalf("page1: len=%d total=%d err=%v", len(page1), total, err)
+	}
+	page3, total, err := db.ListPublishedBlogPage("vi", 2, 4)
+	if err != nil || total != 5 || len(page3) != 1 || page3[0].Slug != "post-0" {
+		t.Fatalf("page3: %+v total=%d err=%v", page3, total, err)
+	}
+	hasPub, err := db.HasPublishedBlogPost("vi", "post-2")
+	if err != nil || !hasPub {
+		t.Fatalf("HasPublishedBlogPost published: %v %v", hasPub, err)
+	}
+	hasDraft, err := db.HasPublishedBlogPost("vi", "secret-draft")
+	if err != nil || hasDraft {
+		t.Fatalf("HasPublishedBlogPost draft: %v %v", hasDraft, err)
 	}
 }
