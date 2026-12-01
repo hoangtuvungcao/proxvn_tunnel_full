@@ -320,14 +320,15 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 				return // visitor went away
 			}
 			t := html.EscapeString(target)
-			status := http.StatusBadGateway
+			// Return 503 so reverse proxies (such as Cloudflare) pass through
+			// ProxVN's branded error page instead of replacing 502/504 with their own.
+			status := http.StatusServiceUnavailable
 			title := Msg{"Local service is not responding", "Dịch vụ local không phản hồi"}
 			msg := Msg{
 				fmt.Sprintf("The tunnel is connected, but the app at <code>%s</code> on the owner's machine did not respond. Make sure it is running.", t),
 				fmt.Sprintf("Tunnel đang kết nối nhưng ứng dụng tại <code>%s</code> trên máy của chủ tunnel không phản hồi. Hãy kiểm tra ứng dụng đã chạy chưa.", t),
 			}
 			if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timeout") {
-				status = http.StatusGatewayTimeout
 				title = Msg{"Gateway timeout", "Hết thời gian chờ"}
 				msg = Msg{"The local app took too long to respond.", "Ứng dụng local phản hồi quá chậm."}
 			}
