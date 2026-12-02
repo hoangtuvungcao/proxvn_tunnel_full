@@ -139,10 +139,11 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 <link rel="alternate" hreflang="vi" href="{url_vi}">
 <link rel="alternate" hreflang="x-default" href="{url_en}">
 <meta name="theme-color" content="#f7f7f7">
-<link rel="icon" href="/favicon.svg?v={ASSET_REV}" type="image/svg+xml">
-<link rel="icon" href="/assets/img/icon-192.png?v={ASSET_REV}" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v={ASSET_REV}">
-<link rel="manifest" href="/site.webmanifest?v={ASSET_REV}">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="ProxVN">
 <meta property="og:locale" content="{"vi_VN" if LANG == "vi" else "en_US"}">
@@ -919,9 +920,9 @@ def build_manifest():
         "name": "ProxVN Tunnel", "short_name": "ProxVN", "start_url": "/", "display": "standalone",
         "id": "/", "scope": "/", "description": "HTTPS, TCP, UDP tunnels and file sharing with ProxVN.",
         "background_color": "#f7f7f7", "theme_color": "#f7f7f7", "lang": "en",
-        "icons": [{"src": f"/assets/img/icon-192.png?v={ASSET_REV}", "sizes": "192x192", "type": "image/png"},
-                  {"src": f"/assets/img/icon-512.png?v={ASSET_REV}", "sizes": "512x512", "type": "image/png"},
-                  {"src": f"/favicon.svg?v={ASSET_REV}", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 from site_en import build_en  # noqa: E402  (English content lives in site_en.py)

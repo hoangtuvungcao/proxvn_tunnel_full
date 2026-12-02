@@ -39,6 +39,16 @@ def main() -> None:
     for size in (192, 512):
         rendered = cairosvg.svg2png(bytestring=source, output_width=size, output_height=size)
         Image.open(io.BytesIO(rendered)).save(ASSETS / f"icon-{size}.png", optimize=True)
+    ico_frames = [
+        Image.open(io.BytesIO(cairosvg.svg2png(bytestring=source, output_width=s, output_height=s))).convert("RGBA")
+        for s in (48, 32, 16)
+    ]
+    ico_frames[0].save(
+        ROOT / "src/frontend/favicon.ico",
+        format="ICO",
+        append_images=ico_frames[1:],
+        sizes=[(48, 48), (32, 32), (16, 16)],
+    )
     rendered = cairosvg.svg2png(url=str(ASSETS / "og.svg"), output_width=1200, output_height=630)
     Image.open(io.BytesIO(rendered)).convert("RGB").save(ASSETS / "og.png", optimize=True)
 

@@ -194,7 +194,7 @@ class SiteGuideTests(unittest.TestCase):
                 target = unquote(parsed.path) if parsed.path else path
                 if target.startswith(("/assets/", "/bin/", "/api/", "/console", "/install")):
                     continue
-                if target in ("/favicon.svg", "/site.webmanifest"):
+                if target in ("/favicon.ico", "/favicon.svg", "/site.webmanifest"):
                     continue
                 key = self.page_key(target)
                 self.assertIn(key, self.pages, f"{path} links to missing page {href}")

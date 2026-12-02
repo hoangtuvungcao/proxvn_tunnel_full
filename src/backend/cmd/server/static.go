@@ -517,6 +517,9 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", cacheCtl)
+	if ext == ".ico" {
+		w.Header().Set("Content-Type", "image/x-icon")
+	}
 	http.ServeFile(w, r, file)
 }
 
