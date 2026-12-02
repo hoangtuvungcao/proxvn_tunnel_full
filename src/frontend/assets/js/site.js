@@ -297,48 +297,100 @@
     wrap.appendChild(card);
     document.body.style.overflow = "hidden";
     document.body.appendChild(wrap);
+    stopAdblockWatch();
     btn.focus();
+  }
+  function isAdElementBlocked(el) {
+    if (!el || !el.parentNode) return true;
+    try {
+      var cs = window.getComputedStyle(el);
+      return el.offsetHeight === 0 || cs.display === "none" || cs.visibility === "hidden";
+    } catch (e) { return false; }
+  }
+  function hasHiddenAdSlot() {
+    var slots = $$(".ad-slot.on:not(.empty)");
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i];
+      if (isAdElementBlocked(slot)) return true;
+      var ins = slot.querySelector(".adsbygoogle");
+      if (ins && !ins.hidden && ins.getAttribute("data-ad-status") !== "unfilled" && slot.getBoundingClientRect().width > 0 && isAdElementBlocked(ins)) {
+        return true;
+      }
+    }
+    return false;
   }
   function verifyAdSenseRuntime() {
     if (!window.adsbygoogle || window.adsbygoogle.loaded !== true || typeof window.google_ad_modifications !== "object") {
       showAdblockNotice();
     }
   }
+  var abWatchTimer = 0, abWatchStarted = false, abChecking = false, abLastNetCheck = 0;
+  function stopAdblockWatch() {
+    if (abWatchTimer && typeof window.clearInterval === "function") {
+      window.clearInterval(abWatchTimer);
+      abWatchTimer = 0;
+    }
+  }
   function detectAdblock(ads) {
     if (!document.body || typeof window.getComputedStyle !== "function") return;
-    var bait = document.createElement("div");
-    bait.className = "adsbox ad-banner ad-placement doubleclick pub_300x250";
-    bait.setAttribute("aria-hidden", "true");
-    bait.style.cssText = "position:fixed;left:0;bottom:0;width:300px;height:250px;opacity:0;pointer-events:none;z-index:-1;";
-    document.body.appendChild(bait);
-    setTimeout(function () {
-      var blocked = false;
-      try {
-        var cs = window.getComputedStyle(bait);
-        blocked = !bait.parentNode || bait.offsetHeight === 0 || cs.display === "none" || cs.visibility === "hidden";
-      } catch (e) {}
-      if (bait.parentNode) bait.parentNode.removeChild(bait);
-      if (blocked) { showAdblockNotice(); return; }
-      var client = ads && ads.client;
-      if (typeof window.fetch === "function" && client) {
-        window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
-          method: "GET", mode: "no-cors", cache: "no-store"
-        }).then(function () {
-          var existing = document.querySelector('script[src*="adsbygoogle.js"]');
-          if (existing) {
-            setTimeout(verifyAdSenseRuntime, 400);
-            return;
-          }
-          var s = document.createElement("script");
-          s.async = true;
-          s.crossOrigin = "anonymous";
-          s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
-          s.onload = function () { setTimeout(verifyAdSenseRuntime, 200); };
-          s.onerror = function () { showAdblockNotice(); };
-          document.head.appendChild(s);
-        }).catch(function () { showAdblockNotice(); });
-      }
-    }, 150);
+    if (document.getElementById("pv-ab-wall")) { stopAdblockWatch(); return; }
+    var client = ads && ads.client;
+
+    function checkNetwork() {
+      if (typeof window.fetch !== "function" || !client) return;
+      abLastNetCheck = Date.now();
+      window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
+        method: "GET", mode: "no-cors", cache: "no-store"
+      }).then(function () {
+        var existing = document.querySelector('script[src*="adsbygoogle.js"]');
+        if (existing) {
+          setTimeout(verifyAdSenseRuntime, 400);
+          return;
+        }
+        var s = document.createElement("script");
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
+        s.onload = function () { setTimeout(verifyAdSenseRuntime, 200); };
+        s.onerror = function () { showAdblockNotice(); stopAdblockWatch(); };
+        document.head.appendChild(s);
+      }).catch(function () { showAdblockNotice(); stopAdblockWatch(); });
+    }
+
+    function runCheck(allowNetwork) {
+      if (!document.body || document.getElementById("pv-ab-wall") || abChecking) return;
+      if (hasHiddenAdSlot()) { showAdblockNotice(); stopAdblockWatch(); return; }
+      abChecking = true;
+      var bait = document.createElement("div");
+      bait.className = "adsbox ad-banner ad-placement doubleclick pub_300x250";
+      bait.setAttribute("aria-hidden", "true");
+      bait.style.cssText = "position:fixed;left:0;bottom:0;width:300px;height:250px;opacity:0;pointer-events:none;z-index:-1;";
+      document.body.appendChild(bait);
+      setTimeout(function () {
+        abChecking = false;
+        var blocked = isAdElementBlocked(bait);
+        if (bait.parentNode) bait.parentNode.removeChild(bait);
+        if (blocked) { showAdblockNotice(); stopAdblockWatch(); return; }
+        if (allowNetwork) checkNetwork();
+      }, 150);
+    }
+
+    runCheck(true);
+    if (abWatchStarted) return;
+    abWatchStarted = true;
+
+    function recheck(minNetGapMs) {
+      if (document.getElementById("pv-ab-wall")) { stopAdblockWatch(); return; }
+      if (document.visibilityState === "hidden") return;
+      runCheck(Date.now() - abLastNetCheck >= minNetGapMs);
+    }
+    window.addEventListener("focus", function () { recheck(4000); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "hidden") recheck(4000);
+    });
+    if (typeof window.setInterval === "function") {
+      abWatchTimer = window.setInterval(function () { recheck(15000); }, 8000);
+    }
   }
   function loadAds(ads) {
     var scriptReady, observer;
