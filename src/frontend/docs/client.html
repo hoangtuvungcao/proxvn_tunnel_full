@@ -71,7 +71,7 @@
 <div class="callout"><p><b>A few words, in plain language</b></p><ul><li><b>Client:</b> The ProxVN program you install and run on your own computer. Its command is <code>proxvn</code>.</li><li><b>Local server:</b> Your website, API or game program running on your computer. Later sections may call this the app or backend; it is separate from the public ProxVN server.</li><li><b>Tunnel:</b> The connection that carries visitors’ requests through ProxVN to your running app. It does not move your project to a hosting server.</li><li><b>localhost / 127.0.0.1:</b> An address meaning “this same machine” from the program using it. It is not your public Internet address.</li><li><b>Port:</b> A number identifying which program to reach on a machine. If your page opens at <code>http://localhost:3000</code>, its local port is <code>3000</code>.</li><li><b>Config file:</b> A file of saved settings, such as the server address and port, so you do not have to type them every time.</li><li><b>API key:</b> A private code that lets ProxVN link a tunnel to your account. Keep it secret like a password; it is not the public link you send to visitors.</li></ul>
 <p><a href="/docs/glossary">Open the plain-language glossary for more terms and examples</a>.</p></div>
 <div class="callout warn"><p>Use a 9.x client with a 9.x server. Version 8.x clients cannot register with this release. A public URL does not add authentication to your own web application. Publish only services and folders you intend to expose.</p></div>
-<nav aria-label="On this page"><p><b>Contents:</b> <a href="#install">Install</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">Account</a> · <a href="#config">Configuration</a> · <a href="#self-host">Own server</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">Reconnects</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#update">Update / remove</a></p></nav>
+<nav aria-label="On this page"><p><b>Contents:</b> <a href="#install">Install</a> · <a href="#linux-packages">Linux packages</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">Account</a> · <a href="#config">Configuration</a> · <a href="#self-host">Own server</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">Reconnects</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#update">Update / remove</a></p></nav>
 
 <h2 id="install">1. Install the correct client</h2>
 <p>The installer downloads a matching executable and checks its SHA-256 against the published manifest before installing. Use HTTPS from the intended server. The scripts are available for review before execution.</p>
@@ -88,6 +88,34 @@ proxvn --help</code></pre>
 command -v proxvn
 proxvn version</code></pre>
 <p>For a normal-user Linux/macOS install in ~/.local/bin, put that export in ~/.bashrc for Bash or ~/.zshrc for Zsh. Choose the startup file for the shell you actually use.</p>
+<h3 id="linux-packages">Linux · package manager (APT, DNF, zypper)</h3>
+<p>Prefer your distribution's package manager? The signed ProxVN repository installs /usr/bin/proxvn for every user on x86-64 and ARM64 and keeps it current with proxvn-package-update.timer: every six hours it upgrades only the proxvn package, only from this repository. Choose the commands for your distribution.</p>
+<p><b>Debian · Ubuntu · Linux Mint · Pop!_OS</b></p>
+<pre><code>curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg &gt;/dev/null
+echo &quot;deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main&quot; | sudo tee /etc/apt/sources.list.d/proxvn.list &gt;/dev/null
+sudo apt update &amp;&amp; sudo apt install proxvn
+proxvn version</code></pre>
+<p><b>Fedora · RHEL · Rocky Linux · AlmaLinux</b></p>
+<pre><code>sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn
+proxvn version</code></pre>
+<p><b>openSUSE</b></p>
+<pre><code>sudo zypper addrepo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo zypper --gpg-auto-import-keys install proxvn
+proxvn version</code></pre>
+<p>Prefer a package file? Download it and install it locally; the package registers the repository, so it also updates automatically: <a href="/bin/apt/proxvn_latest_amd64.deb">.deb x86-64</a> · <a href="/bin/apt/proxvn_latest_arm64.deb">.deb ARM64</a> · <a href="/bin/rpm/proxvn-latest.x86_64.rpm">.rpm x86-64</a> · <a href="/bin/rpm/proxvn-latest.aarch64.rpm">.rpm ARM64</a>.</p>
+<pre><code><span class="cm"># Debian/Ubuntu (use the arm64 file on ARM)</span>
+curl -fsSLO https://proxvn.io.vn/bin/apt/proxvn_latest_amd64.deb
+sudo apt install ./proxvn_latest_amd64.deb
+<span class="cm"># Fedora/RHEL/openSUSE (use the aarch64 file on ARM)</span>
+curl -fsSLO https://proxvn.io.vn/bin/rpm/proxvn-latest.x86_64.rpm
+sudo dnf install ./proxvn-latest.x86_64.rpm</code></pre>
+<p>Check or control automatic package updates. A tunnel that is already running keeps its version until you restart it, so restart your own proxvn service after an upgrade. To stop automatic upgrades, set PROXVN_AUTO_UPDATE=false in /etc/default/proxvn or disable the timer.</p>
+<pre><code>systemctl list-timers proxvn-package-update.timer
+sudo systemctl start proxvn-package-update.service   # check and upgrade now
+journalctl -u proxvn-package-update.service -n 20
+sudo systemctl disable --now proxvn-package-update.timer   # stop automatic upgrades</code></pre>
+<p>Use one installation method per machine. If you used the one-line installer before, remove ~/.local/bin/proxvn (or /usr/local/bin/proxvn), because those directories usually come before /usr/bin in PATH. For a packaged client, proxvn update only points you to apt, dnf or zypper; it never replaces a file owned by the package manager.</p>
 <h3>Windows 64-bit · PowerShell</h3>
 <pre><code>$installer = Join-Path $env:TEMP &#x27;proxvn-install.ps1&#x27;
 Invoke-WebRequest -UseBasicParsing &#x27;https://__SITE_DOMAIN__/install.ps1&#x27; -OutFile $installer
@@ -367,7 +395,16 @@ Unregister-ScheduledTask -TaskName &#x27;ProxVN client&#x27; -Confirm:$false</co
 <p>Collect proxvn version, OS/architecture, the non-secret command/config, timestamp and relevant --ui=false log lines. Redact tokens, passwords, private file names and sessions/known-server state before sending diagnostics. <a href="/docs/troubleshooting">More troubleshooting</a> · <a href="/docs/cli">Full CLI flags</a>.</p>
 
 <h2 id="update">12. Update or uninstall without losing control of credentials</h2>
-<p>Record the executable path and current version, stop its service/task/foreground process, rerun the appropriate verified installer, then restart and check both version and public traffic. Windows cannot reliably replace a running executable. An installer updates only the binary; it does not restart your service or backend. Keep server and clients on compatible 9.x releases.</p>
+<p>Updates are automatic on every platform. A client installed with install.sh or install.ps1 checks the release source in the background at most every six hours while a tunnel, folder share or MCP session runs, verifies the SHA-256 of a compatible 9.x release and activates it at the next start; a running tunnel is never replaced mid-session. A Linux package is upgraded by apt, dnf or zypper through proxvn-package-update.timer instead (see <a href="#linux-packages">Linux packages</a>). Set PROXVN_AUTO_UPDATE=false to opt out of client self-updates.</p>
+<pre><code>proxvn update --check      # compare with the latest release
+proxvn update              # download, verify and install now
+proxvn update --status     # show a staged update (no network)
+proxvn update --rollback   # return to the previous client</code></pre>
+<p>A long-running service or scheduled task keeps the version it started with: restart it after an update and check both proxvn version and public traffic. Keep server and clients on compatible 9.x releases.</p>
+<p>Remove a packaged client with its package manager; APT purge or DNF/zypper remove also deletes the repository entry the package added. The steps below are for a client installed with the one-line installer.</p>
+<pre><code>sudo apt purge proxvn        # Debian/Ubuntu
+sudo dnf remove proxvn       # Fedora/RHEL
+sudo zypper remove proxvn    # openSUSE</code></pre>
 <p>For Unix uninstall, stop/disable the user service if created, then remove only the binary at the destination reported by the installer. Examples below correspond to the two usual locations; run only the one that matches command -v proxvn, after confirming it is this client.</p>
 <pre><code>command -v proxvn</code></pre>
 <p>Only if the reported location is ~/.local/bin/proxvn:</p>

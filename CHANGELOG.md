@@ -1,5 +1,21 @@
 # Changelog
 
+## 9.1.3 — 2026-12-02 — Linux packages & installer fixes
+
+Compatible with every 9.x client and server (same tunnel protocol).
+
+### Linux packages (APT, DNF, zypper)
+- New signed `.deb` and `.rpm` packages for x86-64 and ARM64, served from `https://proxvn.io.vn/bin/apt` and `/bin/rpm` (Debian, Ubuntu, Mint, Pop!_OS, Fedora, RHEL, Rocky, AlmaLinux, openSUSE). Install with `apt`, `dnf` or `zypper`, or from a downloaded package file, which registers the repository itself.
+- Real automatic updates for packaged installs: `proxvn-package-update.timer` checks every six hours and upgrades only the `proxvn` package, only from the ProxVN repository, waiting for the package-manager lock. Opt out with `PROXVN_AUTO_UPDATE=false` in `/etc/default/proxvn` or by disabling the timer; an administrator's choice survives upgrades.
+- A packaged client never replaces `/usr/bin/proxvn` itself (which would desynchronise dpkg/rpm); `proxvn update` points to the package manager instead, while `proxvn update --check` still reports new releases.
+- `scripts/linux-packages.py` builds the packages with a pinned nfpm and writes the repositories without distribution tools: APT indexes are published by hash (CDN-safe), RPM metadata uses content-addressed files, and published versions are immutable. `build-all.sh` runs it when a signing key exists.
+
+### Installer
+- `install.ps1` is ASCII-only, so `powershell -File install.ps1` works on Windows PowerShell 5.1 (UTF-8 text without a BOM was read as ANSI and broke string literals). Messages follow `PROXVN_LANG` or the Windows culture (Vietnamese or English).
+
+### Docs
+- Client guide: new Linux packages section; the update section now describes automatic updates on every platform. Download pages list the package-manager option.
+
 ## 9.1.2 — 2026-12-02 — Brand icons, SEO & Console fixes
 
 ### Brand & Icons

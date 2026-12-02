@@ -46,3 +46,11 @@ echo "checksums: bin/SHA256SUMS-client.txt, bin/SHA256SUMS-server.txt"
 # Publish discovery metadata only after every platform and web asset is built.
 # Existing version directories are immutable: changed builds need a new version.
 python3 scripts/release-manifest.py --version "$VERSION"
+
+# Signed .deb/.rpm packages and the APT/RPM repositories under bin/apt and bin/rpm.
+# The signing key lives outside the repository (see docs/UPDATES.md).
+if [ -d "${PROXVN_SIGNING_GNUPGHOME:-$HOME/.config/proxvn/package-signing}" ]; then
+  python3 scripts/linux-packages.py --version "$VERSION"
+else
+  echo "linux packages: skipped (no signing key; create one with: python3 scripts/linux-packages.py --init-key)"
+fi

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log"
+	"math"
 	"net"
 	"net/netip"
 	"os"
@@ -606,7 +607,10 @@ func (ss *systemSampler) sample() {
 		snap.HeapSys = samples[1].Value.Uint64()
 	}
 	if samples[2].Value.Kind() == metrics.KindUint64 {
-		snap.NumGC = uint32(samples[2].Value.Uint64())
+		snap.NumGC = math.MaxUint32
+		if n := samples[2].Value.Uint64(); n <= math.MaxUint32 {
+			snap.NumGC = uint32(n)
+		}
 	}
 
 	if b, err := os.ReadFile("/proc/loadavg"); err == nil {

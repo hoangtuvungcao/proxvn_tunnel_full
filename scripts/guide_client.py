@@ -38,6 +38,36 @@ Invoke-WebRequest -UseBasicParsing 'https://__SITE_DOMAIN__/install.ps1' -OutFil
 Get-Content -LiteralPath $installer
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer
 & "$env:LOCALAPPDATA\ProxVN\proxvn.exe" version"""
+    apt_install = """curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main" | sudo tee /etc/apt/sources.list.d/proxvn.list >/dev/null
+sudo apt update && sudo apt install proxvn
+proxvn version"""
+    dnf_install = """sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn
+proxvn version"""
+    zypper_install = """sudo zypper addrepo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo zypper --gpg-auto-import-keys install proxvn
+proxvn version"""
+    package_file_install = (
+        L("# Debian/Ubuntu (use the arm64 file on ARM)\n", "# Debian/Ubuntu (máy ARM dùng file arm64)\n")
+        + "curl -fsSLO https://proxvn.io.vn/bin/apt/proxvn_latest_amd64.deb\n"
+        + "sudo apt install ./proxvn_latest_amd64.deb\n"
+        + L("# Fedora/RHEL/openSUSE (use the aarch64 file on ARM)\n", "# Fedora/RHEL/openSUSE (máy ARM dùng file aarch64)\n")
+        + "curl -fsSLO https://proxvn.io.vn/bin/rpm/proxvn-latest.x86_64.rpm\n"
+        + "sudo dnf install ./proxvn-latest.x86_64.rpm"
+    )
+    package_timer = (
+        "systemctl list-timers proxvn-package-update.timer\n"
+        + "sudo systemctl start proxvn-package-update.service   " + L("# check and upgrade now", "# kiểm tra và nâng cấp ngay") + "\n"
+        + "journalctl -u proxvn-package-update.service -n 20\n"
+        + "sudo systemctl disable --now proxvn-package-update.timer   " + L("# stop automatic upgrades", "# tắt tự nâng cấp")
+    )
+    update_commands = (
+        "proxvn update --check      " + L("# compare with the latest release", "# so với bản phát hành mới nhất") + "\n"
+        + "proxvn update              " + L("# download, verify and install now", "# tải, kiểm tra và cài ngay") + "\n"
+        + "proxvn update --status     " + L("# show a staged update (no network)", "# xem bản đã tải sẵn (không dùng mạng)") + "\n"
+        + "proxvn update --rollback   " + L("# return to the previous client", "# quay lại client trước đó")
+    )
     manual_unix = L(
         "# Select exactly one filename from the table above.\n",
         "# Chọn đúng một tên file trong bảng phía trên.\n",
@@ -161,7 +191,7 @@ PY"""
 <p>{L('Keep your computer awake and connected to the Internet. Both your app and ProxVN must keep running: closing either program, shutting down or letting the computer sleep interrupts access. Installing ProxVN does not automatically start your website or game.', 'Giữ máy thức và có kết nối Internet. Cả ứng dụng của bạn lẫn ProxVN đều phải tiếp tục chạy: đóng một trong hai chương trình, tắt máy hoặc để máy ngủ sẽ làm gián đoạn truy cập. Cài ProxVN không tự khởi chạy trang web hay game giúp bạn.')}</p>
 {_plain_terms(m)}
 <div class="callout warn"><p>{L('Use a 9.x client with a 9.x server. Version 8.x clients cannot register with this release. A public URL does not add authentication to your own web application. Publish only services and folders you intend to expose.', 'Dùng client 9.x với server 9.x. Client 8.x không đăng ký được với bản server này. URL công khai không tự thêm đăng nhập cho ứng dụng web của bạn. Chỉ đưa ra Internet dịch vụ và thư mục thực sự muốn chia sẻ.')}</p></div>
-<nav aria-label="{L('On this page', 'Trong trang này')}"><p><b>{L('Contents', 'Mục lục')}:</b> <a href="#install">{L('Install', 'Cài đặt')}</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">{L('Account', 'Tài khoản')}</a> · <a href="#config">{L('Configuration', 'Cấu hình')}</a> · <a href="#self-host">{L('Own server', 'Server riêng')}</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">{L('Reconnects', 'Kết nối lại')}</a> · <a href="#troubleshooting">{L('Troubleshooting', 'Xử lý lỗi')}</a> · <a href="#update">{L('Update / remove', 'Cập nhật / gỡ')}</a></p></nav>
+<nav aria-label="{L('On this page', 'Trong trang này')}"><p><b>{L('Contents', 'Mục lục')}:</b> <a href="#install">{L('Install', 'Cài đặt')}</a> · <a href="#linux-packages">{L('Linux packages', 'Gói Linux')}</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">{L('Account', 'Tài khoản')}</a> · <a href="#config">{L('Configuration', 'Cấu hình')}</a> · <a href="#self-host">{L('Own server', 'Server riêng')}</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">{L('Reconnects', 'Kết nối lại')}</a> · <a href="#troubleshooting">{L('Troubleshooting', 'Xử lý lỗi')}</a> · <a href="#update">{L('Update / remove', 'Cập nhật / gỡ')}</a></p></nav>
 
 <h2 id="install">1. {L('Install the correct client', 'Cài đúng client cho máy của bạn')}</h2>
 <p>{L('The installer downloads a matching executable and checks its SHA-256 against the published manifest before installing. Use HTTPS from the intended server. The scripts are available for review before execution.', 'Trình cài tải đúng file chạy và kiểm tra SHA-256 theo manifest đã công bố trước khi cài. Dùng nguồn HTTPS của server bạn tin cậy. Bạn có thể đọc script trước khi chạy.')}</p>
@@ -172,6 +202,19 @@ PY"""
 <p>{L('On Linux/macOS, the installer uses ~/.local/bin for a normal user and /usr/local/bin only when run as root; it does not invoke sudo. Termux uses $PREFIX/bin. Read the reported destination. If proxvn is not found in a new shell, use its full path or add the directory to PATH:', 'Trên Linux/macOS, trình cài dùng ~/.local/bin với tài khoản thông thường và chỉ dùng /usr/local/bin khi chạy bằng root; trình cài không tự gọi sudo. Termux dùng $PREFIX/bin. Đọc đường dẫn được báo sau khi cài. Nếu mở shell mới chưa tìm được proxvn, chạy bằng đường dẫn đầy đủ hoặc thêm thư mục vào PATH:')}</p>
 {pre('export PATH="$HOME/.local/bin:$PATH"\ncommand -v proxvn\nproxvn version')}
 <p>{L('For a normal-user Linux/macOS install in ~/.local/bin, put that export in ~/.bashrc for Bash or ~/.zshrc for Zsh. Choose the startup file for the shell you actually use.', 'Với bản cài Linux/macOS tại ~/.local/bin bằng tài khoản thông thường, thêm dòng export vào ~/.bashrc nếu dùng Bash hoặc ~/.zshrc nếu dùng Zsh. Chọn đúng file khởi động của shell bạn đang dùng.')}</p>
+<h3 id="linux-packages">{L('Linux · package manager (APT, DNF, zypper)', 'Linux · trình quản lý gói (APT, DNF, zypper)')}</h3>
+<p>{L("Prefer your distribution's package manager? The signed ProxVN repository installs /usr/bin/proxvn for every user on x86-64 and ARM64 and keeps it current with proxvn-package-update.timer: every six hours it upgrades only the proxvn package, only from this repository. Choose the commands for your distribution.", 'Muốn dùng trình quản lý gói của bản phân phối? Kho ProxVN có chữ ký sẽ cài /usr/bin/proxvn cho mọi tài khoản trên x86-64 và ARM64, đồng thời tự cập nhật bằng proxvn-package-update.timer: mỗi sáu giờ chỉ nâng cấp gói proxvn và chỉ lấy từ kho này. Chọn lệnh theo bản phân phối của bạn.')}</p>
+<p><b>Debian · Ubuntu · Linux Mint · Pop!_OS</b></p>
+{pre(apt_install)}
+<p><b>Fedora · RHEL · Rocky Linux · AlmaLinux</b></p>
+{pre(dnf_install)}
+<p><b>openSUSE</b></p>
+{pre(zypper_install)}
+<p>{L('Prefer a package file? Download it and install it locally; the package registers the repository, so it also updates automatically:', 'Muốn cài từ file gói? Tải file rồi cài trực tiếp; gói tự thêm kho ProxVN nên vẫn tự cập nhật:')} <a href="/bin/apt/proxvn_latest_amd64.deb">.deb x86-64</a> · <a href="/bin/apt/proxvn_latest_arm64.deb">.deb ARM64</a> · <a href="/bin/rpm/proxvn-latest.x86_64.rpm">.rpm x86-64</a> · <a href="/bin/rpm/proxvn-latest.aarch64.rpm">.rpm ARM64</a>.</p>
+{pre(package_file_install)}
+<p>{L('Check or control automatic package updates. A tunnel that is already running keeps its version until you restart it, so restart your own proxvn service after an upgrade. To stop automatic upgrades, set PROXVN_AUTO_UPDATE=false in /etc/default/proxvn or disable the timer.', 'Kiểm tra hoặc điều khiển việc tự cập nhật gói. Tunnel đang chạy giữ phiên bản cũ cho tới khi khởi động lại, vì vậy hãy khởi động lại service proxvn của bạn sau khi nâng cấp. Muốn tắt tự nâng cấp, đặt PROXVN_AUTO_UPDATE=false trong /etc/default/proxvn hoặc tắt timer.')}</p>
+{pre(package_timer)}
+<p>{L('Use one installation method per machine. If you used the one-line installer before, remove ~/.local/bin/proxvn (or /usr/local/bin/proxvn), because those directories usually come before /usr/bin in PATH. For a packaged client, proxvn update only points you to apt, dnf or zypper; it never replaces a file owned by the package manager.', 'Mỗi máy chỉ nên dùng một cách cài. Nếu trước đó đã dùng lệnh cài một dòng, hãy xóa ~/.local/bin/proxvn (hoặc /usr/local/bin/proxvn), vì các thư mục này thường đứng trước /usr/bin trong PATH. Với client cài bằng gói, proxvn update chỉ hướng dẫn dùng apt, dnf hoặc zypper; nó không bao giờ thay file do trình quản lý gói quản lý.')}</p>
 <h3>Windows 64-bit · PowerShell</h3>
 {pre(install_windows)}
 <p>{L('The installer puts the executable in %LOCALAPPDATA%\\ProxVN\\proxvn.exe and adds that directory to your user PATH. Open a new PowerShell window, then run proxvn version and proxvn --help. The command above uses a process-only execution-policy override for the inspected installer; it does not permanently lower the machine policy. Managed-device policy can still block execution.', 'Trình cài đặt file tại %LOCALAPPDATA%\\ProxVN\\proxvn.exe và thêm thư mục này vào PATH của tài khoản. Mở PowerShell mới rồi chạy proxvn version và proxvn --help. Lệnh trên chỉ ghi đè chính sách thực thi cho tiến trình cài đã đọc; không hạ chính sách vĩnh viễn của máy. Chính sách thiết bị do tổ chức quản lý vẫn có thể chặn chạy.')}</p>
@@ -309,7 +352,11 @@ PY"""
 <p>{L('Collect proxvn version, OS/architecture, the non-secret command/config, timestamp and relevant --ui=false log lines. Redact tokens, passwords, private file names and sessions/known-server state before sending diagnostics. <a href="/docs/troubleshooting">More troubleshooting</a> · <a href="/docs/cli">Full CLI flags</a>.', 'Khi báo lỗi, gửi proxvn version, OS/kiến trúc, lệnh/cấu hình đã bỏ bí mật, thời gian và dòng log liên quan từ --ui=false. Che token, mật khẩu, tên file riêng và trạng thái phiên/kho tin cậy trước khi gửi. <a href="/docs/troubleshooting">Xử lý lỗi thêm</a> · <a href="/docs/cli">Toàn bộ flag CLI</a>.')}</p>
 
 <h2 id="update">12. {L('Update or uninstall without losing control of credentials', 'Cập nhật hoặc gỡ cài đặt và quản lý thông tin riêng')}</h2>
-<p>{L('Record the executable path and current version, stop its service/task/foreground process, rerun the appropriate verified installer, then restart and check both version and public traffic. Windows cannot reliably replace a running executable. An installer updates only the binary; it does not restart your service or backend. Keep server and clients on compatible 9.x releases.', 'Ghi lại đường dẫn binary và phiên bản, dừng service/task/tiến trình foreground, chạy lại trình cài đã kiểm tra phù hợp rồi khởi động lại, kiểm tra cả phiên bản và truy cập công khai. Windows không thể thay file đang chạy một cách ổn định. Trình cài chỉ cập nhật binary; không tự khởi động lại service hay backend. Giữ server và client ở bản 9.x tương thích.')}</p>
+<p>{L('Updates are automatic on every platform. A client installed with install.sh or install.ps1 checks the release source in the background at most every six hours while a tunnel, folder share or MCP session runs, verifies the SHA-256 of a compatible 9.x release and activates it at the next start; a running tunnel is never replaced mid-session. A Linux package is upgraded by apt, dnf or zypper through proxvn-package-update.timer instead (see <a href="#linux-packages">Linux packages</a>). Set PROXVN_AUTO_UPDATE=false to opt out of client self-updates.', 'Mọi nền tảng đều tự cập nhật. Client cài bằng install.sh hoặc install.ps1 tự kiểm tra nguồn phát hành trong nền, tối đa sáu giờ một lần khi đang chạy tunnel, chia sẻ thư mục hoặc phiên MCP; nó kiểm tra SHA-256 của bản 9.x tương thích rồi kích hoạt ở lần khởi động tiếp theo, không thay tunnel đang chạy giữa chừng. Gói Linux thì được apt, dnf hoặc zypper nâng cấp qua proxvn-package-update.timer (xem <a href="#linux-packages">gói Linux</a>). Đặt PROXVN_AUTO_UPDATE=false nếu không muốn client tự cập nhật.')}</p>
+{pre(update_commands)}
+<p>{L('A long-running service or scheduled task keeps the version it started with: restart it after an update and check both proxvn version and public traffic. Keep server and clients on compatible 9.x releases.', 'Service hoặc tác vụ chạy lâu giữ phiên bản lúc khởi động: hãy khởi động lại sau khi cập nhật rồi kiểm tra cả proxvn version và truy cập công khai. Giữ server và client ở bản 9.x tương thích.')}</p>
+<p>{L('Remove a packaged client with its package manager; APT purge or DNF/zypper remove also deletes the repository entry the package added. The steps below are for a client installed with the one-line installer.', 'Gỡ client cài bằng gói bằng chính trình quản lý gói; APT purge hoặc DNF/zypper remove cũng xóa mục kho mà gói đã thêm. Các bước phía dưới dành cho client cài bằng lệnh một dòng.')}</p>
+{pre('sudo apt purge proxvn        # Debian/Ubuntu\nsudo dnf remove proxvn       # Fedora/RHEL\nsudo zypper remove proxvn    # openSUSE')}
 <p>{L('For Unix uninstall, stop/disable the user service if created, then remove only the binary at the destination reported by the installer. Examples below correspond to the two usual locations; run only the one that matches command -v proxvn, after confirming it is this client.', 'Để gỡ trên Unix, dừng/tắt user service nếu đã tạo rồi chỉ xóa binary tại vị trí trình cài đã báo. Ví dụ dưới tương ứng hai vị trí thường dùng; chỉ chạy dòng khớp với command -v proxvn sau khi xác nhận đúng client này.')}</p>
 {pre('command -v proxvn')}
 <p>{L('Only if the reported location is ~/.local/bin/proxvn:', 'Chỉ khi vị trí được báo là ~/.local/bin/proxvn:')}</p>

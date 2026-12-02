@@ -1,0 +1,64 @@
+# nfpm configuration for the ProxVN client .deb/.rpm packages.
+# Built by scripts/linux-packages.py, which sets every ${PROXVN_*} variable.
+name: proxvn
+arch: ${PROXVN_ARCH}
+platform: linux
+version: ${PROXVN_VERSION}
+release: 1
+section: net
+priority: optional
+maintainer: ProxVN Packages <packages@proxvn.io.vn>
+vendor: ProxVN
+homepage: https://proxvn.io.vn
+license: MIT
+description: |-
+  ProxVN tunnel client
+  Publish local HTTP, TCP and UDP services and share folders through
+  ProxVN tunnels. The package keeps itself up to date from the ProxVN
+  repository through proxvn-package-update.timer; disable it with
+  PROXVN_AUTO_UPDATE=false in /etc/default/proxvn.
+recommends:
+  - ca-certificates
+contents:
+  - src: ${PROXVN_BINARY}
+    dst: /usr/bin/proxvn
+    expand: true
+    file_info: {mode: 0755}
+  - src: packaging/linux/package-update.sh
+    dst: /usr/lib/proxvn/package-update
+    file_info: {mode: 0755}
+  - src: packaging/linux/marker-deb
+    dst: /usr/lib/proxvn/package-managed
+    packager: deb
+    file_info: {mode: 0644}
+  - src: packaging/linux/marker-rpm
+    dst: /usr/lib/proxvn/package-managed
+    packager: rpm
+    file_info: {mode: 0644}
+  - src: ${PROXVN_KEYRING_GPG}
+    dst: /usr/share/proxvn/proxvn-archive-keyring.gpg
+    expand: true
+    file_info: {mode: 0644}
+  - src: ${PROXVN_KEYRING_ASC}
+    dst: /usr/share/proxvn/proxvn-archive-keyring.asc
+    expand: true
+    file_info: {mode: 0644}
+  - src: packaging/linux/proxvn-package-update.service
+    dst: /usr/lib/systemd/system/proxvn-package-update.service
+    file_info: {mode: 0644}
+  - src: packaging/linux/proxvn-package-update.timer
+    dst: /usr/lib/systemd/system/proxvn-package-update.timer
+    file_info: {mode: 0644}
+  - src: packaging/linux/default
+    dst: /etc/default/proxvn
+    type: config|noreplace
+    file_info: {mode: 0644}
+scripts:
+  postinstall: packaging/linux/postinstall.sh
+  preremove: packaging/linux/preremove.sh
+  postremove: packaging/linux/postremove.sh
+rpm:
+  summary: ProxVN tunnel client
+  group: Applications/Internet
+  signature:
+    key_file: ${PROXVN_RPM_SIGNING_KEY}

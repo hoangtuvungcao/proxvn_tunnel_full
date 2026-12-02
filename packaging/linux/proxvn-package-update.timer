@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the ProxVN repository for client package updates every six hours
+Documentation=https://proxvn.io.vn/docs/client#linux-packages
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+RandomizedDelaySec=45min
+
+[Install]
+WantedBy=timers.target

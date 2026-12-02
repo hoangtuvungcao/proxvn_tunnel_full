@@ -3,7 +3,7 @@
 <p align="center"><b>Share an app running on your computer.</b><br>Publish a web app, API, game server or folder at a public address — with the ProxVN client, or with nothing but <code>ssh</code>.</p>
 <p align="center">
 <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full/actions"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangtuvungcao/proxvn_tunnel_full/ci.yml?label=CI"></a>
-<img alt="Version" src="https://img.shields.io/badge/version-9.1.2-4f46e5">
+<img alt="Version" src="https://img.shields.io/badge/version-9.1.3-4f46e5">
 <img alt="Go" src="https://img.shields.io/badge/Go-1.26.11-00ADD8?logo=go&logoColor=white">
 <img alt="Platforms" src="https://img.shields.io/badge/client-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-0ea5e9">
 <img alt="License" src="https://img.shields.io/badge/license-non--commercial-64748b">
@@ -28,6 +28,19 @@ curl -fsSL https://proxvn.io.vn/install.sh | sh
 
 # Windows (PowerShell)
 irm https://proxvn.io.vn/install.ps1 | iex
+```
+
+Prefer a package manager on Linux? The signed repository installs `/usr/bin/proxvn` and upgrades it through `proxvn-package-update.timer` (only the `proxvn` package, only from this repository). See [Linux packages](https://proxvn.io.vn/docs/client#linux-packages) for openSUSE, `.deb`/`.rpm` files and update controls.
+
+```bash
+# Debian / Ubuntu / Mint / Pop!_OS
+curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main" | sudo tee /etc/apt/sources.list.d/proxvn.list >/dev/null
+sudo apt update && sudo apt install proxvn
+
+# Fedora / RHEL / Rocky / AlmaLinux
+sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn
 ```
 
 ```bash
@@ -119,7 +132,7 @@ Version 9 changes tunnel authentication. Upgrade the server and all HTTP, TCP an
 
 ## Updates
 
-Clients check the trusted HTTPS release source in the background every six hours and stage a verified, compatible same-major release without replacing a live tunnel. The staged client is adopted at a safe startup; `proxvn update --check`, `--status` and `--rollback` provide explicit controls. Set `PROXVN_AUTO_UPDATE=false` to opt out. Installer-managed Linux servers stage in a separate timer and apply only at a stopped/start boundary; Docker updates are intentionally image-driven. Server moves and certificate rotation are covered in the [update operations guide](docs/UPDATES.md#server-moves-and-certificate-rotation-no-client-release); see also the [server runbook](docs/OPERATIONS.md#upgrade).
+Clients check the trusted HTTPS release source in the background every six hours and stage a verified, compatible same-major release without replacing a live tunnel. The staged client is adopted at a safe startup; `proxvn update --check`, `--status` and `--rollback` provide explicit controls. Set `PROXVN_AUTO_UPDATE=false` to opt out. A Linux `.deb`/`.rpm` install never replaces itself: apt, dnf or zypper upgrades it through `proxvn-package-update.timer`. Installer-managed Linux servers stage in a separate timer and apply only at a stopped/start boundary; Docker updates are intentionally image-driven. Server moves and certificate rotation are covered in the [update operations guide](docs/UPDATES.md#server-moves-and-certificate-rotation-no-client-release); see also the [server runbook](docs/OPERATIONS.md#upgrade).
 
 ## Self-host a server
 
@@ -214,6 +227,7 @@ visitor ──TCP/UDP───────────────▶ :10000-200
 ```bash
 ./build-all.sh                 # all platforms (static, no cgo) + web bundle + checksums
 python3 scripts/build-site.py  # regenerate the website (EN at /, VI at /vi/)
+python3 scripts/linux-packages.py  # signed .deb/.rpm + APT/RPM repositories (see docs/UPDATES.md)
 cd src/backend && go test ./...
 ```
 

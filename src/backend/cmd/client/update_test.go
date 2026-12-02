@@ -279,3 +279,65 @@ func TestClientUpdateFlagValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestPackageManagedInstallNeverReplacesItself(t *testing.T) {
+	u, requests, original := clientUpdateTestInstallation(t, buildClientUpdateFixture(t, "9.0.1"))
+	u.managedBy = "deb"
+	factory := func(string) (*clientUpdater, error) { return u, nil }
+	for _, args := range [][]string{nil, {"--status"}} {
+		var out, errOut bytes.Buffer
+		if code := executeClientUpdate(context.Background(), args, &out, &errOut, factory); code != 0 {
+			t.Fatalf("%v exited %d: %s", args, code, &errOut)
+		}
+		if !strings.Contains(out.String(), "apt install --only-upgrade proxvn") {
+			t.Fatalf("%v did not point to apt: %s", args, &out)
+		}
+	}
+	var out, errOut bytes.Buffer
+	if code := executeClientUpdate(context.Background(), []string{"--rollback"}, &out, &errOut, factory); code != 1 {
+		t.Fatalf("rollback of a packaged binary exited %d", code)
+	}
+	if requests.Load() != 0 {
+		t.Fatalf("package-managed update used the network %d times", requests.Load())
+	}
+	out.Reset()
+	if code := executeClientUpdate(context.Background(), []string{"--check"}, &out, &errOut, factory); code != 0 {
+		t.Fatalf("check exited %d: %s", code, &errOut)
+	}
+	if !strings.Contains(out.String(), "9.0.1") || !strings.Contains(out.String(), "apt") {
+		t.Fatalf("check should report the release and the apt command: %s", &out)
+	}
+	if got, _ := os.ReadFile(u.target); !bytes.Equal(got, original) {
+		t.Fatal("package-managed executable was modified")
+	}
+	if _, err := os.Stat(u.stateDir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("package-managed install staged state: %v", err)
+	}
+}
+
+func TestPackageManagedByRequiresMarkerAndSystemPath(t *testing.T) {
+	dir := t.TempDir()
+	oldMarker, oldBin := packageMarkerPath, packageBinaryDir
+	t.Cleanup(func() { packageMarkerPath, packageBinaryDir = oldMarker, oldBin })
+	packageMarkerPath = filepath.Join(dir, "package-managed")
+	packageBinaryDir = filepath.Join(dir, "usr-bin")
+	target := filepath.Join(packageBinaryDir, "proxvn")
+	if got := packageManagedBy(target); got != "" {
+		t.Fatalf("missing marker reported %q", got)
+	}
+	for content, want := range map[string]string{"deb\n": "deb", "rpm": "rpm", "other": ""} {
+		if err := os.WriteFile(packageMarkerPath, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got := packageManagedBy(target)
+		if runtime.GOOS != "linux" {
+			want = ""
+		}
+		if got != want {
+			t.Fatalf("marker %q: got %q want %q", content, got, want)
+		}
+	}
+	if got := packageManagedBy(filepath.Join(dir, "home", "proxvn")); got != "" {
+		t.Fatalf("user-installed copy reported %q", got)
+	}
+}

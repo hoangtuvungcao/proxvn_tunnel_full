@@ -767,7 +767,10 @@ def build_download_vi():
 <p>Linux/macOS cần <code>curl</code>, kho chứng chỉ CA và <code>sha256sum</code> hoặc <code>shasum</code>. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils</code>. macOS thường đã có sẵn <code>curl</code> và <code>shasum</code>. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
   <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux</button><button class="tab" data-tab="mac">macOS</button><button class="tab" data-tab="win">Windows</button><button class="tab" data-tab="android">Termux</button></div>
-  <div data-panel="linux">{cmd('curl -fsSL https://__SITE_DOMAIN__/install.sh | sh')}</div>
+  <div data-panel="linux">{cmd('curl -fsSL https://__SITE_DOMAIN__/install.sh | sh')}
+  <p><b>Hoặc dùng trình quản lý gói.</b> Kho ProxVN có chữ ký cài <code>/usr/bin/proxvn</code> cho mọi tài khoản và tự nâng cấp qua <code>proxvn-package-update.timer</code>. Debian, Ubuntu, Mint, Pop!_OS:</p>{pre('curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg >/dev/null\necho "deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main" | sudo tee /etc/apt/sources.list.d/proxvn.list >/dev/null\nsudo apt update && sudo apt install proxvn')}
+  <p>Fedora, RHEL, Rocky Linux, AlmaLinux:</p>{pre('sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo\nsudo dnf install proxvn')}
+  <p>openSUSE, file <code>.deb</code>/<code>.rpm</code> và cách bật/tắt tự cập nhật: <a href="/docs/client#linux-packages">gói Linux</a>.</p></div>
   <div data-panel="mac" hidden>{cmd('curl -fsSL https://__SITE_DOMAIN__/install.sh | sh')}</div>
   <div data-panel="win" hidden>{cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}</div>
   <div data-panel="android" hidden>{pre('pkg update\npkg install curl coreutils\ncurl -fsSL https://__SITE_DOMAIN__/install.sh | sh')}</div>

@@ -1,0 +1,4 @@
+# ProxVN package settings (read by /usr/lib/proxvn/package-update).
+# false stops proxvn-package-update.timer from upgrading the proxvn package.
+# Updates can still be installed manually with apt, dnf or zypper.
+PROXVN_AUTO_UPDATE=true

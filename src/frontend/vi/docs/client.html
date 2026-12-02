@@ -71,7 +71,7 @@
 <div class="callout"><p><b>Vài từ cần biết, giải thích đơn giản</b></p><ul><li><b>Client:</b> Chương trình ProxVN bạn cài và chạy trên máy của mình; lệnh gọi là <code>proxvn</code>.</li><li><b>Server nội bộ (local server):</b> Chương trình web, API hoặc game đang chạy trên máy của bạn. Các phần nâng cao còn gọi nó là ứng dụng hoặc backend; đây không phải máy chủ ProxVN công khai.</li><li><b>Tunnel:</b> Kết nối chuyển yêu cầu của người truy cập qua ProxVN tới ứng dụng đang chạy. Nó không chuyển dự án của bạn lên một máy chủ lưu trữ khác.</li><li><b>localhost / 127.0.0.1:</b> Địa chỉ có nghĩa là “chính máy này” đối với chương trình đang dùng nó; không phải địa chỉ Internet công khai của bạn.</li><li><b>Cổng (port):</b> Con số cho biết cần kết nối tới chương trình nào trên một máy. Nếu trang mở tại <code>http://localhost:3000</code> thì cổng nội bộ là <code>3000</code>.</li><li><b>File cấu hình (config):</b> File lưu các thiết lập như địa chỉ server và cổng, để bạn không phải gõ lại mỗi lần chạy.</li><li><b>API key:</b> Mã riêng cho phép ProxVN gắn tunnel với tài khoản của bạn. Giữ kín như mật khẩu; đây không phải đường link công khai để gửi người khác.</li></ul>
 <p><a href="/vi/docs/glossary">Xem bảng giải thích thuật ngữ bằng lời dễ hiểu và ví dụ</a>.</p></div>
 <div class="callout warn"><p>Dùng client 9.x với server 9.x. Client 8.x không đăng ký được với bản server này. URL công khai không tự thêm đăng nhập cho ứng dụng web của bạn. Chỉ đưa ra Internet dịch vụ và thư mục thực sự muốn chia sẻ.</p></div>
-<nav aria-label="Trong trang này"><p><b>Mục lục:</b> <a href="#install">Cài đặt</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">Tài khoản</a> · <a href="#config">Cấu hình</a> · <a href="#self-host">Server riêng</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">Kết nối lại</a> · <a href="#troubleshooting">Xử lý lỗi</a> · <a href="#update">Cập nhật / gỡ</a></p></nav>
+<nav aria-label="Trong trang này"><p><b>Mục lục:</b> <a href="#install">Cài đặt</a> · <a href="#linux-packages">Gói Linux</a> · <a href="#manual">SHA-256</a> · <a href="#first-http">HTTP</a> · <a href="#protocols">TCP / UDP / Share</a> · <a href="#account">Tài khoản</a> · <a href="#config">Cấu hình</a> · <a href="#self-host">Server riêng</a> · <a href="#linux-service">systemd</a> · <a href="#windows-startup">Windows</a> · <a href="#reconnect">Kết nối lại</a> · <a href="#troubleshooting">Xử lý lỗi</a> · <a href="#update">Cập nhật / gỡ</a></p></nav>
 
 <h2 id="install">1. Cài đúng client cho máy của bạn</h2>
 <p>Trình cài tải đúng file chạy và kiểm tra SHA-256 theo manifest đã công bố trước khi cài. Dùng nguồn HTTPS của server bạn tin cậy. Bạn có thể đọc script trước khi chạy.</p>
@@ -88,6 +88,34 @@ proxvn --help</code></pre>
 command -v proxvn
 proxvn version</code></pre>
 <p>Với bản cài Linux/macOS tại ~/.local/bin bằng tài khoản thông thường, thêm dòng export vào ~/.bashrc nếu dùng Bash hoặc ~/.zshrc nếu dùng Zsh. Chọn đúng file khởi động của shell bạn đang dùng.</p>
+<h3 id="linux-packages">Linux · trình quản lý gói (APT, DNF, zypper)</h3>
+<p>Muốn dùng trình quản lý gói của bản phân phối? Kho ProxVN có chữ ký sẽ cài /usr/bin/proxvn cho mọi tài khoản trên x86-64 và ARM64, đồng thời tự cập nhật bằng proxvn-package-update.timer: mỗi sáu giờ chỉ nâng cấp gói proxvn và chỉ lấy từ kho này. Chọn lệnh theo bản phân phối của bạn.</p>
+<p><b>Debian · Ubuntu · Linux Mint · Pop!_OS</b></p>
+<pre><code>curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg &gt;/dev/null
+echo &quot;deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main&quot; | sudo tee /etc/apt/sources.list.d/proxvn.list &gt;/dev/null
+sudo apt update &amp;&amp; sudo apt install proxvn
+proxvn version</code></pre>
+<p><b>Fedora · RHEL · Rocky Linux · AlmaLinux</b></p>
+<pre><code>sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn
+proxvn version</code></pre>
+<p><b>openSUSE</b></p>
+<pre><code>sudo zypper addrepo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo zypper --gpg-auto-import-keys install proxvn
+proxvn version</code></pre>
+<p>Muốn cài từ file gói? Tải file rồi cài trực tiếp; gói tự thêm kho ProxVN nên vẫn tự cập nhật: <a href="/bin/apt/proxvn_latest_amd64.deb">.deb x86-64</a> · <a href="/bin/apt/proxvn_latest_arm64.deb">.deb ARM64</a> · <a href="/bin/rpm/proxvn-latest.x86_64.rpm">.rpm x86-64</a> · <a href="/bin/rpm/proxvn-latest.aarch64.rpm">.rpm ARM64</a>.</p>
+<pre><code><span class="cm"># Debian/Ubuntu (máy ARM dùng file arm64)</span>
+curl -fsSLO https://proxvn.io.vn/bin/apt/proxvn_latest_amd64.deb
+sudo apt install ./proxvn_latest_amd64.deb
+<span class="cm"># Fedora/RHEL/openSUSE (máy ARM dùng file aarch64)</span>
+curl -fsSLO https://proxvn.io.vn/bin/rpm/proxvn-latest.x86_64.rpm
+sudo dnf install ./proxvn-latest.x86_64.rpm</code></pre>
+<p>Kiểm tra hoặc điều khiển việc tự cập nhật gói. Tunnel đang chạy giữ phiên bản cũ cho tới khi khởi động lại, vì vậy hãy khởi động lại service proxvn của bạn sau khi nâng cấp. Muốn tắt tự nâng cấp, đặt PROXVN_AUTO_UPDATE=false trong /etc/default/proxvn hoặc tắt timer.</p>
+<pre><code>systemctl list-timers proxvn-package-update.timer
+sudo systemctl start proxvn-package-update.service   # kiểm tra và nâng cấp ngay
+journalctl -u proxvn-package-update.service -n 20
+sudo systemctl disable --now proxvn-package-update.timer   # tắt tự nâng cấp</code></pre>
+<p>Mỗi máy chỉ nên dùng một cách cài. Nếu trước đó đã dùng lệnh cài một dòng, hãy xóa ~/.local/bin/proxvn (hoặc /usr/local/bin/proxvn), vì các thư mục này thường đứng trước /usr/bin trong PATH. Với client cài bằng gói, proxvn update chỉ hướng dẫn dùng apt, dnf hoặc zypper; nó không bao giờ thay file do trình quản lý gói quản lý.</p>
 <h3>Windows 64-bit · PowerShell</h3>
 <pre><code>$installer = Join-Path $env:TEMP &#x27;proxvn-install.ps1&#x27;
 Invoke-WebRequest -UseBasicParsing &#x27;https://__SITE_DOMAIN__/install.ps1&#x27; -OutFile $installer
@@ -367,7 +395,16 @@ Unregister-ScheduledTask -TaskName &#x27;ProxVN client&#x27; -Confirm:$false</co
 <p>Khi báo lỗi, gửi proxvn version, OS/kiến trúc, lệnh/cấu hình đã bỏ bí mật, thời gian và dòng log liên quan từ --ui=false. Che token, mật khẩu, tên file riêng và trạng thái phiên/kho tin cậy trước khi gửi. <a href="/vi/docs/troubleshooting">Xử lý lỗi thêm</a> · <a href="/vi/docs/cli">Toàn bộ flag CLI</a>.</p>
 
 <h2 id="update">12. Cập nhật hoặc gỡ cài đặt và quản lý thông tin riêng</h2>
-<p>Ghi lại đường dẫn binary và phiên bản, dừng service/task/tiến trình foreground, chạy lại trình cài đã kiểm tra phù hợp rồi khởi động lại, kiểm tra cả phiên bản và truy cập công khai. Windows không thể thay file đang chạy một cách ổn định. Trình cài chỉ cập nhật binary; không tự khởi động lại service hay backend. Giữ server và client ở bản 9.x tương thích.</p>
+<p>Mọi nền tảng đều tự cập nhật. Client cài bằng install.sh hoặc install.ps1 tự kiểm tra nguồn phát hành trong nền, tối đa sáu giờ một lần khi đang chạy tunnel, chia sẻ thư mục hoặc phiên MCP; nó kiểm tra SHA-256 của bản 9.x tương thích rồi kích hoạt ở lần khởi động tiếp theo, không thay tunnel đang chạy giữa chừng. Gói Linux thì được apt, dnf hoặc zypper nâng cấp qua proxvn-package-update.timer (xem <a href="#linux-packages">gói Linux</a>). Đặt PROXVN_AUTO_UPDATE=false nếu không muốn client tự cập nhật.</p>
+<pre><code>proxvn update --check      # so với bản phát hành mới nhất
+proxvn update              # tải, kiểm tra và cài ngay
+proxvn update --status     # xem bản đã tải sẵn (không dùng mạng)
+proxvn update --rollback   # quay lại client trước đó</code></pre>
+<p>Service hoặc tác vụ chạy lâu giữ phiên bản lúc khởi động: hãy khởi động lại sau khi cập nhật rồi kiểm tra cả proxvn version và truy cập công khai. Giữ server và client ở bản 9.x tương thích.</p>
+<p>Gỡ client cài bằng gói bằng chính trình quản lý gói; APT purge hoặc DNF/zypper remove cũng xóa mục kho mà gói đã thêm. Các bước phía dưới dành cho client cài bằng lệnh một dòng.</p>
+<pre><code>sudo apt purge proxvn        # Debian/Ubuntu
+sudo dnf remove proxvn       # Fedora/RHEL
+sudo zypper remove proxvn    # openSUSE</code></pre>
 <p>Để gỡ trên Unix, dừng/tắt user service nếu đã tạo rồi chỉ xóa binary tại vị trí trình cài đã báo. Ví dụ dưới tương ứng hai vị trí thường dùng; chỉ chạy dòng khớp với command -v proxvn sau khi xác nhận đúng client này.</p>
 <pre><code>command -v proxvn</code></pre>
 <p>Chỉ khi vị trí được báo là ~/.local/bin/proxvn:</p>

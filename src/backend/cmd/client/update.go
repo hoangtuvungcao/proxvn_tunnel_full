@@ -38,6 +38,41 @@ type clientUpdater struct {
 	target   string
 	stateDir string
 	source   string
+	// managedBy is "deb" or "rpm" when the system package manager owns the
+	// executable; such a binary never replaces itself.
+	managedBy string
+}
+
+// The .deb and .rpm packages install this marker next to /usr/bin/proxvn.
+// dpkg/rpm track the packaged file, so self-replacement would make the
+// package database lie; proxvn-package-update.timer upgrades it instead.
+var (
+	packageMarkerPath = "/usr/lib/proxvn/package-managed"
+	packageBinaryDir  = "/usr/bin"
+)
+
+func packageManagedBy(target string) string {
+	if runtime.GOOS != "linux" || filepath.Dir(target) != packageBinaryDir {
+		return ""
+	}
+	data, err := os.ReadFile(packageMarkerPath)
+	if err != nil {
+		return ""
+	}
+	switch kind := strings.TrimSpace(string(data)); kind {
+	case "deb", "rpm":
+		return kind
+	}
+	return ""
+}
+
+func packageUpdateHint(kind string) string {
+	if kind == "deb" {
+		return T("ProxVN was installed with apt and updates automatically through proxvn-package-update.timer.\nUpdate now: sudo apt update && sudo apt install --only-upgrade proxvn",
+			"ProxVN được cài bằng apt và tự cập nhật qua proxvn-package-update.timer.\nCập nhật ngay: sudo apt update && sudo apt install --only-upgrade proxvn")
+	}
+	return T("ProxVN was installed as an RPM package and updates automatically through proxvn-package-update.timer.\nUpdate now: sudo dnf upgrade --refresh proxvn (openSUSE: sudo zypper update proxvn)",
+		"ProxVN được cài bằng gói RPM và tự cập nhật qua proxvn-package-update.timer.\nCập nhật ngay: sudo dnf upgrade --refresh proxvn (openSUSE: sudo zypper update proxvn)")
 }
 
 func newClientUpdater(source string) (*clientUpdater, error) {
@@ -72,7 +107,7 @@ func newClientUpdater(source string) (*clientUpdater, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &clientUpdater{manager: m, target: target, stateDir: stateDir, source: source}, nil
+	return &clientUpdater{manager: m, target: target, stateDir: stateDir, source: source, managedBy: packageManagedBy(target)}, nil
 }
 
 func runClientUpdate(args []string) int {
@@ -117,6 +152,18 @@ func executeClientUpdate(ctx context.Context, args []string, out, errOut io.Writ
 		fmt.Fprintf(errOut, "[update] %v\n", err)
 		return 1
 	}
+	if u.managedBy != "" && !*check {
+		if *status {
+			fmt.Fprintf(out, T("Current version: %s.\n", "Phiên bản hiện tại: %s.\n"), tunnel.Version)
+		}
+		if *rollback {
+			fmt.Fprintln(errOut, T("Roll back with the package manager, for example: sudo apt install proxvn=<version> or sudo dnf downgrade proxvn",
+				"Hạ phiên bản bằng trình quản lý gói, ví dụ: sudo apt install proxvn=<phiên-bản> hoặc sudo dnf downgrade proxvn"))
+			return 1
+		}
+		fmt.Fprintln(out, packageUpdateHint(u.managedBy))
+		return 0
+	}
 	switch {
 	case *status:
 		pending, err := u.manager.Status()
@@ -142,6 +189,9 @@ func executeClientUpdate(ctx context.Context, args []string, out, errOut io.Writ
 		}
 		if release == nil {
 			fmt.Fprintf(out, T("Version %s is current for this protocol.\n", "Phiên bản %s là mới nhất cho giao thức hiện tại.\n"), tunnel.Version)
+		} else if u.managedBy != "" {
+			fmt.Fprintf(out, T("Update available: %s → %s.\n", "Có bản cập nhật: %s → %s.\n"), tunnel.Version, release.Version)
+			fmt.Fprintln(out, packageUpdateHint(u.managedBy))
 		} else {
 			fmt.Fprintf(out, T("Update available: %s → %s. Run proxvn update to install.\n", "Có bản cập nhật: %s → %s. Chạy proxvn update để cài đặt.\n"), tunnel.Version, release.Version)
 		}
@@ -200,6 +250,9 @@ func startClientUpdates(args []string) func() {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[update] %v\n", err)
 		return noop
+	}
+	if u.managedBy != "" {
+		return noop // the package's systemd timer upgrades /usr/bin/proxvn
 	}
 	ctx, cancelActivation := context.WithTimeout(context.Background(), 15*time.Second)
 	var handedOff bool

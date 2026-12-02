@@ -15,6 +15,18 @@ and (where the platform permits) hand off to the verified binary. Use
 `PROXVN_AUTO_UPDATE=false` to opt out. `proxvn update --rollback` restores the
 previous client for subsequent invocations.
 
+A Linux client installed from the `.deb`/`.rpm` packages is owned by the
+system package manager and never replaces itself (`proxvn update` only prints
+the apt/dnf/zypper command). The package ships `proxvn-package-update.timer`,
+enabled on first installation, which runs `/usr/lib/proxvn/package-update`
+every six hours: it refreshes only the ProxVN repository and upgrades only the
+`proxvn` package, waiting for the dpkg/rpm lock. Running tunnels keep their
+executable until restarted. Opt out with `PROXVN_AUTO_UPDATE=false` in
+`/etc/default/proxvn` or `systemctl disable --now proxvn-package-update.timer`;
+an administrator's choice survives upgrades. Installing a package file by hand
+registers the signed repository (marked as package-managed, removed again on
+purge/erase), so those machines update too.
+
 An installer-managed Linux server has a separate root-owned timer that stages
 at most every six hours. Staging does not stop the service. Activation is only
 performed at a stopped/start boundary, with a matching website bundle and a
@@ -99,9 +111,25 @@ see a changed-host-key warning. Its fingerprint is shown on `/docs/ssh`.
    Windows/macOS CI jobs provide native tests; Android is compile-only here.
 3. Upload the complete `bin/releases/<version>/` directory and verify every
    copy and digest. Never mutate an existing version directory.
-4. Publish `bin/releases/stable.json` atomically only after the immutable
+4. Build the Linux packages and repositories with
+   `python3 scripts/linux-packages.py` (`build-all.sh` does this when a signing
+   key exists). Upload `bin/apt/` and `bin/rpm/` together with the release;
+   pool files and RPMs are immutable, index files are addressed by content
+   hash, and `InRelease`/`repomd.xml` are written last.
+5. Publish `bin/releases/stable.json` atomically only after the immutable
    version directory is complete. Configure the CDN to bypass cache for
    `stable.json`; immutable version assets may be cached.
+
+### Linux repository signing key
+
+`scripts/linux-packages.py --init-key` creates an RSA-4096 signing key in
+`~/.config/proxvn/package-signing` (override with
+`PROXVN_SIGNING_GNUPGHOME`; select a key with `PROXVN_SIGNING_KEY`). It signs
+APT `InRelease`/`Release.gpg`, RPM packages and `repomd.xml.asc`. Never commit
+it; back the directory up offline. Losing it means existing installs cannot
+verify new releases. To rotate, ship the new public key inside a release signed
+with the old key first: the package refreshes
+`/usr/share/keyrings/proxvn-archive-keyring.gpg` on every upgrade.
 
 No release is considered shipped by this repository until that publication
 sequence has completed. The updater changes themselves do not imply a version

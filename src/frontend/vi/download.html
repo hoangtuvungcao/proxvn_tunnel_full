@@ -68,7 +68,13 @@
 <p>Linux/macOS cần <code>curl</code>, kho chứng chỉ CA và <code>sha256sum</code> hoặc <code>shasum</code>. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils</code>. macOS thường đã có sẵn <code>curl</code> và <code>shasum</code>. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
   <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux</button><button class="tab" data-tab="mac">macOS</button><button class="tab" data-tab="win">Windows</button><button class="tab" data-tab="android">Termux</button></div>
-  <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
+  <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div>
+  <p><b>Hoặc dùng trình quản lý gói.</b> Kho ProxVN có chữ ký cài <code>/usr/bin/proxvn</code> cho mọi tài khoản và tự nâng cấp qua <code>proxvn-package-update.timer</code>. Debian, Ubuntu, Mint, Pop!_OS:</p><pre><code>curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg &gt;/dev/null
+echo &quot;deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main&quot; | sudo tee /etc/apt/sources.list.d/proxvn.list &gt;/dev/null
+sudo apt update &amp;&amp; sudo apt install proxvn</code></pre>
+  <p>Fedora, RHEL, Rocky Linux, AlmaLinux:</p><pre><code>sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn</code></pre>
+  <p>openSUSE, file <code>.deb</code>/<code>.rpm</code> và cách bật/tắt tự cập nhật: <a href="/vi/docs/client#linux-packages">gói Linux</a>.</p></div>
   <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
   <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
   <div data-panel="android" hidden><pre><code>pkg update

@@ -59,13 +59,23 @@ func scanBlogPost(row interface{ Scan(...any) error }) (*BlogPost, error) {
 	return post, nil
 }
 
-func (d *Database) listBlogPosts(columns string, includeDrafts bool) ([]BlogPost, error) {
-	query := `SELECT ` + columns + ` FROM blog_posts WHERE deleted_at IS NULL`
-	if !includeDrafts {
-		query += ` AND status = 'published'`
-	}
-	query += ` ORDER BY COALESCE(published_at, created_at) DESC, id`
-	rows, err := d.db.Query(query)
+const (
+	blogListFrom      = ` FROM blog_posts WHERE deleted_at IS NULL`
+	blogListPublished = ` AND status = 'published'`
+	blogListOrder     = ` ORDER BY COALESCE(published_at, created_at) DESC, id`
+)
+
+// Every listing query is a compile-time constant: no caller text reaches SQL.
+// Keyed by {summary, includeDrafts}.
+var blogListQueries = map[[2]bool]string{
+	{false, false}: `SELECT ` + blogPostColumns + blogListFrom + blogListPublished + blogListOrder,
+	{false, true}:  `SELECT ` + blogPostColumns + blogListFrom + blogListOrder,
+	{true, false}:  `SELECT ` + blogPostSummaryColumns + blogListFrom + blogListPublished + blogListOrder,
+	{true, true}:   `SELECT ` + blogPostSummaryColumns + blogListFrom + blogListOrder,
+}
+
+func (d *Database) listBlogPosts(summary, includeDrafts bool) ([]BlogPost, error) {
+	rows, err := d.db.Query(blogListQueries[[2]bool{summary, includeDrafts}])
 	if err != nil {
 		return nil, err
 	}
@@ -83,12 +93,12 @@ func (d *Database) listBlogPosts(columns string, includeDrafts bool) ([]BlogPost
 
 // ListBlogPosts omits deleted posts. Public consumers must pass false.
 func (d *Database) ListBlogPosts(includeDrafts bool) ([]BlogPost, error) {
-	return d.listBlogPosts(blogPostColumns, includeDrafts)
+	return d.listBlogPosts(false, includeDrafts)
 }
 
 // ListBlogPostSummaries omits article bodies so listings and sitemaps stay small.
 func (d *Database) ListBlogPostSummaries(includeDrafts bool) ([]BlogPost, error) {
-	return d.listBlogPosts(blogPostSummaryColumns, includeDrafts)
+	return d.listBlogPosts(true, includeDrafts)
 }
 
 // ListPublishedBlogPosts returns up to limit published posts (including bodies) for one language.

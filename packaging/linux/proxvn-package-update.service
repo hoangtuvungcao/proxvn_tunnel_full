@@ -1,0 +1,13 @@
+[Unit]
+Description=Upgrade the ProxVN client package from the ProxVN repository
+Documentation=https://proxvn.io.vn/docs/client#linux-packages
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/usr/lib/proxvn/package-managed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/proxvn/package-update
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min

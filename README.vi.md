@@ -3,7 +3,7 @@
 <p align="center"><b>Chia sẻ ứng dụng đang chạy trên máy của bạn.</b><br>Đưa web, API, server game hoặc thư mục ra một địa chỉ công khai — bằng ProxVN client, hoặc chỉ cần lệnh <code>ssh</code>.</p>
 <p align="center">
 <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full/actions"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangtuvungcao/proxvn_tunnel_full/ci.yml?label=CI"></a>
-<img alt="Phiên bản" src="https://img.shields.io/badge/version-9.1.2-4f46e5">
+<img alt="Phiên bản" src="https://img.shields.io/badge/version-9.1.3-4f46e5">
 <img alt="Go" src="https://img.shields.io/badge/Go-1.26.11-00ADD8?logo=go&logoColor=white">
 <img alt="Nền tảng" src="https://img.shields.io/badge/client-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-0ea5e9">
 <img alt="Giấy phép" src="https://img.shields.io/badge/license-non--commercial-64748b">
@@ -28,6 +28,19 @@ curl -fsSL https://proxvn.io.vn/install.sh | sh
 
 # Windows (PowerShell)
 irm https://proxvn.io.vn/install.ps1 | iex
+```
+
+Thích dùng trình quản lý gói trên Linux? Kho có chữ ký cài `/usr/bin/proxvn` và tự nâng cấp qua `proxvn-package-update.timer` (chỉ gói `proxvn`, chỉ từ kho này). Xem [gói Linux](https://proxvn.io.vn/vi/docs/client#linux-packages) cho openSUSE, file `.deb`/`.rpm` và cách bật/tắt tự cập nhật.
+
+```bash
+# Debian / Ubuntu / Mint / Pop!_OS
+curl -fsSL https://proxvn.io.vn/bin/apt/proxvn-archive-keyring.gpg | sudo tee /usr/share/keyrings/proxvn-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/proxvn-archive-keyring.gpg] https://proxvn.io.vn/bin/apt stable main" | sudo tee /etc/apt/sources.list.d/proxvn.list >/dev/null
+sudo apt update && sudo apt install proxvn
+
+# Fedora / RHEL / Rocky / AlmaLinux
+sudo curl -fsSLo /etc/yum.repos.d/proxvn.repo https://proxvn.io.vn/bin/rpm/proxvn.repo
+sudo dnf install proxvn
 ```
 
 ```bash
@@ -119,7 +132,7 @@ Phiên bản 9 thay đổi cơ chế xác thực tunnel. Nâng cấp server cùn
 
 ## Cập nhật
 
-Client kiểm tra nguồn phát hành HTTPS tin cậy mỗi sáu giờ, tải và xác minh bản tương thích cùng phiên bản chính, nhưng không thay tunnel đang chạy. Bản đã chuẩn bị được dùng ở lần khởi động an toàn tiếp theo; dùng `proxvn update --check`, `--status` hoặc `--rollback` để thao tác thủ công. Đặt `PROXVN_AUTO_UPDATE=false` để tắt. Server Linux cài bằng installer có timer riêng và chỉ áp dụng khi dừng/khởi động dịch vụ; Docker cập nhật bằng cách tạo lại image. Chuyển server và thay chứng chỉ: xem [hướng dẫn cập nhật](docs/UPDATES.md#server-moves-and-certificate-rotation-no-client-release) và [runbook vận hành](docs/OPERATIONS.md#upgrade).
+Client kiểm tra nguồn phát hành HTTPS tin cậy mỗi sáu giờ, tải và xác minh bản tương thích cùng phiên bản chính, nhưng không thay tunnel đang chạy. Bản đã chuẩn bị được dùng ở lần khởi động an toàn tiếp theo; dùng `proxvn update --check`, `--status` hoặc `--rollback` để thao tác thủ công. Đặt `PROXVN_AUTO_UPDATE=false` để tắt. Bản cài bằng gói `.deb`/`.rpm` không tự thay file: apt, dnf hoặc zypper nâng cấp nó qua `proxvn-package-update.timer`. Server Linux cài bằng installer có timer riêng và chỉ áp dụng khi dừng/khởi động dịch vụ; Docker cập nhật bằng cách tạo lại image. Chuyển server và thay chứng chỉ: xem [hướng dẫn cập nhật](docs/UPDATES.md#server-moves-and-certificate-rotation-no-client-release) và [runbook vận hành](docs/OPERATIONS.md#upgrade).
 
 ## Tự dựng server
 
