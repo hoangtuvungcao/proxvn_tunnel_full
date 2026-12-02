@@ -68,3 +68,5 @@ bin/client/
 bin/server/
 bin/SHA256SUMS-*.txt
 bin/releases/
+bin/apt/
+bin/rpm/
