@@ -70,6 +70,9 @@ test("analytics queues a clean page URL then waits until idle for its script", (
   assert.equal(config.page_referrer, "https://source.example/");
   assert.equal(config.allow_google_signals, false);
   assert.equal(config.allow_ad_personalization_signals, false);
+  assert.equal(config.cookie_domain, "example.com");
+  assert.equal(config.cookie_expires, 31536000);
+  assert.equal(config.cookie_flags, "SameSite=Lax;Secure");
   env.timers[0]();
   assert.equal(env.scripts.length, 1);
   assert.equal(env.scripts[0].src, "https://www.googletagmanager.com/gtag/js?id=G-ABC1234567");

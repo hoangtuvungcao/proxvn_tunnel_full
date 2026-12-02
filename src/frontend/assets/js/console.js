@@ -629,10 +629,20 @@
     try { return new URLSearchParams(location.hash.slice(q + 1)).get(name) || ""; } catch (e) { return ""; }
   }
 
+  function focusAfterPaint(el) {
+    if (!el || typeof el.focus !== "function") return;
+    if (document.readyState === "complete") {
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(function () { if (el.isConnected) el.focus(); });
+      else el.focus();
+      return;
+    }
+    window.addEventListener("load", function () { if (el.isConnected) el.focus(); }, { once: true });
+  }
+
   function renderForgotPassword() {
     app.innerHTML = authFrame(t("forgot_title"), t("forgot_sub"), '<form id="forgot-form" novalidate><div class="field"><label for="forgot-email">' + t("email") + '</label><input id="forgot-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div id="auth-message" class="err" role="status"></div><button class="btn btn-primary btn-block" type="submit">' + t("send_reset") + '</button><p class="auth-switch"><a href="#/login">' + t("auth_back_signin") + '</a></p></form>');
     var form = document.getElementById("forgot-form"), button = form.querySelector('button[type="submit"]');
-    form.querySelector("#forgot-email").focus();
+    focusAfterPaint(form.querySelector("#forgot-email"));
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       if (!form.reportValidity()) return;
@@ -654,7 +664,7 @@
     var form = document.getElementById("reset-form"), button = form.querySelector('button[type="submit"]');
     var message = form.querySelector("#auth-message");
     if (!resetToken) { message.textContent = t("reset_failed"); button.disabled = true; return; }
-    form.querySelector("#reset-password").focus();
+    focusAfterPaint(form.querySelector("#reset-password"));
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var password = form.elements.password.value;
@@ -701,7 +711,7 @@
       '<div class="auth-tools"><a href="/">' + t("back_site") + '</a><span><button type="button" class="icon-btn lang-btn" data-act="lang">' + (lang === "vi" ? "EN" : "VI") + '</button> <button type="button" class="icon-btn" data-act="theme">' + ic("moon") + "</button></span></div>" +
       "</form></div>";
     var form = app.querySelector("form");
-    form.querySelector("#u").focus();
+    focusAfterPaint(form.querySelector("#u"));
     function loadCaptcha() {
       var img = form.querySelector("#cap-img"), tok = form.querySelector("#cap-tok"), ans = form.querySelector("#cap"), rbtn = form.querySelector("#cap-refresh");
       if (!img || !tok) return;

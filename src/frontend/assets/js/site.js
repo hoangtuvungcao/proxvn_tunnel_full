@@ -471,10 +471,14 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
     window.gtag("js", new Date());
+    var pageURL = new URL(location.href);
     window.gtag("config", id, {
       anonymize_ip: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
+      cookie_domain: pageURL.hostname,
+      cookie_expires: 31536000,
+      cookie_flags: pageURL.protocol === "https:" ? "SameSite=Lax;Secure" : "SameSite=Lax",
       page_location: location.origin + location.pathname,
       page_referrer: analyticsReferrer()
     });
