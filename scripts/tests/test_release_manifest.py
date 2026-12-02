@@ -239,7 +239,9 @@ class BuildAllPublicationTests(unittest.TestCase):
             "    target.write_bytes(('compiled fixture ' + target.name).encode())\n"
         )
         go.chmod(0o755)
-        self.environment = {**os.environ, "PATH": f"{mock_bin}{os.pathsep}{os.environ['PATH']}", "SOURCE_DATE_EPOCH": "0"}
+        # Never let a test build reach the developer's real package signing key.
+        self.environment = {**os.environ, "PATH": f"{mock_bin}{os.pathsep}{os.environ['PATH']}", "SOURCE_DATE_EPOCH": "0",
+                            "PROXVN_SIGNING_GNUPGHOME": str(self.root / "no-signing-key")}
 
     def run_build(self, **environment):
         return subprocess.run(

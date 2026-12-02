@@ -225,7 +225,112 @@ def docs_nav():
     ]
 
 
+def doc_meta():
+    """The summary card every docs page starts with: (use it when, you need, you get)."""
+    return {
+        "index": (L("You are new to ProxVN and want a public link quickly.", "Bạn mới dùng ProxVN và muốn có link công khai thật nhanh."),
+                  L("A computer with Internet access and an app that already runs, for example on localhost:3000.", "Một máy có Internet và một ứng dụng đang chạy, ví dụ ở localhost:3000."),
+                  L("A public HTTPS link to your app in about a minute.", "Link HTTPS công khai tới ứng dụng của bạn trong khoảng một phút.")),
+        "glossary": (L("A word such as localhost, port, tunnel or API key is unclear.", "Bạn gặp từ lạ như localhost, port, tunnel hay API key."),
+                     L("Nothing; no installation is needed.", "Không cần gì, chưa cần cài đặt."),
+                     L("Enough background to follow every other guide.", "Đủ kiến thức nền để làm theo mọi trang hướng dẫn khác.")),
+        "client": (L("You want to install, run, update or remove the client step by step on any system.", "Bạn muốn cài, chạy, cập nhật hoặc gỡ client từng bước trên mọi hệ điều hành."),
+                   L("A terminal on the machine that runs your app; curl on Linux/macOS, PowerShell on Windows.", "Cửa sổ lệnh trên máy chạy ứng dụng; Linux/macOS cần curl, Windows dùng PowerShell."),
+                   L("A verified, self-updating client, a working tunnel and a plan for running it in the background.", "Client đã kiểm tra, tự cập nhật, tunnel chạy được và cách giữ nó chạy nền.")),
+        "cli": (L("You need to look up a command, flag, environment variable or config key.", "Bạn cần tra một lệnh, tham số, biến môi trường hoặc khóa cấu hình."),
+                L("The ProxVN client installed.", "Đã cài ProxVN client."),
+                L("The exact command line for your case.", "Đúng dòng lệnh bạn cần.")),
+        "account": (L("You want a stable web name and tunnels tied to your account.", "Bạn muốn giữ tên web cố định và quản lý tunnel theo tài khoản."),
+                    L("An email address and the client installed.", "Một địa chỉ email và client đã cài."),
+                    L("A signed-in client that can request your reserved names.", "Client đã đăng nhập và dùng được tên đã giữ chỗ.")),
+        "console": (L("You want to see and manage your tunnels in a browser.", "Bạn muốn xem và quản lý kết nối của mình trên trình duyệt."),
+                    L("A ProxVN account.", "Một tài khoản ProxVN."),
+                    L("Knowing what each Console page does and how to protect your API key.", "Biết từng trang trong Console làm gì và cách giữ an toàn API key.")),
+        "addresses": (L("Your address changed, or you want to keep the same one.", "Địa chỉ của bạn bị đổi, hoặc bạn muốn giữ nguyên địa chỉ."),
+                      L("At least one tunnel you have already run.", "Đã chạy thử ít nhất một tunnel."),
+                      L("How names and ports are assigned, kept and released.", "Hiểu cách tên và port được cấp, giữ và giải phóng.")),
+        "ssh": (L("You cannot or do not want to install anything.", "Bạn không thể hoặc không muốn cài thêm chương trình."),
+                L("The ssh command (Linux, macOS, Windows 10 and later).", "Lệnh ssh có sẵn (Linux, macOS, Windows 10 trở lên)."),
+                L("An HTTP or TCP tunnel from a single ssh command.", "Tunnel HTTP hoặc TCP chỉ bằng một lệnh ssh.")),
+        "webhook": (L("A payment gateway or online service must call an app on your machine.", "Cổng thanh toán hoặc dịch vụ bên ngoài cần gọi tới ứng dụng trên máy bạn."),
+                    L("A local webhook endpoint that runs; an account keeps the URL stable.", "Endpoint nhận webhook đang chạy local; nên có tài khoản để giữ URL cố định."),
+                    L("A stable HTTPS URL to paste into the provider's webhook settings.", "URL HTTPS cố định để dán vào phần cấu hình webhook của nhà cung cấp.")),
+        "game-server": (L("You want friends to join a game server on your machine without router setup.", "Bạn muốn bạn bè vào server game trên máy mình mà không cần mở port modem."),
+                        L("A game server running on your machine (TCP or UDP).", "Server game đang chạy trên máy bạn (TCP hoặc UDP)."),
+                        L("A host:port address your friends can connect to.", "Địa chỉ host:port để bạn bè kết nối.")),
+        "file-sharing": (L("You want someone to browse, download or edit files in a folder.", "Bạn muốn người khác xem, tải hoặc sửa file trong một thư mục."),
+                         L("A dedicated folder that contains only what you intend to share.", "Một thư mục riêng chỉ chứa file định chia sẻ."),
+                         L("A password-protected HTTPS link, also mountable as a WebDAV drive.", "Link HTTPS có mật khẩu, gắn được thành ổ đĩa WebDAV.")),
+        "mcp": (L("You want an AI agent such as Claude Code or Cursor to open tunnels for you.", "Bạn muốn AI agent như Claude Code hay Cursor tự mở tunnel."),
+                L("The ProxVN client and an AI agent that supports MCP.", "ProxVN client và một AI agent hỗ trợ MCP."),
+                L("ProxVN tools available inside your agent.", "Agent dùng được các công cụ của ProxVN.")),
+        "self-host": (L("You want to run your own ProxVN server with your domain and limits.", "Bạn muốn tự vận hành server ProxVN với tên miền và giới hạn riêng."),
+                      L("A Linux VPS (Ubuntu recommended), a domain name and root access.", "Một VPS Linux (khuyên dùng Ubuntu), tên miền và quyền root."),
+                      L("A systemd-managed server with HTTPS, backups and automatic updates.", "Server chạy bằng systemd, có HTTPS, sao lưu và tự cập nhật.")),
+        "troubleshooting": (L("ProxVN shows an error or your link does not open.", "ProxVN báo lỗi hoặc link không mở được."),
+                            L("The exact error message and the command you ran.", "Nội dung lỗi chính xác và lệnh bạn đã chạy."),
+                            L("The usual cause and the fix for each error.", "Nguyên nhân thường gặp và cách khắc phục từng lỗi.")),
+    }
+
+
+def _anchor(text, used):
+    import unicodedata
+    base = unicodedata.normalize("NFKD", text.replace("đ", "d").replace("Đ", "D"))
+    base = re.sub(r"[^a-z0-9]+", "-", base.encode("ascii", "ignore").decode().lower()).strip("-") or "section"
+    anchor, n = base, 2
+    while anchor in used:
+        anchor, n = f"{base}-{n}", n + 1
+    used.add(anchor)
+    return anchor
+
+
+def standardize_doc(slug, content):
+    """Give every docs page the same frame: title, lead, summary card, contents,
+    numbered sections and a help box. Fails the build when a page breaks it."""
+    meta = doc_meta().get(slug)
+    if meta is None:
+        sys.exit(f"build-site: docs page {slug!r} has no doc_meta() summary")
+    content = re.sub(r'<nav aria-label="(?:On this page|Trong trang này)">.*?</nav>\s*', "", content, flags=re.S)
+    h1 = re.search(r"<h1[^>]*>.*?</h1>\s*", content, re.S)
+    if not h1 or content.count("<h1") != 1:
+        sys.exit(f"build-site: docs page {slug!r} needs exactly one <h1>")
+    lead = re.compile(r'<p class="lead">.*?</p>\s*', re.S).match(content, h1.end())
+    if not lead:
+        sys.exit(f"build-site: docs page {slug!r} needs a <p class=\"lead\"> right after its <h1>")
+    used = set(re.findall(r'id="([^"]+)"', content))
+    toc = []
+
+    def number(m):
+        attrs, text = m.group(1), re.sub(r"^\s*\d+\.\s*", "", m.group(2).strip())
+        found = re.search(r'id="([^"]+)"', attrs)
+        anchor = found.group(1) if found else _anchor(html.unescape(re.sub(r"<[^>]+>", "", text)), used)
+        if not found:
+            attrs = f' id="{anchor}"' + attrs
+        toc.append((anchor, re.sub(r"<[^>]+>", "", text)))
+        return f"<h2{attrs}>{len(toc)}. {text}</h2>"
+
+    body = re.sub(r"<h2([^>]*)>(.*?)</h2>", number, content[lead.end():], flags=re.S)
+    if len(toc) < 2:
+        sys.exit(f"build-site: docs page {slug!r} needs at least two <h2> sections")
+    use, need, get = meta
+    summary = (f'<div class="doc-summary"><dl>'
+               f'<div><dt>{L("Use it when", "Dùng khi")}</dt><dd>{use}</dd></div>'
+               f'<div><dt>{L("You need", "Cần chuẩn bị")}</dt><dd>{need}</dd></div>'
+               f'<div><dt>{L("You get", "Kết quả")}</dt><dd>{get}</dd></div></dl></div>\n')
+    items = "".join(f'<li><a href="#{a}">{t}</a></li>' for a, t in toc)
+    contents = (f'<nav class="doc-toc" aria-label="{L("On this page", "Trong trang này")}">'
+                f'<p>{L("On this page", "Trong trang này")}</p><ol>{items}</ol></nav>\n')
+    links = [("/docs/troubleshooting", L("Troubleshooting", "Xử lý sự cố")),
+             ("/docs/glossary", L("Terms explained simply", "Giải thích từ ngữ")),
+             ("/docs/client", L("Complete client guide", "Hướng dẫn client đầy đủ"))]
+    links = " · ".join(f'<a href="{h}">{t}</a>' for h, t in links if h != f"/docs/{slug}")
+    help_box = (f'\n<div class="callout doc-help"><p><b>{L("Need more help?", "Cần thêm trợ giúp?")}</b> {links}. '
+                f'{L("Still stuck? <a href=\"/about\">Contact us</a> with the command you ran and the exact error.", "Vẫn chưa được? <a href=\"/about\">Liên hệ</a> kèm lệnh đã chạy và nội dung lỗi.")}</p></div>\n')
+    return content[:lead.end()] + summary + contents + body + help_box
+
+
 def docs_page(slug, title, desc, content):
+    content = standardize_doc(slug, content)
     DOCS = docs_nav()
     FLAT = [(sl, ti) for _, items in DOCS for sl, ti in items]
     nav = ""
@@ -279,7 +384,7 @@ def build_docs_vi():
 {cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}
 <p><b>Windows</b>, mở PowerShell rồi chạy:</p>
 {cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}
-<p>Xem <a href="/download">lệnh cài theo hệ điều hành</a> để chuẩn bị công cụ cần thiết, cài trên Android/Termux, kiểm tra phiên bản và xử lý khi chưa tìm thấy lệnh.</p>
+<p>Muốn dùng trình quản lý gói trên Linux (apt, dnf, zypper)? Xem <a href="/docs/client#linux-packages">gói Linux</a>. Client tự cập nhật sau khi cài, mọi cách cài đều vậy. Xem <a href="/download">lệnh cài theo hệ điều hành</a> để chuẩn bị công cụ cần thiết, cài trên Android/Termux, kiểm tra phiên bản và xử lý khi chưa tìm thấy lệnh.</p>
 <h2 id="chay">2. Chạy tunnel đầu tiên</h2>
 <p>Giả sử ứng dụng web của bạn đang chạy ở <code>localhost:3000</code>:</p>
 {cmd("proxvn http 3000")}
@@ -321,6 +426,7 @@ def build_docs_vi():
 <tr><td><code>proxvn logout</code></td><td>Xóa API key trong <code>~/.proxvn/config.json</code>; không xóa key trong biến môi trường hoặc file khác</td></tr>
 <tr><td><code>proxvn lang en|vi</code></td><td>Đổi ngôn ngữ CLI</td></tr>
 <tr><td><code>proxvn mcp</code></td><td>Chạy MCP server cho AI agent</td></tr>
+<tr><td><code>proxvn update</code></td><td>Tải, kiểm tra và cài ngay bản tương thích mới nhất. <code>--check</code> chỉ so sánh, <code>--status</code> xem bản đã tải sẵn mà không dùng mạng, <code>--rollback</code> quay lại client trước. Client cài bằng gói Linux sẽ hướng dẫn dùng apt, dnf hoặc zypper</td></tr>
 <tr><td><code>proxvn version</code></td><td>Xem phiên bản</td></tr>
 </table></div>
 <h2 id="tuy-chon">Tùy chọn</h2>
@@ -333,7 +439,8 @@ def build_docs_vi():
 <tr><td><code>--subdomain</code></td><td>ngẫu nhiên</td><td>Tên miền con mong muốn cho HTTP (3–32 ký tự a-z, 0-9, -)</td></tr>
 <tr><td><code>--host</code></td><td><code>localhost</code></td><td>Chuyển tới máy khác trong mạng LAN, ví dụ <code>192.168.1.10</code></td></tr>
 <tr><td><code>--server</code></td><td><code>tunnel.proxvn.io.vn:8882</code></td><td>Địa chỉ server tunnel; cần đặt khi tự host</td></tr>
-<tr><td><code>--cert-pin</code></td><td>tự động</td><td>Ghi đè pin chứng chỉ server. Thường không cần: server chính thức đã được ghim sẵn trong client, server tự host được ghi nhớ ở lần kết nối đầu</td></tr>
+<tr><td><code>--cert-pin</code></td><td>tự động</td><td>Ghi đè pin chứng chỉ server. Thường không cần: client lấy pin hiện hành từ địa chỉ discovery HTTPS của server và ghi nhớ server tự host trong <code>~/.proxvn/known_servers.json</code></td></tr>
+<tr><td><code>--discovery-url</code></td><td>tự động</td><td>URL HTTPS của <code>/api/public/connection</code> cung cấp địa chỉ tunnel và pin chứng chỉ, giúp client tự theo khi server chuyển máy; cũng đặt được bằng <code>discovery_url</code> trong file cấu hình hoặc <code>PROXVN_DISCOVERY_URL</code></td></tr>
 <tr><td><code>--insecure</code></td><td><code>false</code></td><td>Tắt xác minh chứng chỉ, kể cả ghim pin; chỉ dùng để thử nghiệm</td></tr>
 <tr><td><code>--id</code></td><td>tên máy</td><td>Tên hiển thị trong Console</td></tr>
 <tr><td><code>--ui=false</code></td><td><code>true</code></td><td>Tắt giao diện terminal, chỉ in log (dùng khi chạy nền)</td></tr>
@@ -341,6 +448,16 @@ def build_docs_vi():
 <tr><td><code>--file</code></td><td>tắt</td><td>Chia sẻ thư mục, tương đương <code>proxvn share &lt;thư-mục&gt;</code></td></tr>
 <tr><td><code>--permissions</code></td><td><code>rw</code></td><td><code>r</code> chỉ đọc; <code>rw</code> có ghi/xóa; <code>rwx</code> hiện có cùng thao tác file và không chạy chương trình</td></tr>
 <tr><td><code>--user</code>, <code>--pass</code></td><td><code>proxvn</code>, tự tạo</td><td>Tài khoản truy cập thư mục chia sẻ</td></tr>
+</table></div>
+<h2 id="bien-moi-truong">Biến môi trường</h2>
+<div class="table-wrap"><table>
+<tr><th>Biến</th><th>Ý nghĩa</th></tr>
+<tr><td><code>PROXVN_TOKEN</code></td><td>API key tài khoản, dùng khi không truyền <code>--token</code></td></tr>
+<tr><td><code>PROXVN_CONFIG</code></td><td>Đường dẫn file cấu hình JSON cần đọc</td></tr>
+<tr><td><code>PROXVN_LANG</code></td><td><code>en</code> hoặc <code>vi</code> cho thông báo CLI</td></tr>
+<tr><td><code>PROXVN_AUTO_UPDATE</code></td><td><code>false</code> tắt tự cập nhật nền (đặt trong <code>/etc/default/proxvn</code> thì tắt cả timer của gói Linux)</td></tr>
+<tr><td><code>PROXVN_UPDATE_SOURCE</code></td><td>Nguồn phát hành HTTPS tin cậy; mặc định <code>https://proxvn.io.vn/bin</code></td></tr>
+<tr><td><code>PROXVN_DISCOVERY_URL</code></td><td>Địa chỉ discovery, giống <code>--discovery-url</code></td></tr>
 </table></div>
 <h2 id="config">File cấu hình</h2>
 <p>ProxVN dùng file JSON đầu tiên đọc được và hợp lệ: đường dẫn <code>--config</code> chỉ định; nếu không có thì lần lượt thử <code>PROXVN_CONFIG</code>, <code>proxvn.json</code> cạnh file chạy, <code>proxvn.json</code> trong thư mục làm việc, rồi <code>~/.proxvn/config.json</code>. Các file không được gộp. Khi chỉ định <code>--config</code>, chương trình không tìm tiếp ở vị trí khác.</p>
@@ -353,7 +470,7 @@ def build_docs_vi():
   "lang": "vi",
   "token": "pvn_xxx (do proxvn login ghi vào)"
 }''')}
-<p>Thứ tự chọn pin là <code>cert_pin</code> chỉ định qua tham số/cấu hình, pin tích hợp cho server chính thức, rồi mục host:port trong <code>~/.proxvn/known_servers.json</code>. Server tự host mới được tin cậy ở lần đầu; hãy đối chiếu fingerprint SHA-256 ban đầu qua kênh đáng tin cậy khi cần xác thực độc lập.</p>
+<p>Thứ tự chọn pin là <code>cert_pin</code> chỉ định qua tham số/cấu hình, pin do địa chỉ discovery HTTPS công bố (server chính thức tự dùng <code>https://proxvn.io.vn/api/public/connection</code>), rồi mục host:port trong <code>~/.proxvn/known_servers.json</code>. Server tự host mới được tin cậy ở lần đầu; hãy đối chiếu fingerprint SHA-256 ban đầu qua kênh đáng tin cậy khi cần xác thực độc lập.</p>
 <h2 id="chay-nen">Chạy nền &amp; tự khởi động</h2>
 <h3>Linux (systemd)</h3>
 {pre('''# /etc/systemd/system/proxvn-myapp.service
@@ -571,12 +688,15 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 
     docs_page("troubleshooting", "Xử lý sự cố", "Cách xử lý các lỗi thường gặp với ProxVN: không kết nối được server, 502 local service, subdomain bị đổi, game lag, rate limit.", f"""
 <h1>Xử lý sự cố</h1>
+<p class="lead">Tìm đúng thông báo lỗi bạn gặp bên dưới và làm theo cách khắc phục. Kiểm tra theo thứ tự: ứng dụng trên máy, client ProxVN, rồi mới tới mạng và server.</p>
+<h2 id="install">Cài đặt hoặc cập nhật bị lỗi</h2>
+<ul><li><b>Gõ <code>proxvn</code> báo không tìm thấy lệnh:</b> mở cửa sổ lệnh mới. Linux/macOS chạy <code>export PATH="$HOME/.local/bin:$PATH"</code>; Windows mở PowerShell mới. Nếu cài bằng gói Linux, chương trình nằm ở <code>/usr/bin/proxvn</code>.</li><li><b>Máy chạy nhầm bản cũ:</b> <code>command -v proxvn</code> (Linux/macOS) hoặc <code>Get-Command proxvn -All</code> (Windows) cho biết bản nào đang được dùng. Chỉ giữ một cách cài trên mỗi máy.</li><li><b>Kiểm tra bản mới:</b> <code>proxvn update --check</code>; cài ngay bằng <code>proxvn update</code>. Bản cài bằng gói Linux thì dùng <code>sudo apt update &amp;&amp; sudo apt install --only-upgrade proxvn</code> hoặc <code>sudo dnf upgrade --refresh proxvn</code>.</li><li><b>apt báo lỗi chữ ký (NO_PUBKEY):</b> tải lại khóa theo <a href="/docs/client#linux-packages">hướng dẫn gói Linux</a>.</li></ul>
 <h2 id="502">Trang báo "Dịch vụ local không phản hồi" (502)</h2>
 <p>Tunnel vẫn kết nối nhưng ứng dụng trên máy bạn chưa chạy hoặc chạy ở port khác. Kiểm tra bằng <code>curl http://localhost:3000</code>. Nếu ứng dụng chỉ nghe trên <code>127.0.0.1</code> hoặc trên IP LAN, dùng <code>--host</code> cho đúng.</p>
 <h2 id="404">"Tunnel không hoạt động" (404)</h2>
 <p>Không có client nào đang giữ tên miền con đó: cửa sổ ProxVN đã bị đóng, hoặc máy đang kết nối lại. Chạy lại lệnh là xong.</p>
 <h2 id="connect">Không kết nối được server</h2>
-<ul><li>Kiểm tra mạng có chặn cổng <code>__TUNNEL_PORT__</code>/TCP ra ngoài không (một số mạng công ty chặn).</li><li>Chạy <code>proxvn version</code> và cập nhật từ trang <a href="/download">Tải về</a>; bản 9.x yêu cầu nâng cấp client và server tương ứng.</li><li>Báo "chứng chỉ server đã thay đổi": dừng lại và đối chiếu fingerprint SHA-256 mới với quản trị viên qua kênh đáng tin cậy. Nếu đã xác nhận server tự host đổi chứng chỉ, cập nhật pin chỉ định/cấu hình hoặc xóa đúng mục host:port trong <code>~/.proxvn/known_servers.json</code>. Xóa mục đã nhớ không ghi đè pin tích hợp của server chính thức; cần client mới đã xác minh hoặc <code>--cert-pin</code> đã kiểm chứng độc lập. Không bỏ qua cảnh báo bằng <code>--insecure</code>.</li></ul>
+<ul><li>Kiểm tra mạng có chặn cổng <code>__TUNNEL_PORT__</code>/TCP ra ngoài không (một số mạng công ty chặn).</li><li>Chạy <code>proxvn version</code> và cập nhật từ trang <a href="/download">Tải về</a>; bản 9.x yêu cầu nâng cấp client và server tương ứng.</li><li>Báo "chứng chỉ server đã thay đổi": dừng lại và đối chiếu fingerprint SHA-256 mới với quản trị viên qua kênh đáng tin cậy. Nếu đã xác nhận server tự host đổi chứng chỉ, cập nhật pin chỉ định/cấu hình hoặc xóa đúng mục host:port trong <code>~/.proxvn/known_servers.json</code>. Với dịch vụ chính thức, client tự tải lại pin đã công bố tại <code>/api/public/connection</code> một lần trước khi báo lỗi; nếu vẫn cảnh báo, hãy <a href="/about">liên hệ</a> thay vì ghi đè. Không bỏ qua cảnh báo bằng <code>--insecure</code>.</li></ul>
 <h2 id="subdomain">Tên miền con bị đổi sang tên ngẫu nhiên</h2>
 <p>Tên bạn yêu cầu đang được người khác dùng, đã được một tài khoản đăng ký cố định, thuộc danh sách hệ thống giữ lại, hoặc ngắn hơn 3 ký tự. <a href="/docs/account">Đăng ký tên miền cố định</a> để giữ tên lâu dài.</p>
 <h2 id="limit">"Quá số tunnel cho phép" hoặc "rate limit"</h2>

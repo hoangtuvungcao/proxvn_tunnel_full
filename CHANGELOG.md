@@ -1,5 +1,21 @@
 # Changelog
 
+## 9.1.4 — 2026-12-02 — Unified docs & console CSP fix
+
+Compatible with every 9.x client and server (same tunnel protocol).
+
+### Docs
+- Every docs page (English and Vietnamese) now follows one frame: title, one-sentence lead, a "Use it when / You need / You get" summary card, an automatic table of contents, consistently numbered sections and the same help box. The site build fails when a page breaks the frame, and `scripts/tests/test_docs_frame.py` guards it.
+- CLI reference adds `proxvn update`, `--discovery-url` and an environment-variable table; Troubleshooting gains a lead and an install/update section; Quick start links the Linux packages.
+- Corrected pages that still described a certificate pin built into the client; pins come from the HTTPS discovery endpoint.
+
+### Web
+- One dark style for every command block: one-line commands inside install tabs were white while multi-line blocks were dark. Long commands wrap instead of being cut off, and the copy button no longer leaves an empty band above the code.
+- Docs pages had no side margin on phones (`.docs` padding overrode the container gutter).
+
+### Server
+- The Console CSP allows the Cloudflare Web Analytics beacon that the CDN injects, removing the CSP violation logged on every Console visit.
+
 ## 9.1.3 — 2026-12-02 — Linux packages & installer fixes
 
 Compatible with every 9.x client and server (same tunnel protocol).

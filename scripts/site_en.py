@@ -182,7 +182,7 @@ def build_en(m):
 {cmd("curl -fsSL https://__SITE_DOMAIN__/install.sh | sh")}
 <p><b>Windows</b> (PowerShell):</p>
 {cmd("irm https://__SITE_DOMAIN__/install.ps1 | iex", "PS>")}
-<p>See the <a href="/download">installation page</a> for prerequisites, Android/Termux, command checks and PATH help.</p>
+<p>Prefer a Linux package manager (apt, dnf, zypper)? See <a href="/docs/client#linux-packages">Linux packages</a>. Every installation method updates itself afterwards. See the <a href="/download">installation page</a> for prerequisites, Android/Termux, command checks and PATH help.</p>
 <h2 id="run">2. Start your first tunnel</h2>
 <p>If your web app runs on <code>localhost:3000</code>:</p>
 {cmd("proxvn http 3000")}
@@ -209,8 +209,8 @@ def build_en(m):
 
     docs_page("cli", "CLI reference", "Every ProxVN client command, flag and config option: http, tcp, udp, share, login, lang, mcp, background services.", f"""
 <h1>CLI reference</h1>
-<p>This page is a command reference. The <a href="/docs/client">complete client guide</a> walks through installation, localhost checks, account setup, background services and removal.</p>
 <p class="lead">Everything has sensible defaults — most of the time all you need is <code>proxvn http &lt;port&gt;</code>.</p>
+<p>This page is a command reference. The <a href="/docs/client">complete client guide</a> walks through installation, localhost checks, account setup, background services and removal.</p>
 <div class="callout warn"><p><b>Upgrading from 8.x to 9.x:</b> upgrade the server and every client together. All 8.x TCP, HTTP and UDP clients are incompatible with this release. Existing Console sessions must sign in again; changing a password also invalidates that account's sessions.</p></div>
 <h2 id="commands">Commands</h2>
 <div class="table-wrap"><table>
@@ -224,6 +224,7 @@ def build_en(m):
 <tr><td><code>proxvn logout</code></td><td>Remove the key in <code>~/.proxvn/config.json</code>; environment tokens and keys in other files remain</td></tr>
 <tr><td><code>proxvn lang en|vi</code></td><td>Switch the CLI language</td></tr>
 <tr><td><code>proxvn mcp</code></td><td>Run the MCP server for AI agents</td></tr>
+<tr><td><code>proxvn update</code></td><td>Download, verify and install the latest compatible release now. <code>--check</code> only compares, <code>--status</code> shows a staged update without network access, <code>--rollback</code> restores the previous client. A client installed from the Linux packages points you to apt, dnf or zypper instead</td></tr>
 <tr><td><code>proxvn version</code></td><td>Print the version</td></tr>
 </table></div>
 <h2 id="flags">Flags</h2>
@@ -236,7 +237,8 @@ def build_en(m):
 <tr><td><code>--subdomain</code></td><td>random</td><td>Preferred HTTP subdomain (3–32 chars: a-z, 0-9, -)</td></tr>
 <tr><td><code>--host</code></td><td><code>localhost</code></td><td>Forward to another machine on your LAN, e.g. <code>192.168.1.10</code></td></tr>
 <tr><td><code>--server</code></td><td><code>tunnel.proxvn.io.vn:8882</code></td><td>Tunnel server address; set this for a self-hosted server</td></tr>
-<tr><td><code>--cert-pin</code></td><td>automatic</td><td>Override the server certificate pin. Normally not needed: official servers are pinned in the client and self-hosted servers are remembered on first connect</td></tr>
+<tr><td><code>--cert-pin</code></td><td>automatic</td><td>Override the server certificate pin. Normally not needed: the client fetches current pins from the server's HTTPS discovery endpoint and remembers self-hosted servers in <code>~/.proxvn/known_servers.json</code></td></tr>
+<tr><td><code>--discovery-url</code></td><td>automatic</td><td>HTTPS URL of <code>/api/public/connection</code> that supplies the tunnel address and certificate pins, so clients follow a server move; also <code>discovery_url</code> in the config or <code>PROXVN_DISCOVERY_URL</code></td></tr>
 <tr><td><code>--insecure</code></td><td><code>false</code></td><td>Disable certificate verification, including pinning; testing only</td></tr>
 <tr><td><code>--id</code></td><td>hostname</td><td>Display name in the Console</td></tr>
 <tr><td><code>--ui=false</code></td><td><code>true</code></td><td>Plain log output instead of the live terminal UI</td></tr>
@@ -244,6 +246,16 @@ def build_en(m):
 <tr><td><code>--file</code></td><td>off</td><td>Share a directory; equivalent to <code>proxvn share &lt;folder&gt;</code></td></tr>
 <tr><td><code>--permissions</code></td><td><code>rw</code></td><td><code>r</code> reads; <code>rw</code> also writes/deletes; <code>rwx</code> currently has the same file operations and does not execute programs</td></tr>
 <tr><td><code>--user</code>, <code>--pass</code></td><td><code>proxvn</code>, generated</td><td>Credentials for shared folders</td></tr>
+</table></div>
+<h2 id="environment">Environment variables</h2>
+<div class="table-wrap"><table>
+<tr><th>Variable</th><th>Meaning</th></tr>
+<tr><td><code>PROXVN_TOKEN</code></td><td>Account API key, used when <code>--token</code> is not given</td></tr>
+<tr><td><code>PROXVN_CONFIG</code></td><td>Path of the JSON config file to read</td></tr>
+<tr><td><code>PROXVN_LANG</code></td><td><code>en</code> or <code>vi</code> for CLI messages</td></tr>
+<tr><td><code>PROXVN_AUTO_UPDATE</code></td><td><code>false</code> stops background self-updates (in <code>/etc/default/proxvn</code> it also stops the Linux package timer)</td></tr>
+<tr><td><code>PROXVN_UPDATE_SOURCE</code></td><td>Trusted HTTPS release source; default <code>https://proxvn.io.vn/bin</code></td></tr>
+<tr><td><code>PROXVN_DISCOVERY_URL</code></td><td>Discovery endpoint, same as <code>--discovery-url</code></td></tr>
 </table></div>
 <h2 id="config">Config file</h2>
 <p>ProxVN uses the first readable, valid JSON config: an explicit <code>--config</code> path, or otherwise <code>PROXVN_CONFIG</code>, <code>proxvn.json</code> beside the binary, <code>proxvn.json</code> in the working directory, then <code>~/.proxvn/config.json</code>. Files are not merged. An explicit path disables fallback to the other locations.</p>
@@ -256,7 +268,7 @@ def build_en(m):
   "lang": "en",
   "token": "pvn_xxx (written by proxvn login)"
 }''')}
-<p>Certificate pin order is an explicit/configured <code>cert_pin</code>, then the official server's built-in pin, then the host:port entry in <code>~/.proxvn/known_servers.json</code>. A new self-hosted server is trusted on first use; independently verify its initial SHA-256 fingerprint when authenticity matters.</p>
+<p>Certificate pin order is an explicit/configured <code>cert_pin</code>, then the pins published by the HTTPS discovery endpoint (the official server uses <code>https://proxvn.io.vn/api/public/connection</code> automatically), then the host:port entry in <code>~/.proxvn/known_servers.json</code>. A new self-hosted server is trusted on first use; independently verify its initial SHA-256 fingerprint when authenticity matters.</p>
 <h2 id="background">Run in the background</h2>
 <h3>Linux (systemd)</h3>
 {pre('''# /etc/systemd/system/proxvn-myapp.service
@@ -478,12 +490,15 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 
     docs_page("troubleshooting", "Troubleshooting", "Fix common ProxVN issues: cannot connect, 502 local service errors, changed subdomains, game lag and rate limits.", f"""
 <h1>Troubleshooting</h1>
+<p class="lead">Find the message you see below and apply its fix. Check in this order: your app on the machine, the ProxVN client, then the network and server.</p>
+<h2 id="install">Installation or update problems</h2>
+<ul><li><b><code>proxvn</code>: command not found:</b> open a new terminal. On Linux/macOS run <code>export PATH="$HOME/.local/bin:$PATH"</code>; on Windows open a new PowerShell window. A Linux package installs <code>/usr/bin/proxvn</code>.</li><li><b>An old version still runs:</b> <code>command -v proxvn</code> (Linux/macOS) or <code>Get-Command proxvn -All</code> (Windows) shows which copy is used. Keep one installation method per machine.</li><li><b>Check for a newer release:</b> <code>proxvn update --check</code>; install it now with <code>proxvn update</code>. For a Linux package use <code>sudo apt update &amp;&amp; sudo apt install --only-upgrade proxvn</code> or <code>sudo dnf upgrade --refresh proxvn</code>.</li><li><b>apt reports a signature error (NO_PUBKEY):</b> download the key again as shown in <a href="/docs/client#linux-packages">Linux packages</a>.</li></ul>
 <h2 id="502">"Local service is not responding" (502)</h2>
 <p>The tunnel is connected, but your app isn't running or listens on a different port. Check with <code>curl http://localhost:3000</code>. If the app only listens on a LAN IP, use <code>--host</code>.</p>
 <h2 id="404">"Tunnel offline" (404)</h2>
 <p>No client currently holds that subdomain: the ProxVN window was closed or the client is reconnecting. Start it again.</p>
 <h2 id="connect">Cannot connect to the server</h2>
-<ul><li>Make sure outbound TCP port <code>__TUNNEL_PORT__</code> isn't blocked (some corporate networks block it).</li><li>Run <code>proxvn version</code> and update using the commands on the <a href="/download">installation page</a>; 9.x requires matching upgraded clients and server.</li><li>"Server certificate changed": stop and verify the new SHA-256 fingerprint with the operator through a trusted channel. For a confirmed self-hosted rotation, update an explicit/configured pin or remove only that host:port entry from <code>~/.proxvn/known_servers.json</code>. Deleting a remembered entry does not override an official built-in pin; use a verified replacement client or an independently verified <code>--cert-pin</code>. Do not bypass the warning with <code>--insecure</code>.</li></ul>
+<ul><li>Make sure outbound TCP port <code>__TUNNEL_PORT__</code> isn't blocked (some corporate networks block it).</li><li>Run <code>proxvn version</code> and update using the commands on the <a href="/download">installation page</a>; 9.x requires matching upgraded clients and server.</li><li>"Server certificate changed": stop and verify the new SHA-256 fingerprint with the operator through a trusted channel. For a confirmed self-hosted rotation, update an explicit/configured pin or remove only that host:port entry from <code>~/.proxvn/known_servers.json</code>. For the official service, the client reloads the published pins from <code>/api/public/connection</code> once before failing; if the warning remains, check the <a href="/about">service status</a> instead of overriding it. Do not bypass the warning with <code>--insecure</code>.</li></ul>
 <h2 id="subdomain">My subdomain changed to a random one</h2>
 <p>The name is in use, reserved by another account, a system name, or shorter than 3 characters. <a href="/docs/account">Reserve it</a> to keep it permanently.</p>
 <h2 id="limit">"Too many tunnels" or "rate limit"</h2>

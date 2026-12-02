@@ -105,6 +105,8 @@ func newStaticSite(s *server) *staticSite {
 	return st
 }
 
+const consoleCSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' wss: ws: https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
 var textExt = map[string]bool{
 	".html": true, ".css": true, ".js": true, ".json": true, ".svg": true, ".txt": true,
 	".xml": true, ".sh": true, ".ps1": true, ".webmanifest": true, ".md": true,
@@ -473,9 +475,12 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/console/", http.StatusMovedPermanently)
 		return
 	}
-	// Console SPA: strict CSP (no third-party scripts at all).
+	// Console SPA: strict CSP. The only third-party script allowed is the
+	// Cloudflare Web Analytics beacon that the CDN in front of the official
+	// site injects into every HTML response; blocking it only produced a CSP
+	// violation in the browser console on every visit.
 	if strings.HasPrefix(p, "/console/") {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", consoleCSP)
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")

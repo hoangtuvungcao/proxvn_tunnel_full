@@ -320,3 +320,23 @@ func TestReadinessDoesNotClaimAdApproval(t *testing.T) {
 	}
 	t.Fatal("missing external consent requirement")
 }
+
+func TestConsoleCSPAllowsOnlyTheCDNBeaconAsThirdPartyScript(t *testing.T) {
+	st := newTestStaticSite(t)
+	writeStaticFixture(t, st, "console/index.html", "<html><head></head><body>Console</body></html>")
+	csp := serveStatic(st, http.MethodGet, "/console/").Header().Get("Content-Security-Policy")
+	scripts := ""
+	for _, directive := range strings.Split(csp, ";") {
+		if fields := strings.Fields(directive); len(fields) > 0 && fields[0] == "script-src" {
+			scripts = strings.Join(fields[1:], " ")
+		}
+	}
+	if scripts != "'self' https://static.cloudflareinsights.com" {
+		t.Fatalf("console script-src = %q", scripts)
+	}
+	for _, forbidden := range []string{"'unsafe-inline' https://static", "'unsafe-eval'", "googletagmanager", "googlesyndication", "frame-ancestors *"} {
+		if strings.Contains(csp, forbidden) {
+			t.Fatalf("console CSP must not contain %q: %s", forbidden, csp)
+		}
+	}
+}
