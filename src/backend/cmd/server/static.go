@@ -578,22 +578,35 @@ func (st *staticSite) download(w http.ResponseWriter, r *http.Request, rel strin
 		st.notFound(w, r)
 		return
 	}
-	// The channel pointer changes when a release is published. Caching it with
-	// the immutable payloads can hide updates or mix releases at a CDN edge.
-	switch {
-	case clean == "/releases/stable.json" || strings.HasPrefix(filepath.Base(file), "SHA256SUMS-"):
-		w.Header().Set("Cache-Control", "no-store")
-	case strings.HasPrefix(clean, "/releases/"):
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	default:
-		w.Header().Set("Cache-Control", "public, max-age=3600")
-	}
+	w.Header().Set("Cache-Control", downloadCacheControl(clean))
 	w.Header().Set("X-Robots-Tag", "noindex")
 	if !strings.HasSuffix(file, ".txt") && !strings.HasSuffix(file, ".json") && !strings.HasSuffix(file, ".example") {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filepath.Base(file)))
 	}
 	http.ServeFile(w, r, file)
+}
+
+// downloadCacheControl separates content-addressed or versioned files, which
+// never change once published, from names whose content changes with every
+// release. A CDN copy of a mutable name that outlives a release serves stale
+// repository indexes, or an installer binary that no longer matches the
+// SHA256SUMS published beside it, so those are revalidated on every request
+// (Cloudflare does not store no-cache responses; clients get cheap 304s).
+func downloadCacheControl(clean string) string {
+	base := path.Base(clean)
+	switch {
+	case clean == "/releases/stable.json" || strings.HasPrefix(base, "SHA256SUMS-"):
+		return "no-store"
+	case strings.HasPrefix(clean, "/releases/"),
+		strings.HasPrefix(clean, "/apt/pool/"),
+		strings.HasPrefix(clean, "/apt/dists/") && strings.Contains(clean, "/by-hash/"),
+		strings.HasPrefix(clean, "/rpm/") && strings.Contains(clean, "/repodata/") && !strings.HasPrefix(base, "repomd.xml"),
+		strings.HasPrefix(clean, "/rpm/") && strings.HasSuffix(base, ".rpm") && !strings.HasPrefix(base, "proxvn-latest."):
+		return "public, max-age=31536000, immutable"
+	default:
+		return "no-cache"
+	}
 }
 
 // regularFileWithin checks the resolved path as well as the lexical path, so

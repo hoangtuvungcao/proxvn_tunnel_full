@@ -117,8 +117,14 @@ see a changed-host-key warning. Its fingerprint is shown on `/docs/ssh`.
    pool files and RPMs are immutable, index files are addressed by content
    hash, and `InRelease`/`repomd.xml` are written last.
 5. Publish `bin/releases/stable.json` atomically only after the immutable
-   version directory is complete. Configure the CDN to bypass cache for
-   `stable.json`; immutable version assets may be cached.
+   version directory is complete. The server marks every download by
+   mutability: `stable.json` and `SHA256SUMS-*` are `no-store`; versioned or
+   content-addressed files (`releases/<ver>/`, `apt/pool/`, `by-hash/`,
+   versioned `.rpm`, hashed RPM metadata) are cached for a year; every other
+   name (installer binaries, `InRelease`, `Packages`, `repomd.xml`, keys,
+   `*latest*` aliases) is `no-cache`, so a CDN never serves a stale copy after
+   a release. Do not add CDN rules that override origin cache headers for
+   `/bin/`.
 
 ### Linux repository signing key
 

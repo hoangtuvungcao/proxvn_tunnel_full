@@ -17,7 +17,7 @@ func TestReleaseChannelIsFreshAndVersionedDownloadsAreImmutable(t *testing.T) {
 		{"SHA256SUMS-client.txt", "no-store"},
 		{"releases/9.1.0/client/proxvn-linux-amd64", "public, max-age=31536000, immutable"},
 		{"releases/9.1.0/manifest.json", "public, max-age=31536000, immutable"},
-		{"client/proxvn-linux-amd64", "public, max-age=3600"},
+		{"client/proxvn-linux-amd64", "no-cache"}, // mutable name: must not outlive a release at a CDN
 	} {
 		file := filepath.Join(st.binDir, filepath.FromSlash(tt.path))
 		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {

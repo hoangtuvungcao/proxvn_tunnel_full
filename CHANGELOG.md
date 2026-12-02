@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.1.5 — 2026-12-02 — CDN-safe download caching
+
+Compatible with every 9.x client and server (same tunnel protocol).
+
+### Server
+- Downloads under `/bin/` are now cached by mutability. Versioned and content-addressed files (`releases/<ver>/`, `apt/pool/`, `by-hash/`, versioned `.rpm`, hashed RPM metadata) stay cacheable for a year; names whose content changes with each release (installer binaries, `InRelease`, `Packages`, `repomd.xml`, keys, `*latest*` aliases) are `no-cache`. Previously every name was `max-age=3600`, so Cloudflare kept serving the old APT/DNF indexes for up to an hour after a release, and an installer could fetch a cached binary that no longer matched the fresh `SHA256SUMS`.
+
 ## 9.1.4 — 2026-12-02 — Unified docs & console CSP fix
 
 Compatible with every 9.x client and server (same tunnel protocol).

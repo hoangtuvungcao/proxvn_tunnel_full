@@ -340,3 +340,32 @@ func TestConsoleCSPAllowsOnlyTheCDNBeaconAsThirdPartyScript(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloadCacheControlNeverLetsACDNKeepMutableNames(t *testing.T) {
+	immutable := "public, max-age=31536000, immutable"
+	for clean, want := range map[string]string{
+		"/releases/stable.json":                                                         "no-store",
+		"/SHA256SUMS-client.txt":                                                        "no-store",
+		"/releases/9.1.4/client/proxvn-linux-amd64":                                     immutable,
+		"/releases/9.1.4/manifest.json":                                                 immutable,
+		"/apt/pool/main/p/proxvn/proxvn_9.1.4_amd64.deb":                                immutable,
+		"/apt/dists/stable/main/binary-amd64/by-hash/SHA256/" + strings.Repeat("a", 64): immutable,
+		"/rpm/x86_64/proxvn-9.1.4-1.x86_64.rpm":                                         immutable,
+		"/rpm/x86_64/repodata/" + strings.Repeat("b", 64) + "-primary.xml.gz":           immutable,
+		// Names whose content changes with each release.
+		"/client/proxvn-linux-amd64":                      "no-cache",
+		"/server/proxvn-web.tar.gz":                       "no-cache",
+		"/apt/dists/stable/InRelease":                     "no-cache",
+		"/apt/dists/stable/main/binary-amd64/Packages.gz": "no-cache",
+		"/apt/proxvn_latest_amd64.deb":                    "no-cache",
+		"/apt/proxvn-archive-keyring.gpg":                 "no-cache",
+		"/rpm/x86_64/repodata/repomd.xml":                 "no-cache",
+		"/rpm/x86_64/repodata/repomd.xml.asc":             "no-cache",
+		"/rpm/proxvn-latest.x86_64.rpm":                   "no-cache",
+		"/rpm/proxvn.repo":                                "no-cache",
+	} {
+		if got := downloadCacheControl(clean); got != want {
+			t.Errorf("%s: Cache-Control %q, want %q", clean, got, want)
+		}
+	}
+}
