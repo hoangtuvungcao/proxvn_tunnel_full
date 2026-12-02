@@ -38,7 +38,9 @@ try {
     throw ((L 'SHA-256 checksum for {0} is missing or invalid' 'Checksum SHA-256 cho {0} b\u1ecb thi\u1ebfu ho\u1eb7c kh\u00f4ng h\u1ee3p l\u1ec7') -f $file)
   }
   $want = $Matches['hash'].ToLowerInvariant()
-  Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 300 -Uri "$base/bin/client/$file" -OutFile $download
+  # The expected hash in the query gives every release its own URL, so a CDN
+  # copy of the previous binary can never be served against the new checksums.
+  Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 300 -Uri "$base/bin/client/${file}?sha256=$want" -OutFile $download
   $got = (Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($want -ne $got) { throw (L 'Checksum mismatch - the download may be corrupted' 'Checksum kh\u00f4ng kh\u1edbp - file t\u1ea3i v\u1ec1 c\u00f3 th\u1ec3 b\u1ecb h\u1ecfng') }
   Write-Host (L '  SHA-256 checksum verified' '  \u0110\u00e3 ki\u1ec3m tra checksum SHA-256')

@@ -182,6 +182,20 @@ class InstallerTests(InstallerFixtures):
         result = self.run_script("install.sh")
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_downloads_are_tied_to_the_published_checksums(self):
+        # A CDN copy of the previous release must never be fetched against the
+        # new SHA256SUMS: every payload URL carries a release-specific query.
+        self.assertEqual(self.run_script("install.sh").returncode, 0)
+        client_calls = [line for line in self.log.read_text().splitlines() if "/bin/client/" in line]
+        self.assertTrue(client_calls)
+        for line in client_calls:
+            self.assertRegex(line, r"/bin/client/proxvn-[a-z0-9-]+\?sha256=[0-9a-f]{64}\b")
+        self.log.unlink()
+        self.run_server()
+        for line in self.log.read_text().splitlines():
+            if "/bin/client/" in line or "/bin/server/" in line:
+                self.assertRegex(line, r"\?rev=[0-9a-f]{16}\b")
+
     def test_server_verifies_every_client_before_first_installation_write(self):
         result = self.run_server()
         self.assertEqual(result.returncode, 77, result.stdout)
@@ -408,6 +422,7 @@ class PowerShellInstallerTests(InstallerFixtures):
             if (-not $PSBoundParameters.ContainsKey('MaximumRedirection') -or $MaximumRedirection -ne 0) {
               throw 'HTTPS redirect protection is required'
             }
+            if ($OutFile -and $Uri -notmatch '\?sha256=[0-9a-f]{64}$') { throw 'binary URL must carry its checksum' }
             $source = Join-Path $env:MOCK_RELEASE ([Uri]$Uri).AbsolutePath.TrimStart('/')
             if (-not (Test-Path -LiteralPath $source)) { throw [Net.WebException]::new('fixture not found') }
             if ($OutFile) { Copy-Item -LiteralPath $source -Destination $OutFile }

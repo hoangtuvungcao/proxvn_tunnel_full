@@ -56,7 +56,9 @@ want=$(awk -v name="$file" '
   }
   END { if (count != 1) exit 1; print hash }
 ' "$tmp/sums") || die "checksum SHA-256 cho $file bị thiếu hoặc không hợp lệ"
-download "$url" "$tmp/proxvn" || die "không tải được $url"
+# The expected hash in the query gives every release its own URL, so a CDN
+# copy of the previous binary can never be served against the new checksums.
+download "$url?sha256=$want" "$tmp/proxvn" || die "không tải được $url"
 got=$(hash_file "$tmp/proxvn")
 [ "$want" = "$got" ] || die "checksum không khớp — file tải về có thể bị hỏng"
 say "Đã kiểm tra checksum SHA-256"

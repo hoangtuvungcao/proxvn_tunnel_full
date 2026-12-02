@@ -173,16 +173,19 @@ else
   command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; }
   command -v sha256sum >/dev/null || die "Cần sha256sum để kiểm tra file tải về"
   download "$SOURCE/bin/SHA256SUMS-server.txt" "$tmp/server.sums" || die "Không tải được checksum server"
-  download "$SOURCE/bin/server/proxvn-server-linux-$ARCH" "$tmp/proxvn-server" || die "Không tải được server binary"
+  # Tie every download URL to this release's checksums so a CDN copy of an
+  # older file can never be served against them.
+  rev=$(sha256sum "$tmp/server.sums" | cut -c1-16)
+  download "$SOURCE/bin/server/proxvn-server-linux-$ARCH?rev=$rev" "$tmp/proxvn-server" || die "Không tải được server binary"
   verify_sha256 "$tmp/server.sums" "proxvn-server-linux-$ARCH" "$tmp/proxvn-server"
-  download "$SOURCE/bin/server/proxvn-web.tar.gz" "$tmp/web.tgz" || die "Không tải được giao diện web"
+  download "$SOURCE/bin/server/proxvn-web.tar.gz?rev=$rev" "$tmp/web.tgz" || die "Không tải được giao diện web"
   verify_sha256 "$tmp/server.sums" proxvn-web.tar.gz "$tmp/web.tgz"
   extract_web "$tmp/web.tgz" "$tmp/frontend"
   if [ "$CLIENTS" = 1 ]; then
     mkdir -p "$tmp/bin/client"
     download "$SOURCE/bin/SHA256SUMS-client.txt" "$tmp/bin/SHA256SUMS-client.txt" || die "Không tải được checksum client"
     for f in proxvn-linux-amd64 proxvn-linux-arm64 proxvn-darwin-amd64 proxvn-darwin-arm64 proxvn-windows-amd64.exe proxvn-android-arm64; do
-      download "$SOURCE/bin/client/$f" "$tmp/bin/client/$f" || die "Không tải được $f"
+      download "$SOURCE/bin/client/$f?rev=$rev" "$tmp/bin/client/$f" || die "Không tải được $f"
       verify_sha256 "$tmp/bin/SHA256SUMS-client.txt" "$f" "$tmp/bin/client/$f"
     done
   fi
