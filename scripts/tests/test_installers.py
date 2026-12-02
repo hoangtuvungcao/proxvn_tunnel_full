@@ -456,6 +456,27 @@ class PowerShellInstallerTests(InstallerFixtures):
     def test_powershell_requires_https_source(self):
         self.assert_rejected(self.run_powershell(PROXVN_BASE="http://release.invalid"))
 
+    def test_powershell_messages_follow_language(self):
+        vietnamese = self.run_powershell(PROXVN_LANG="vi_VN")
+        self.assertEqual(vietnamese.returncode, 0, vietnamese.stdout)
+        self.assertIn("Đã kiểm tra checksum SHA-256", vietnamese.stdout)
+        self.assertIn("Tài liệu: https://release.invalid/docs/", vietnamese.stdout)
+        english = self.run_powershell(PROXVN_LANG="en")
+        self.assertEqual(english.returncode, 0, english.stdout)
+        self.assertIn("SHA-256 checksum verified", english.stdout)
+        self.assertNotIn("\\u", english.stdout + vietnamese.stdout)
+
+
+class PowerShellEncodingTests(unittest.TestCase):
+    def test_windows_installer_is_ascii(self):
+        # Windows PowerShell 5.1 reads BOM-less scripts with the ANSI code page,
+        # so `powershell -File install.ps1` breaks on any UTF-8 text. ASCII also
+        # avoids a stray U+FEFF when the script is piped through `irm | iex`.
+        data = (ROOT / "src/frontend/install.ps1").read_bytes()
+        self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        bad = sorted({i + 1 for i, line in enumerate(data.splitlines()) if any(b > 0x7F for b in line)})
+        self.assertEqual(bad, [], "install.ps1 must stay ASCII-only; use \\uXXXX escapes with L")
+
 
 if __name__ == "__main__":
     unittest.main()

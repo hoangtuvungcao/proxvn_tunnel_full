@@ -20,11 +20,11 @@ import (
 )
 
 type Database struct {
-	db            *sql.DB
-	backgroundCtx context.Context
-	cancel        context.CancelFunc
-	backgroundMu  sync.Mutex
-	backgroundWG  sync.WaitGroup
+	db              *sql.DB
+	backgroundCtx   context.Context
+	cancel          context.CancelFunc
+	backgroundMu    sync.Mutex
+	backgroundWG    sync.WaitGroup
 	closed          bool
 	closeOnce       sync.Once
 	closeErr        error
