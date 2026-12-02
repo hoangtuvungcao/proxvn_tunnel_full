@@ -13,7 +13,7 @@ import (
 
 // Version 9 requires owner-authenticated proxy callbacks and authenticated UDP
 // routing/control packets. These wire changes require matching peer majors.
-const Version = "9.1.1"
+const Version = "9.1.2"
 
 var (
 	ErrIncompatibleVersion = errors.New("incompatible tunnel protocol")

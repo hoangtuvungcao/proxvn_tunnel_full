@@ -3,7 +3,7 @@
 <p align="center"><b>Chia sẻ ứng dụng đang chạy trên máy của bạn.</b><br>Đưa web, API, server game hoặc thư mục ra một địa chỉ công khai — bằng ProxVN client, hoặc chỉ cần lệnh <code>ssh</code>.</p>
 <p align="center">
 <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full/actions"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangtuvungcao/proxvn_tunnel_full/ci.yml?label=CI"></a>
-<img alt="Phiên bản" src="https://img.shields.io/badge/version-9.1.1-4f46e5">
+<img alt="Phiên bản" src="https://img.shields.io/badge/version-9.1.2-4f46e5">
 <img alt="Go" src="https://img.shields.io/badge/Go-1.26.11-00ADD8?logo=go&logoColor=white">
 <img alt="Nền tảng" src="https://img.shields.io/badge/client-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-0ea5e9">
 <img alt="Giấy phép" src="https://img.shields.io/badge/license-non--commercial-64748b">

@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.1.2 — 2026-12-02 — Brand icons, SEO & Console fixes
+
+### Brand & Icons
+- Replaced remaining legacy Windows `.ico` and `rsrc_windows.syso` resources for both client and server binaries with the canonical monochrome black ProxVN mark, and added multi-size `/favicon.ico` (`48x48`, `32x32`, `16x16`) with stable unversioned icon/manifest URLs.
+
+### Web & Security
+- Deferred Google Analytics loader to `5800 ms` with improved AdBlock re-enable detection, added `COOP` and `HSTS` preload headers, LRU caching, full admin/blog pagination, and TOTP 2FA support.
+
 ## 9.1.1 — 2026-12-01 — Console
 
 ### Fixed
