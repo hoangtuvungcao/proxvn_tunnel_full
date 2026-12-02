@@ -76,15 +76,14 @@
 <h2 id="install">1. Cài đúng client cho máy của bạn</h2>
 <p>Trình cài tải đúng file chạy và kiểm tra SHA-256 theo manifest đã công bố trước khi cài. Dùng nguồn HTTPS của server bạn tin cậy. Bạn có thể đọc script trước khi chạy.</p>
 <h3>Linux / macOS</h3>
-<p>Cần curl (hoặc wget để trình cài tải file), kho chứng chỉ CA, sha256sum hoặc shasum và less để đọc script bên dưới. Trên Debian/Ubuntu, cài công cụ bằng lệnh dưới trước. macOS thường đã có curl, shasum và less; không chạy apt-get trên macOS. Nếu chưa có less, đọc /tmp/proxvn-install.sh bằng cat hoặc trình soạn thảo văn bản trước khi chạy sh.</p>
+<p>Cần curl (hoặc wget để trình cài tải file), kho chứng chỉ CA và sha256sum hoặc shasum. Trên Debian/Ubuntu, cài công cụ bằng lệnh dưới trước. macOS thường đã có sẵn curl và shasum; không chạy apt-get trên macOS. Nếu muốn đọc script trước khi chạy, xem trực tiếp tại <code>https://__SITE_DOMAIN__/install.sh</code>.</p>
 <pre><code>sudo apt-get update
-sudo apt-get install -y curl ca-certificates coreutils less</code></pre>
-<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+sudo apt-get install -y curl ca-certificates coreutils</code></pre>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 proxvn version
 proxvn --help</code></pre>
-<p>Nhấn q để thoát less. Trên Linux/macOS, trình cài dùng ~/.local/bin với tài khoản thông thường và chỉ dùng /usr/local/bin khi chạy bằng root; trình cài không tự gọi sudo. Termux dùng $PREFIX/bin. Đọc đường dẫn được báo sau khi cài. Nếu shell hiện tại chưa tìm được proxvn, chạy bằng đường dẫn đầy đủ hoặc thêm thư mục vào PATH:</p>
+<p>Trên Linux/macOS, trình cài dùng ~/.local/bin với tài khoản thông thường và chỉ dùng /usr/local/bin khi chạy bằng root; trình cài không tự gọi sudo. Termux dùng $PREFIX/bin. Đọc đường dẫn được báo sau khi cài. Nếu mở shell mới chưa tìm được proxvn, chạy bằng đường dẫn đầy đủ hoặc thêm thư mục vào PATH:</p>
 <pre><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 command -v proxvn
 proxvn version</code></pre>

@@ -281,13 +281,11 @@ sudo journalctl -u proxvn-myapp -n 50 --no-pager''')}
 <p>Put a shortcut to <code>proxvn.exe http 3000 --ui=false</code> in <code>shell:startup</code>, or use Task Scheduler with an "At log on" trigger.</p>
 <h3>Docker Compose</h3>
 <p>Prepare the executable on Linux, or a Linux/WSL2 environment with the same architecture as the container. Run these commands in the Compose project directory. The installer selects the matching Linux build and verifies SHA-256 before you copy it into the mounted file. Windows/macOS executables cannot run in a Linux container.</p>
-{pre('''curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+{pre('''curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 install -m 0755 "$(command -v proxvn)" ./proxvn-linux
 ./proxvn-linux version''')}
-<p>Press <code>q</code> to leave <code>less</code> after reading the script. Add this client service to an existing Compose project with a <code>web</code> service listening on port 80 on the same network:</p>
+<p>Add this client service to an existing Compose project with a <code>web</code> service listening on port 80 on the same network:</p>
 {pre('''services:
   tunnel:
     image: alpine:3.20
@@ -531,8 +529,8 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 <h2 id="server-install" style="margin-top:40px">Your own server: a separate installation</h2>
 <p>Only do this if you want to operate the relay yourself. You need an Ubuntu/Debian server with systemd, sudo access, a domain you control and correctly configured DNS and firewall rules. Hosting and domain costs are yours. Read the <a href="/blog/self-host-server">complete server walkthrough</a> before running the installer on that server, including installing curl, CA certificates and less to read the script.</p>
 <p>Replace <code>example.com</code> with your own domain. This installs and configures server software; it is not the client installation command:</p>
-{pre("curl -fsSL https://proxvn.io.vn/install-server.sh -o /tmp/proxvn-install-server.sh\nless /tmp/proxvn-install-server.sh\nsudo bash /tmp/proxvn-install-server.sh --domain example.com --source https://proxvn.io.vn")}
-<p>Press <code>q</code> to leave <code>less</code>. The server installer verifies its downloaded bundle using SHA-256 before replacing installed files. Follow the <a href="/docs/self-host">server handbook</a> for certificates, connecting clients, backups and safe upgrades.</p>
+{pre("curl -fsSL https://proxvn.io.vn/install-server.sh -o /tmp/proxvn-install-server.sh\nsudo bash /tmp/proxvn-install-server.sh --domain example.com --source https://proxvn.io.vn")}
+<p>To review the script beforehand, inspect <code>/tmp/proxvn-install-server.sh</code> with <code>less</code> after downloading. The server installer verifies its downloaded bundle using SHA-256 before replacing installed files. Follow the <a href="/docs/self-host">server handbook</a> for certificates, connecting clients, backups and safe upgrades.</p>
 </div>""", active="/download", jsonld=[bc_ld])
 
     # ------------------------------------------------------------------ blog

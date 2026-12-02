@@ -7,7 +7,6 @@ implementations; no deployment-specific credentials belong in this module.
 
 
 INSTALL = """curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
-less install-server.sh
 sudo bash install-server.sh \\
   --domain example.com \\
   --public-host tunnel.example.com \\

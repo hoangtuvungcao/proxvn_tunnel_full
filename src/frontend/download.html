@@ -100,9 +100,8 @@ proxvn version</code></pre>
 <p>Only do this if you want to operate the relay yourself. You need an Ubuntu/Debian server with systemd, sudo access, a domain you control and correctly configured DNS and firewall rules. Hosting and domain costs are yours. Read the <a href="/blog/self-host-server">complete server walkthrough</a> before running the installer on that server, including installing curl, CA certificates and less to read the script.</p>
 <p>Replace <code>example.com</code> with your own domain. This installs and configures server software; it is not the client installation command:</p>
 <pre><code>curl -fsSL https://proxvn.io.vn/install-server.sh -o /tmp/proxvn-install-server.sh
-less /tmp/proxvn-install-server.sh
 sudo bash /tmp/proxvn-install-server.sh --domain example.com --source https://proxvn.io.vn</code></pre>
-<p>Press <code>q</code> to leave <code>less</code>. The server installer verifies its downloaded bundle using SHA-256 before replacing installed files. Follow the <a href="/docs/self-host">server handbook</a> for certificates, connecting clients, backups and safe upgrades.</p>
+<p>To review the script beforehand, inspect <code>/tmp/proxvn-install-server.sh</code> with <code>less</code> after downloading. The server installer verifies its downloaded bundle using SHA-256 before replacing installed files. Follow the <a href="/docs/self-host">server handbook</a> for certificates, connecting clients, backups and safe upgrades.</p>
 </div>
 </main>
 <footer class="site-footer">

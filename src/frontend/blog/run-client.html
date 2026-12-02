@@ -69,13 +69,11 @@
 <nav aria-label="On this page"><p><b>Contents:</b> <a href="#install">1. Install and verify</a> · <a href="#local-page">2. Create a demo page</a> · <a href="#localhost">3. Check localhost</a> · <a href="#http-tunnel">4. Open the tunnel</a> · <a href="#external-check">5. Test from outside</a> · <a href="#account">6. Link your account</a> · <a href="#real-project">7. Use your real app</a> · <a href="#repeatable">8. Save configuration and stop</a></p></nav>
 
 <h2 id="install">1. Install once and check the exact executable</h2>
-<p>Linux/macOS: download the installer, read it and run it. It verifies the executable against the published SHA-256 manifest. On Debian/Ubuntu install curl, ca-certificates, coreutils and less first with the following commands. macOS normally includes curl, shasum and less, so skip the apt-get commands there.</p>
+<p>Linux/macOS: install and verify the client with the commands below. The installer verifies the executable against the published SHA-256 manifest. On Debian/Ubuntu install curl, ca-certificates and coreutils first if missing; macOS normally already includes curl and shasum.</p>
 <pre><code>sudo apt-get update
-sudo apt-get install -y curl ca-certificates coreutils less</code></pre>
-<p>less lets you read the downloaded script; press q to leave it. If it is unavailable, use cat /tmp/proxvn-install.sh or open that file in a text editor instead. Inspect the script before running the following sh command.</p>
-<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+sudo apt-get install -y curl ca-certificates coreutils</code></pre>
+<p>Run the installer and check the installed version. To inspect the script before running, open <code>https://__SITE_DOMAIN__/install.sh</code> or save it with <code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh</code> first.</p>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
 export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 command -v proxvn
 proxvn version</code></pre>

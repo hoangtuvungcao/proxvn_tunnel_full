@@ -65,26 +65,17 @@
 <p>Chỉ cần client để dùng dịch vụ có sẵn. Người mở link web không phải cài ProxVN. Nếu bạn thực sự muốn tự vận hành một máy chủ riêng, dùng <a href="#server-install">phần cài server</a> phía dưới.</p>
 <nav aria-label="Trong trang này"><p><a href="#client-install">Cài client</a> · <a href="#verify">Kiểm tra cài đặt</a> · <a href="#first-link">Mở link đầu tiên</a> · <a href="#account">Tài khoản</a> · <a href="#server-install">Máy chủ riêng</a></p></nav>
 <h2 id="client-install">1. Chạy lệnh phù hợp với máy bạn</h2>
-<p>Linux/macOS cần curl, kho chứng chỉ CA và sha256sum hoặc shasum; các lệnh đọc script bên dưới dùng less. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils less</code>. macOS thường đã có curl, shasum và less. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
+<p>Linux/macOS cần <code>curl</code>, kho chứng chỉ CA và <code>sha256sum</code> hoặc <code>shasum</code>. Ubuntu/Debian thiếu công cụ có thể chạy <code>sudo apt-get update &amp;&amp; sudo apt-get install -y curl ca-certificates coreutils</code>. macOS thường đã có sẵn <code>curl</code> và <code>shasum</code>. Windows cần PowerShell; Android cần Termux ARM64, không cài bằng APK.</p>
 <div class="install" data-tabs data-os style="margin-bottom:28px">
   <div class="tabs" role="tablist"><button class="tab" data-tab="linux">Linux</button><button class="tab" data-tab="mac">macOS</button><button class="tab" data-tab="win">Windows</button><button class="tab" data-tab="android">Termux</button></div>
-  <div data-panel="linux"><pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh</code></pre></div>
-  <div data-panel="mac" hidden><pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh</code></pre></div>
-  <div data-panel="win" hidden><pre><code>$installer = Join-Path $env:TEMP &#x27;proxvn-install.ps1&#x27;
-Invoke-WebRequest -UseBasicParsing &#x27;https://__SITE_DOMAIN__/install.ps1&#x27; -OutFile $installer
-Get-Content -LiteralPath $installer
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer</code></pre></div>
+  <div data-panel="linux"><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
+  <div data-panel="mac" hidden><div class="cmd"><span class="p">$</span><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
+  <div data-panel="win" hidden><div class="cmd"><span class="p">PS></span><code>irm https://__SITE_DOMAIN__/install.ps1 | iex</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div></div>
   <div data-panel="android" hidden><pre><code>pkg update
-pkg install curl coreutils less
-curl -fsSL https://__SITE_DOMAIN__/install.sh -o &quot;$TMPDIR/proxvn-install.sh&quot;
-less &quot;$TMPDIR/proxvn-install.sh&quot;
-sh &quot;$TMPDIR/proxvn-install.sh&quot;</code></pre></div>
+pkg install curl coreutils
+curl -fsSL https://__SITE_DOMAIN__/install.sh | sh</code></pre></div>
 </div>
-<p>Lệnh tải script để bạn đọc trước khi chạy; nhấn <kbd>q</kbd> để thoát <code>less</code>. Windows chỉ dùng tùy chọn bỏ chặn cho tiến trình cài này, không đổi chính sách toàn máy. Không chạy script từ nguồn bạn không tin cậy. Checksum giúp phát hiện file tải lỗi; vì manifest và file đến từ cùng website, đây không phải chữ ký độc lập.</p>
+<p>Nếu muốn đọc trước nội dung script cài đặt, mở trực tiếp <a href="/install.sh">/install.sh</a> hoặc xem <a href="/vi/docs/client#install">sổ tay cài client</a>. Windows chỉ dùng tùy chọn bỏ chặn cho tiến trình cài này, không đổi chính sách toàn máy. Không chạy script từ nguồn bạn không tin cậy. Checksum giúp phát hiện file tải lỗi; vì manifest và file đến từ cùng website, đây không phải chữ ký độc lập.</p>
 <h2 id="verify">2. Kiểm tra đã cài đúng</h2>
 <p>Windows: đóng rồi mở PowerShell mới để nhận đường dẫn lệnh vừa thêm. Linux/macOS: đọc đường dẫn trình cài báo; có thể là <code>/usr/local/bin</code> hoặc <code>~/.local/bin</code>. Termux dùng <code>$PREFIX/bin</code>.</p>
 <div class="cmd"><span class="p">$</span><code>proxvn version</code><button class="copy" type="button" data-copy><svg aria-hidden="true"><use href="/assets/img/icons.svg?v=__VERSION__-mono20261202-ga2#copy"/></svg>Sao chép</button></div>
@@ -103,9 +94,8 @@ sh &quot;$TMPDIR/proxvn-install.sh&quot;</code></pre></div>
 <div class="sponsor" style="margin-top:20px"></div>
 <div class="callout" data-donate-box hidden style="margin-top:20px"><strong>ProxVN miễn phí cho cộng đồng.</strong> Nếu công cụ giúp ích cho bạn, có thể <a href="#" data-donate rel="noopener noreferrer" target="_blank">ủng hộ chi phí duy trì server →</a></div>
 <h2 id="server-install">Máy chủ riêng: chỉ cài trên VPS của bạn</h2>
-<p>VPS là máy thuê chạy trên Internet. Đây là lựa chọn nâng cao, cần tên miền, DNS, mở cổng mạng và kế hoạch sao lưu; tiền thuê máy/tên miền do bạn trả. Chuẩn bị theo <a href="/vi/blog/self-host-server">bài thực hành Ubuntu</a> trước khi chạy, bao gồm cài curl, kho chứng chỉ CA và less để đọc script. Thay các tên miền ví dụ bằng của bạn:</p>
+<p>VPS là máy thuê chạy trên Internet. Đây là lựa chọn nâng cao, cần tên miền, DNS, mở cổng mạng và kế hoạch sao lưu; tiền thuê máy/tên miền do bạn trả. Chuẩn bị theo <a href="/vi/blog/self-host-server">bài thực hành Ubuntu</a> trước khi chạy, bao gồm cài curl và kho chứng chỉ CA (nếu muốn đọc trước script, mở <code>install-server.sh</code> trước khi chạy bước <code>sudo bash</code>). Thay các tên miền ví dụ bằng của bạn:</p>
 <pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
-less install-server.sh
 sudo bash install-server.sh --domain example.com --public-host tunnel.example.com --source https://proxvn.io.vn</code></pre>
 <p>Trình cài server kiểm tra file tải, tạo dịch vụ và đường dẫn vận hành. Bạn vẫn cần cấu hình đúng DNS/TLS và kiểm chứng danh tính máy chủ trước khi kết nối client. <a href="/vi/docs/self-host">Tài liệu server đầy đủ</a> · <a href="/vi/docs/glossary">Giải thích từ ngữ</a>.</p>
 </div>

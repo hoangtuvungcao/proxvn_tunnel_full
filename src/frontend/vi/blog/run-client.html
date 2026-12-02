@@ -69,13 +69,11 @@
 <nav aria-label="Trong trang này"><p><b>Mục lục:</b> <a href="#install">1. Cài và kiểm tra</a> · <a href="#local-page">2. Tạo trang demo</a> · <a href="#localhost">3. Thử localhost</a> · <a href="#http-tunnel">4. Mở tunnel</a> · <a href="#external-check">5. Thử từ bên ngoài</a> · <a href="#account">6. Gắn tài khoản</a> · <a href="#real-project">7. Dùng app thật</a> · <a href="#repeatable">8. Lưu cấu hình và dừng</a></p></nav>
 
 <h2 id="install">1. Cài một lần và kiểm tra đúng file chạy</h2>
-<p>Linux/macOS: tải trình cài, đọc rồi chạy. Trình cài kiểm tra file chạy theo manifest SHA-256 đã công bố. Trên Debian/Ubuntu, dùng các lệnh sau để cài curl, ca-certificates, coreutils và less trước. macOS thường có sẵn curl, shasum và less, nên bỏ qua các lệnh apt-get trên macOS.</p>
+<p>Linux/macOS: cài và kiểm tra client bằng các lệnh dưới đây. Trình cài đối chiếu file chạy theo manifest SHA-256 đã công bố. Trên Debian/Ubuntu, cài curl, ca-certificates và coreutils nếu chưa có; macOS thường đã có sẵn curl và shasum.</p>
 <pre><code>sudo apt-get update
-sudo apt-get install -y curl ca-certificates coreutils less</code></pre>
-<p>less giúp đọc script vừa tải; nhấn q để thoát. Nếu chưa có công cụ này, dùng cat /tmp/proxvn-install.sh hoặc mở file đó bằng trình soạn thảo văn bản. Đọc script trước khi chạy lệnh sh tiếp theo.</p>
-<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+sudo apt-get install -y curl ca-certificates coreutils</code></pre>
+<p>Chạy lệnh dưới để cài đặt và kiểm tra phiên bản. Nếu muốn đọc script trước khi chạy, mở <code>https://__SITE_DOMAIN__/install.sh</code> hoặc lưu về bằng <code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh</code> trước.</p>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
 export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 command -v proxvn
 proxvn version</code></pre>

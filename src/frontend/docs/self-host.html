@@ -98,7 +98,6 @@ dig +short tunnel.example.com AAAA</code></pre>
 <h2 id="install">3. Install the systemd server</h2>
 <p><b>VPS:</b> download and inspect the installer, then execute it with explicit domain and source flags. The upstream source below is intentional even when reading this page on a self-hosted copy.</p>
 <pre><code>curl -fsSLo install-server.sh https://proxvn.io.vn/install-server.sh
-less install-server.sh
 sudo bash install-server.sh \
   --domain example.com \
   --public-host tunnel.example.com \

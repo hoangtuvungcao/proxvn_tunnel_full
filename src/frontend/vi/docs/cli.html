@@ -137,13 +137,11 @@ sudo journalctl -u proxvn-myapp -n 50 --no-pager</code></pre>
 <p>Tạo shortcut tới <code>proxvn.exe http 3000 --ui=false</code> trong thư mục <code>shell:startup</code>, hoặc dùng Task Scheduler với trigger "At log on".</p>
 <h3>Docker Compose</h3>
 <p>Chuẩn bị trên máy Linux hoặc môi trường Linux/WSL2 có cùng kiến trúc với container. Chạy các lệnh sau trong thư mục dự án Compose; trình cài tự chọn bản Linux phù hợp và kiểm tra SHA-256 trước khi chép chương trình vào file được mount. Không dùng file chạy Windows/macOS cho container Linux.</p>
-<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
 export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 install -m 0755 &quot;$(command -v proxvn)&quot; ./proxvn-linux
 ./proxvn-linux version</code></pre>
-<p>Nhấn <code>q</code> để thoát <code>less</code> sau khi đọc script. Ghép service dưới đây vào Compose đã có service <code>web</code> nghe cổng 80 trên cùng network:</p>
+<p>Ghép service dưới đây vào Compose đã có service <code>web</code> nghe cổng 80 trên cùng network:</p>
 <pre><code>services:
   tunnel:
     image: alpine:3.20

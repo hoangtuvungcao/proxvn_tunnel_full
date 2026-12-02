@@ -76,15 +76,14 @@
 <h2 id="install">1. Install the correct client</h2>
 <p>The installer downloads a matching executable and checks its SHA-256 against the published manifest before installing. Use HTTPS from the intended server. The scripts are available for review before execution.</p>
 <h3>Linux / macOS</h3>
-<p>Prerequisites: curl (or wget for the installer itself), a CA certificate store, sha256sum or shasum, and less to read the script below. On Debian/Ubuntu, install the tools below first. macOS normally already includes curl, shasum and less; do not run apt-get on macOS. If less is unavailable, read /tmp/proxvn-install.sh with cat or a text editor before running sh.</p>
+<p>Prerequisites: curl (or wget for the installer itself), a CA certificate store, and sha256sum or shasum. On Debian/Ubuntu, install the tools below first. macOS normally already includes curl and shasum; do not run apt-get on macOS. If you want to read the script before running it, inspect <code>https://__SITE_DOMAIN__/install.sh</code> first.</p>
 <pre><code>sudo apt-get update
-sudo apt-get install -y curl ca-certificates coreutils less</code></pre>
-<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh -o /tmp/proxvn-install.sh
-less /tmp/proxvn-install.sh
-sh /tmp/proxvn-install.sh
+sudo apt-get install -y curl ca-certificates coreutils</code></pre>
+<pre><code>curl -fsSL https://__SITE_DOMAIN__/install.sh | sh
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 proxvn version
 proxvn --help</code></pre>
-<p>Press q to exit less. On Linux/macOS, the installer uses ~/.local/bin for a normal user and /usr/local/bin only when run as root; it does not invoke sudo. Termux uses $PREFIX/bin. Read the reported destination. If proxvn is not found in the current shell, use its full path or add the directory to PATH:</p>
+<p>On Linux/macOS, the installer uses ~/.local/bin for a normal user and /usr/local/bin only when run as root; it does not invoke sudo. Termux uses $PREFIX/bin. Read the reported destination. If proxvn is not found in a new shell, use its full path or add the directory to PATH:</p>
 <pre><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 command -v proxvn
 proxvn version</code></pre>
