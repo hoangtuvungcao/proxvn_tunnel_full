@@ -431,7 +431,7 @@
       var s = document.createElement("script"); s.id = "pv-analytics"; s.async = true;
       s.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.appendChild(s);
     }
-    setTimeout(appendScript, 3200);
+    setTimeout(appendScript, 5800);
     ["pointerdown", "keydown", "scroll"].forEach(function (ev) {
       window.addEventListener(ev, appendScript, { once: true, passive: true });
     });
