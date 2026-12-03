@@ -148,6 +148,89 @@ func safeBlogURL(value string, link bool) bool {
 	return false
 }
 
+// relatedBlogHTML links each article to its closest siblings. Without it every
+// post is reachable only from the paginated index, which gives crawlers one
+// weak internal link per article and leaves many "crawled, not indexed".
+func (st *staticSite) relatedBlogHTML(post database.BlogPost) string {
+	all, err := st.blogSummaries()
+	if err != nil {
+		return ""
+	}
+	related := relatedBlogPosts(post, all, 4)
+	if len(related) == 0 {
+		return ""
+	}
+	heading := "Related articles"
+	if post.Language == "vi" {
+		heading = "Bài viết liên quan"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, `<section class="related" aria-labelledby="related-heading"><h2 id="related-heading">%s</h2><ul>`, heading)
+	for _, item := range related {
+		fmt.Fprintf(&b, `<li><a href="%s">%s</a>`, htmlAttr(blogPostPath(item)), htmlAttr(item.Title))
+		if item.Description != "" {
+			fmt.Fprintf(&b, ` – %s`, htmlAttr(item.Description))
+		}
+		b.WriteString("</li>")
+	}
+	b.WriteString("</ul></section>")
+	return b.String()
+}
+
+var blogStopWords = map[string]bool{"the": true, "and": true, "for": true, "with": true, "your": true, "how": true, "to": true, "a": true, "of": true, "in": true, "on": true, "proxvn": true, "va": true, "cho": true, "cach": true, "khong": true, "can": true}
+
+func blogKeywords(p database.BlogPost) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(p.Slug+" "+p.Title), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r > 127)
+	}) {
+		if len([]rune(w)) > 2 && !blogStopWords[w] {
+			out[w] = true
+		}
+	}
+	return out
+}
+
+// relatedBlogPosts ranks published posts in the same language by shared
+// keywords, newest first on ties, so every article gains several in-links.
+func relatedBlogPosts(post database.BlogPost, all []database.BlogPost, limit int) []database.BlogPost {
+	own := blogKeywords(post)
+	type scored struct {
+		p     database.BlogPost
+		score int
+	}
+	var cands []scored
+	for _, item := range all {
+		if item.Language != post.Language || item.Slug == post.Slug || item.Status != "published" {
+			continue
+		}
+		n := 0
+		for w := range blogKeywords(item) {
+			if own[w] {
+				n++
+			}
+		}
+		cands = append(cands, scored{item, n})
+	}
+	sort.SliceStable(cands, func(i, j int) bool {
+		if cands[i].score != cands[j].score {
+			return cands[i].score > cands[j].score
+		}
+		if !cands[i].p.UpdatedAt.Equal(cands[j].p.UpdatedAt) {
+			return cands[i].p.UpdatedAt.After(cands[j].p.UpdatedAt)
+		}
+		return cands[i].p.Slug < cands[j].p.Slug
+	})
+	if len(cands) > limit {
+		cands = cands[:limit]
+	}
+	out := make([]database.BlogPost, len(cands))
+	for i, c := range cands {
+		out[i] = c.p
+	}
+	return out
+}
+
 func blogPostPath(post database.BlogPost) string {
 	prefix := ""
 	if post.Language == "vi" {
@@ -450,7 +533,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		if p == expectedCanonical || (markdown && p == expectedCanonical+".md") {
 			ver := st.currentBlogCacheVersion()
 			cacheKey := "blog:html:" + language + ":" + slug
-			cacheCtl := "public, max-age=60, must-revalidate"
+			cacheCtl := htmlCacheControl
 			if markdown {
 				cacheKey = "blog:md:" + language + ":" + slug
 				cacheCtl = "public, no-cache"
@@ -502,13 +585,13 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			})
 			return true
 		}
-		st.serveCachedGenerated(w, r, "blog:html:"+language+":"+slug, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+		st.serveCachedGenerated(w, r, "blog:html:"+language+":"+slug, "text/html; charset=utf-8", htmlCacheControl, func() (string, int, string, error) {
 			body, err := st.blogPostHTML(*post)
 			if err != nil {
 				return "", http.StatusInternalServerError, "Article temporarily unavailable", err
 			}
 			var content strings.Builder
-			fmt.Fprintf(&content, `<article class="prose"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="%s/">Home</a> / <a href="%s/">Blog</a></nav><h1>%s</h1><p class="meta"><time datetime="%s">%s</time> · %s</p>%s<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article>`, prefix, base, htmlAttr(post.Title), post.UpdatedAt.UTC().Format(time.RFC3339), post.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(post.Author), body)
+			fmt.Fprintf(&content, `<article class="prose"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="%s/">Home</a> / <a href="%s/">Blog</a></nav><h1>%s</h1><p class="meta"><time datetime="%s">%s</time> · %s</p>%s%s<div class="ad-slot" data-ad="docs_bottom"></div><div class="sponsor"></div></article>`, prefix, base, htmlAttr(post.Title), post.UpdatedAt.UTC().Format(time.RFC3339), post.UpdatedAt.UTC().Format("2006-01-02"), htmlAttr(post.Author), body, st.relatedBlogHTML(*post))
 			return st.blogDocument(language, canonical, post.Title, post.Description, content.String(), post, ""), http.StatusOK, "", nil
 		})
 		return true
@@ -646,7 +729,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		serveGenerated(w, r, "text/html; charset=utf-8", "private, no-cache", renderIndex())
 		return true
 	}
-	st.serveCachedGenerated(w, r, cacheKey, "text/html; charset=utf-8", "public, max-age=60, must-revalidate", func() (string, int, string, error) {
+	st.serveCachedGenerated(w, r, cacheKey, "text/html; charset=utf-8", htmlCacheControl, func() (string, int, string, error) {
 		return renderIndex(), http.StatusOK, "", nil
 	})
 	return true
