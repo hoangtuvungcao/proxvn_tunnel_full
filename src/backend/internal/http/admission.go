@@ -1,11 +1,14 @@
 package http
 
 import (
+	"crypto/tls"
+	"log"
 	"net"
 	"net/http"
 	"net/netip"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -89,12 +92,14 @@ type connectionGuard struct {
 	mu        sync.Mutex
 	active    int
 	peers     map[string]int
+	idle      map[*limitedConn]struct{}
 	maxActive int
 	maxPeer   int
+	lastLog   time.Time
 }
 
 func newConnectionGuard(maxActive, maxPeer int) *connectionGuard {
-	return &connectionGuard{peers: make(map[string]int), maxActive: maxActive, maxPeer: maxPeer}
+	return &connectionGuard{peers: make(map[string]int), idle: make(map[*limitedConn]struct{}), maxActive: maxActive, maxPeer: maxPeer}
 }
 
 func (g *connectionGuard) wrap(conn net.Conn) (net.Conn, bool) {
@@ -104,24 +109,88 @@ func (g *connectionGuard) wrap(conn net.Conn) (net.Conn, bool) {
 	// count toward the hard global bound, but not the per-origin bound.
 	trusted := ip != nil && (ip.IsLoopback() || IsCloudflareIP(ip))
 	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.active >= g.maxActive || (!trusted && g.peers[key] >= g.maxPeer) {
+	if !trusted && g.peers[key] >= g.maxPeer {
+		g.mu.Unlock()
 		return nil, false
+	}
+	var victim *limitedConn
+	if g.active >= g.maxActive {
+		// A full table of idle keep-alive connections must not lock out new
+		// ones: behind a CDN that shows up as TLS handshake failures (525)
+		// during a flood. Reclaim an idle connection instead of refusing.
+		for c := range g.idle {
+			victim = c
+			break
+		}
+		if victim == nil {
+			g.logLocked("[https] connection limit reached (%d active, none idle); refusing new connections", g.active)
+			g.mu.Unlock()
+			return nil, false
+		}
+		delete(g.idle, victim)
+		g.logLocked("[https] connection limit reached (%d active); closing idle keep-alive connections to admit new ones", g.active)
 	}
 	g.active++
 	if !trusted {
 		g.peers[key]++
 	}
-	return &limitedConn{Conn: conn, release: func() {
+	lc := &limitedConn{Conn: conn}
+	lc.release = func() {
 		g.mu.Lock()
 		defer g.mu.Unlock()
+		lc.released = true
+		delete(g.idle, lc)
 		g.active--
 		if !trusted {
 			if g.peers[key]--; g.peers[key] == 0 {
 				delete(g.peers, key)
 			}
 		}
-	}}, true
+	}
+	g.mu.Unlock()
+	if victim != nil {
+		_ = victim.Close()
+	}
+	return lc, true
+}
+
+func (g *connectionGuard) logLocked(format string, args ...any) {
+	if now := time.Now(); now.Sub(g.lastLog) >= 10*time.Second {
+		g.lastLog = now
+		log.Printf(format, args...)
+	}
+}
+
+// connState is the http.Server ConnState hook: it tracks which admitted
+// connections are idle keep-alives that may be reclaimed under pressure.
+func (g *connectionGuard) connState(c net.Conn, state http.ConnState) {
+	lc := unwrapLimitedConn(c)
+	if lc == nil {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if state == http.StateIdle && !lc.released {
+		g.idle[lc] = struct{}{}
+	} else {
+		delete(g.idle, lc)
+	}
+}
+
+func unwrapLimitedConn(c net.Conn) *limitedConn {
+	for i := 0; i < 4 && c != nil; i++ {
+		switch v := c.(type) {
+		case *limitedConn:
+			return v
+		case *tls.Conn:
+			c = v.NetConn()
+		case *peekedConn:
+			c = v.Conn
+		default:
+			return nil
+		}
+	}
+	return nil
 }
 
 type limitedListener struct {
@@ -145,8 +214,9 @@ func (l *limitedListener) Accept() (net.Conn, error) {
 
 type limitedConn struct {
 	net.Conn
-	once    sync.Once
-	release func()
+	once     sync.Once
+	release  func()
+	released bool // guarded by the owning connectionGuard's mu
 }
 
 func (c *limitedConn) Close() error {

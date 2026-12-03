@@ -269,3 +269,39 @@ func TestLimitedListenerDropsRejectedConnectionsBeforeServing(t *testing.T) {
 		t.Fatal("listener did not resume after a reservation was released")
 	}
 }
+
+func TestConnectionGuardReclaimsIdleKeepAlivesAtCapacity(t *testing.T) {
+	g := newConnectionGuard(2, 8)
+	busy, ok := g.wrap(testPeerConn(t, "173.245.48.1"))
+	if !ok {
+		t.Fatal("first edge connection rejected")
+	}
+	idle, ok := g.wrap(testPeerConn(t, "173.245.48.1"))
+	if !ok {
+		t.Fatal("second edge connection rejected")
+	}
+	g.connState(busy, http.StateActive)
+	if _, ok := g.wrap(testPeerConn(t, "173.245.48.2")); ok {
+		t.Fatal("admitted past the bound with no idle connection to reclaim")
+	}
+	g.connState(idle, http.StateIdle)
+	fresh, ok := g.wrap(testPeerConn(t, "173.245.48.2"))
+	if !ok {
+		t.Fatal("an idle keep-alive blocked a new connection at capacity")
+	}
+	if !idle.(*limitedConn).released {
+		t.Fatal("idle connection was not closed to make room")
+	}
+	if g.active != 2 || len(g.idle) != 0 {
+		t.Fatalf("accounting after reclaim: active=%d idle=%d", g.active, len(g.idle))
+	}
+	g.connState(idle, http.StateIdle) // late state change for a closed conn
+	if len(g.idle) != 0 {
+		t.Fatal("closed connection re-entered the idle set")
+	}
+	_ = busy.Close()
+	_ = fresh.Close()
+	if g.active != 0 {
+		t.Fatalf("connections retained after close: active=%d", g.active)
+	}
+}

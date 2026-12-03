@@ -356,7 +356,8 @@ func (p *HTTPProxyServer) StartReady(ready func()) error {
 			MinVersion:     tls.VersionTLS12,
 			GetCertificate: p.certs.GetCertificate,
 		},
-		ErrorLog: log.New(&filteredWriter{}, "[https] ", 0),
+		ErrorLog:  log.New(&filteredWriter{}, "[https] ", 0),
+		ConnState: p.connections.connState,
 	}
 	log.Printf("[http] HTTPS proxy on :%d — tunnels *.%s, site %s", p.httpPort, p.baseDomain, p.siteDomain)
 	listener, err := net.Listen("tcp", p.httpServer.Addr)
@@ -390,6 +391,7 @@ func (p *HTTPProxyServer) StartPlainHTTPReady(addr string, ready func()) error {
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    64 << 10,
 		ErrorLog:          log.New(&filteredWriter{}, "[http] ", 0),
+		ConnState:         p.connections.connState,
 	}
 	log.Printf("[http] Plain HTTP listener on %s (Cloudflare Flexible / redirect)", addr)
 	listener, err := net.Listen("tcp", addr)
