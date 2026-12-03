@@ -643,6 +643,13 @@ func serveGenerated(w http.ResponseWriter, r *http.Request, ctype, cache, body s
 	servePreparedFile(w, r, cf, cache, http.StatusOK)
 }
 
+// discoveryCacheControl is used for robots.txt and ads.txt. Crawlers and
+// auditors (Googlebot, AdSense, PageSpeed/Lighthouse) fetch them from data
+// centres all over the world and give up after ~2 s, so every Cloudflare edge
+// keeps a copy for a day (s-maxage) and may serve it stale while refreshing
+// or if the origin is unreachable. Browsers still revalidate hourly.
+const discoveryCacheControl = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=604800"
+
 func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
 	site := st.s.siteDomain()
 	body := "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /bin/\nDisallow: /downloads/\n\n"
@@ -651,7 +658,7 @@ func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
 	if site != "" {
 		body += "Sitemap: https://" + site + "/sitemap.xml\n"
 	}
-	serveGenerated(w, r, "text/plain; charset=utf-8", "public, max-age=3600", body)
+	serveGenerated(w, r, "text/plain; charset=utf-8", discoveryCacheControl, body)
 }
 
 type sitemapPage struct {
@@ -759,7 +766,7 @@ func (st *staticSite) adsTxt(w http.ResponseWriter, r *http.Request) {
 			unique = append(unique, line)
 		}
 	}
-	serveGenerated(w, r, "text/plain; charset=utf-8", "public, max-age=3600", strings.Join(unique, "\n")+"\n")
+	serveGenerated(w, r, "text/plain; charset=utf-8", discoveryCacheControl, strings.Join(unique, "\n")+"\n")
 }
 
 // certPinFromFile returns the SHA-256 fingerprint of the first PEM cert.

@@ -128,7 +128,10 @@
   // ---- Terminal demo ----
   var term = $("[data-term]");
   if (term) {
-    var H = "__HTTP_DOMAIN__", T = "__TUNNEL_HOST__";
+    // Host names come from <html data-*> (filled in by the server per page), so
+    // this file stays static and can be cached forever by browsers and the CDN.
+    var H = root.getAttribute("data-http-domain") || location.hostname,
+        T = root.getAttribute("data-tunnel-host") || ("tunnel." + location.hostname);
     var scenes = {
       http: [
         ["$ ", "c1"], ["proxvn http 3000", ""], ["\n"],

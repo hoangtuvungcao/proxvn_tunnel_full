@@ -17,7 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "frontend"
 V = "__VERSION__"
-ASSET_REV = "mono20261202-ga2"
+ASSET_REV = "mono20261203-seo1"
 ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
@@ -127,7 +127,7 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
     t = html.escape(title)
     d = html.escape(desc)
     doc = f"""<!doctype html>
-<html lang="{LANG}">
+<html lang="{LANG}" data-http-domain="__HTTP_DOMAIN__" data-tunnel-host="__TUNNEL_HOST__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
