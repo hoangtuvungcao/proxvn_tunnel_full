@@ -1030,7 +1030,9 @@ def build_legal_vi():
 <h2 id="abuse">Báo cáo lạm dụng</h2>
 <p>ProxVN nghiêm cấm lừa đảo (phishing), phát tán mã độc, nội dung vi phạm pháp luật Việt Nam và tấn công hệ thống khác. Nếu phát hiện một link <code>*.__HTTP_DOMAIN__</code> vi phạm, vui lòng gửi link kèm mô tả tới <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. Người vận hành xem xét báo cáo và có thể tắt kết nối hoặc hạn chế truy cập. Thời gian xử lý tùy trường hợp; gửi báo cáo không tự động chặn link.</p>
 <h2>Liên hệ</h2>
-<p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Mã nguồn: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>"""), jsonld=[bc_ld])
+<p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Mã nguồn: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>
+<h2>Được giới thiệu trên</h2>
+<p><a href="https://launchbuff.com/products/proxvn-l78kx9" target="_blank" rel="noopener noreferrer" title="Featured on LaunchBuff"><img src="https://launchbuff.com/badge-featured-dark.svg" alt="Featured on LaunchBuff" width="256" height="80" loading="lazy" decoding="async"></a></p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Chính sách bảo mật", None)])
     page("privacy.html", "Chính sách bảo mật – ProxVN", "Chính sách bảo mật của ProxVN Tunnel: dữ liệu được thu thập, cookie, quảng cáo và quyền của người dùng.", wrap(bc, """

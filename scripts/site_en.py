@@ -622,7 +622,9 @@ sudo mount -t davfs https://xxxx.__HTTP_DOMAIN__/webdav /mnt/proxvn''')}
 <h2 id="abuse">Report abuse</h2>
 <p>Phishing, malware distribution, illegal content and attacks on other systems are strictly prohibited. If you find a <code>*.__HTTP_DOMAIN__</code> link that violates these rules, email the link and a short description to <a data-abuse-email href="mailto:abuse@__SITE_DOMAIN__">abuse@__SITE_DOMAIN__</a>. The operator reviews reports and may disable the connection or restrict access. Review times vary; sending a report does not automatically block a link.</p>
 <h2>Contact</h2>
-<p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Source: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>"""), jsonld=[bc_ld])
+<p>Email: <a data-contact-email href="mailto:contact@__SITE_DOMAIN__">contact@__SITE_DOMAIN__</a> · Source: <a href="https://github.com/hoangtuvungcao/proxvn_tunnel_full" rel="noopener">GitHub</a></p>
+<h2>Featured on</h2>
+<p><a href="https://launchbuff.com/products/proxvn-l78kx9" target="_blank" rel="noopener noreferrer" title="Featured on LaunchBuff"><img src="https://launchbuff.com/badge-featured-dark.svg" alt="Featured on LaunchBuff" width="256" height="80" loading="lazy" decoding="async"></a></p>"""), jsonld=[bc_ld])
 
     bc, bc_ld = breadcrumb([("Privacy", None)])
     page("privacy.html", "Privacy Policy – ProxVN", "ProxVN privacy policy: what data we collect, cookies, advertising and your rights.", wrap(bc, """
