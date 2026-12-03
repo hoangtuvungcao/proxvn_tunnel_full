@@ -8,6 +8,8 @@ servers.
 
 Usage:  python3 scripts/build-site.py      (writes into src/frontend/)
 """
+import datetime
+import hashlib
 import html
 import json
 import os
@@ -20,6 +22,12 @@ V = "__VERSION__"
 ASSET_REV = "mono20261203-seo1"
 ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
+# Per-page "content last changed" dates. A page's date moves only when its
+# title, description or main content changes, not when the shared chrome or an
+# asset version does, so sitemap <lastmod> stays a signal crawlers can trust.
+DATES_FILE = pathlib.Path(__file__).resolve().parent / "page-dates.json"
+_DATES = None
+_DATES_DIRTY = False
 LANG = "en"  # current build language: "en" (root) or "vi" (/vi/)
 
 
@@ -108,6 +116,30 @@ def footer():
 INTERNAL = re.compile(r'href="/(?!vi/|vi"|assets/|bin/|console|api/|install|favicon|site\.webmanifest|#)')
 
 
+def content_date(key, title, desc, body):
+    """Return the YYYY-MM-DD on which this page's content last changed."""
+    global _DATES, _DATES_DIRTY
+    if _DATES is None:
+        _DATES = json.loads(DATES_FILE.read_text(encoding="utf-8")) if DATES_FILE.exists() else {}
+    norm = re.sub(r"\?v=[^\"'#\s>]*", "", "\0".join((title, desc, body)))
+    digest = hashlib.sha256(norm.encode("utf-8")).hexdigest()[:20]
+    entry = _DATES.get(key) or {}
+    if entry.get("hash") == digest and entry.get("date"):
+        return entry["date"]
+    if entry.get("date") and not entry.get("hash"):
+        date = entry["date"]  # seeded from git history; adopt the current hash
+    else:
+        date = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    _DATES[key] = {"date": date, "hash": digest}
+    _DATES_DIRTY = True
+    return date
+
+
+def save_content_dates():
+    if _DATES_DIRTY and _DATES is not None:
+        DATES_FILE.write_text(json.dumps(dict(sorted(_DATES.items())), indent=1) + "\n", encoding="utf-8")
+
+
 def page(path, title, desc, body, active="", jsonld=None, og_type="website", noindex=False):
     rel = path.removesuffix(".html")
     if rel == "index":
@@ -126,6 +158,7 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
     robots = '<meta name="robots" content="noindex">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large">'
     t = html.escape(title)
     d = html.escape(desc)
+    updated = content_date(("vi/" if LANG == "vi" else "") + path, title, desc, body)
     doc = f"""<!doctype html>
 <html lang="{LANG}" data-http-domain="__HTTP_DOMAIN__" data-tunnel-host="__TUNNEL_HOST__">
 <head>
@@ -133,6 +166,7 @@ def page(path, title, desc, body, active="", jsonld=None, og_type="website", noi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{t}</title>
 <meta name="description" content="{d}">
+<meta name="last-modified" content="{updated}">
 {robots}
 <link rel="canonical" href="{url}">
 <link rel="alternate" hreflang="en" href="{url_en}">
@@ -1075,6 +1109,7 @@ def build_all():
     build_blog_vi()
     build_legal_vi()
     build_manifest()
+    save_content_dates()
 
 
 if __name__ == "__main__":

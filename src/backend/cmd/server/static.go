@@ -12,6 +12,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html"
+	"io"
 	"log"
 	"mime"
 	"net/http"
@@ -33,6 +34,25 @@ import (
 // siteGeneration bumps whenever site settings change so cached HTML (which
 // embeds verification tags) is rebuilt.
 var siteGeneration atomic.Uint64
+
+// generationSince records when this process first served a site generation.
+// Settings changes and server restarts can change templated output without
+// touching the file on disk, so Last-Modified must never predate them.
+var generationSince struct {
+	sync.Mutex
+	gen uint64
+	at  time.Time
+}
+
+func siteGenerationTime(gen uint64) time.Time {
+	generationSince.Lock()
+	defer generationSince.Unlock()
+	if generationSince.at.IsZero() || generationSince.gen != gen {
+		generationSince.gen = gen
+		generationSince.at = time.Now().UTC().Truncate(time.Second)
+	}
+	return generationSince.at
+}
 
 // staticSite serves the landing page, docs, admin SPA and downloads.
 // Text assets are templated (domain placeholders), pre-gzipped and cached in
@@ -74,6 +94,7 @@ type cachedFile struct {
 	raw          []byte
 	gz           []byte
 	etag         string
+	lastModified time.Time // zero: send no Last-Modified
 	dynamic      bool
 	chromeParsed bool
 	chromeOK     bool
@@ -245,6 +266,12 @@ func (st *staticSite) load(file string, info os.FileInfo) (*cachedFile, error) {
 		ctype = "text/html; charset=utf-8"
 	}
 	cf = prepareCachedFile(info.ModTime(), gen, ctype, raw, true, dynamic)
+	cf.lastModified = info.ModTime().UTC().Truncate(time.Second)
+	if templExt[ext] {
+		if since := siteGenerationTime(gen); since.After(cf.lastModified) {
+			cf.lastModified = since
+		}
+	}
 	st.mu.Lock()
 	if st.cache == nil {
 		st.cache = make(map[string]*cachedFile)
@@ -277,7 +304,10 @@ func servePreparedFile(w http.ResponseWriter, r *http.Request, cf *cachedFile, c
 	h.Set("Cache-Control", cacheCtl)
 	h.Set("ETag", cf.etag)
 	h.Set("Vary", "Accept-Encoding")
-	if status == http.StatusOK && matchesETag(r.Header.Get("If-None-Match"), cf.etag) {
+	if !cf.lastModified.IsZero() {
+		h.Set("Last-Modified", cf.lastModified.Format(http.TimeFormat))
+	}
+	if status == http.StatusOK && notModified(r, cf) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -398,6 +428,20 @@ func (st *staticSite) serveText(w http.ResponseWriter, r *http.Request, file str
 	servePreparedFile(w, r, cf, cacheCtl, status)
 }
 
+// notModified lets crawlers and browsers revalidate cheaply. If-None-Match wins
+// when present (RFC 9110 13.2.2); If-Modified-Since is the fallback that
+// survives a CDN which strips ETags from rewritten HTML.
+func notModified(r *http.Request, cf *cachedFile) bool {
+	if inm := r.Header.Get("If-None-Match"); inm != "" {
+		return matchesETag(inm, cf.etag)
+	}
+	if cf.lastModified.IsZero() {
+		return false
+	}
+	ims, err := http.ParseTime(r.Header.Get("If-Modified-Since"))
+	return err == nil && !cf.lastModified.After(ims)
+}
+
 func matchesETag(header, tag string) bool {
 	for _, candidate := range strings.Split(header, ",") {
 		candidate = strings.TrimSpace(candidate)
@@ -508,7 +552,7 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	cacheCtl := "public, max-age=86400"
 	switch {
 	case ext == ".html":
-		cacheCtl = "public, max-age=60, must-revalidate"
+		cacheCtl = htmlCacheControl
 	case strings.HasPrefix(p, "/assets/") && r.URL.Query().Get("v") != "":
 		cacheCtl = "public, max-age=31536000, immutable"
 	case ext == ".sh" || ext == ".ps1":
@@ -540,7 +584,12 @@ func (st *staticSite) resolve(p string) (string, os.FileInfo, bool) {
 	}
 	cands := []string{base}
 	if strings.HasSuffix(p, "/") || clean == "/" {
+		// "/about/" falls back to about.html; ServeHTTP then 301s it to the
+		// canonical "/about" instead of answering 404 to a common typo.
 		cands = []string{filepath.Join(base, "index.html")}
+		if clean != "/" {
+			cands = append(cands, base+".html")
+		}
 	} else if filepath.Ext(base) == "" {
 		cands = append(cands, base+".html", filepath.Join(base, "index.html"))
 	}
@@ -638,6 +687,11 @@ func canonicalHTMLPath(rel string) string {
 	return "/" + strings.TrimSuffix(rel, ".html")
 }
 
+// htmlCacheControl keeps pages fresh within a minute, while letting the CDN
+// answer from its copy during a refresh or an origin outage: crawlers slow
+// down on 5xx and timeouts, so an outage must not look like one to them.
+const htmlCacheControl = "public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"
+
 func serveGenerated(w http.ResponseWriter, r *http.Request, ctype, cache, body string) {
 	cf := prepareCachedFile(time.Time{}, 0, ctype, []byte(body), false, true)
 	servePreparedFile(w, r, cf, cache, http.StatusOK)
@@ -659,6 +713,27 @@ func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
 		body += "Sitemap: https://" + site + "/sitemap.xml\n"
 	}
 	serveGenerated(w, r, "text/plain; charset=utf-8", discoveryCacheControl, body)
+}
+
+var lastModifiedMetaRE = regexp.MustCompile(`<meta name="last-modified" content="(\d{4}-\d{2}-\d{2})">`)
+
+// pageContentDate returns the date the page's content last changed, as
+// stamped by scripts/build-site.py, so <lastmod> does not jump on every
+// deploy. Files without the stamp fall back to their modification time.
+func pageContentDate(file string, fallback time.Time) time.Time {
+	f, err := os.Open(file) // #nosec G304 -- file comes from walking the trusted static root.
+	if err != nil {
+		return fallback
+	}
+	defer f.Close()
+	head := make([]byte, 4096)
+	n, _ := io.ReadFull(f, head)
+	if m := lastModifiedMetaRE.FindSubmatch(head[:n]); m != nil {
+		if t, err := time.Parse("2006-01-02", string(m[1])); err == nil {
+			return t
+		}
+	}
+	return fallback
 }
 
 type sitemapPage struct {
@@ -697,7 +772,7 @@ func (st *staticSite) sitemapPages() []sitemapPage {
 		case strings.HasSuffix(rel, "privacy.html") || strings.HasSuffix(rel, "terms.html"):
 			pri = "0.3"
 		}
-		pages = append(pages, sitemapPage{loc, info.ModTime(), pri})
+		pages = append(pages, sitemapPage{loc, pageContentDate(p, info.ModTime()), pri})
 		return nil
 	})
 	pages = st.appendBlogSitemap(pages)

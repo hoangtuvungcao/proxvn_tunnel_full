@@ -154,7 +154,7 @@ func TestStaticCanonicalRedirects(t *testing.T) {
 		writeStaticFixture(t, st, rel, "<html><head></head><body>Page</body></html>")
 	}
 	for _, tt := range []struct{ target, location string }{
-		{"/index.html", "/"}, {"/docs", "/docs/"}, {"/docs/index.html", "/docs/"}, {"/docs/cli.html?ref=test", "/docs/cli?ref=test"}, {"/vi", "/vi/"}, {"/vi/index.html", "/vi/"}, {"/vi/docs", "/vi/docs/"},
+		{"/index.html", "/"}, {"/docs", "/docs/"}, {"/docs/index.html", "/docs/"}, {"/docs/cli.html?ref=test", "/docs/cli?ref=test"}, {"/vi", "/vi/"}, {"/vi/index.html", "/vi/"}, {"/vi/docs", "/vi/docs/"}, {"/docs/cli/", "/docs/cli"}, {"/docs/cli/?ref=x", "/docs/cli?ref=x"},
 	} {
 		t.Run(tt.target, func(t *testing.T) {
 			w := serveStatic(st, http.MethodGet, tt.target)
@@ -367,5 +367,52 @@ func TestDownloadCacheControlNeverLetsACDNKeepMutableNames(t *testing.T) {
 		if got := downloadCacheControl(clean); got != want {
 			t.Errorf("%s: Cache-Control %q, want %q", clean, got, want)
 		}
+	}
+}
+
+func TestHTMLRevalidatesWithLastModifiedWhenCDNStripsETag(t *testing.T) {
+	st := newTestStaticSite(t)
+	writeStaticFixture(t, st, "about.html", "<html><head></head><body>About</body></html>")
+	first := serveStatic(st, http.MethodGet, "/about")
+	lm := first.Header().Get("Last-Modified")
+	if first.Code != http.StatusOK || lm == "" {
+		t.Fatalf("missing Last-Modified: %d %v", first.Code, first.Header())
+	}
+	if cc := first.Header().Get("Cache-Control"); !strings.Contains(cc, "stale-if-error") || strings.Contains(cc, "must-revalidate") {
+		t.Fatalf("HTML cache policy does not allow serving stale on origin errors: %q", cc)
+	}
+	revalidate := func(header, value string) int {
+		r := httptest.NewRequest(http.MethodGet, "/about", nil)
+		r.Header.Set(header, value)
+		w := httptest.NewRecorder()
+		st.ServeHTTP(w, r)
+		return w.Code
+	}
+	if code := revalidate("If-Modified-Since", lm); code != http.StatusNotModified {
+		t.Fatalf("If-Modified-Since with current date returned %d", code)
+	}
+	if code := revalidate("If-Modified-Since", "Mon, 02 Jan 2006 15:04:05 GMT"); code != http.StatusOK {
+		t.Fatalf("stale If-Modified-Since returned %d", code)
+	}
+	r := httptest.NewRequest(http.MethodGet, "/about", nil)
+	r.Header.Set("If-Modified-Since", lm)
+	r.Header.Set("If-None-Match", `"other"`)
+	w := httptest.NewRecorder()
+	st.ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("If-None-Match must take precedence over If-Modified-Since, got %d", w.Code)
+	}
+}
+
+func TestSitemapLastmodUsesContentDateNotFileTime(t *testing.T) {
+	st := newTestStaticSite(t)
+	writeStaticFixture(t, st, "index.html", `<html><head><meta name="last-modified" content="2026-11-30"></head></html>`)
+	writeStaticFixture(t, st, "about.html", "<html><head></head></html>")
+	body := serveStatic(st, http.MethodGet, "/sitemap.xml").Body.String()
+	if !strings.Contains(body, "<loc>https://example.com/</loc><lastmod>2026-11-30</lastmod>") {
+		t.Fatalf("content date not used for lastmod: %s", body)
+	}
+	if !strings.Contains(body, "<loc>https://example.com/about</loc><lastmod>") {
+		t.Fatalf("unstamped page lost its file-time lastmod: %s", body)
 	}
 }
