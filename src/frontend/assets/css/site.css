@@ -304,13 +304,6 @@ tr:last-child td { border-bottom: 0; }
 .toast { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); max-width: calc(100vw - 32px); width: max-content; overflow-wrap: anywhere; text-align: center; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: .9rem; font-weight: 600; opacity: 0; transition: .2s; pointer-events: none; z-index: 200; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 
-/* ---------- AdBlock notice ---------- */
-.ab-backdrop { position: fixed; inset: 0; z-index: 300; background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; }
-.ab-modal { width: 100%; max-width: 460px; background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
-.ab-modal h2 { font-size: 1.35rem; margin-bottom: 10px; }
-.ab-modal p { color: var(--fg-2); font-size: .95rem; margin-bottom: 18px; }
-.ab-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.ab-actions .btn { flex: 1 1 180px; }
 .muted { color: var(--muted); }
 .center { text-align: center; }
 .mt-0 { margin-top: 0; }

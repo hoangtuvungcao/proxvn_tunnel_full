@@ -19,7 +19,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "frontend"
 V = "__VERSION__"
-ASSET_REV = "mono20261203-seo1"
+ASSET_REV = "mono20261205-noab"  # keep in sync with siteAssetRev in src/backend/cmd/server/blog.go
 ASSET_V = V + "-" + ASSET_REV
 SITE = "https://__SITE_DOMAIN__"
 # Per-page "content last changed" dates. A page's date moves only when its

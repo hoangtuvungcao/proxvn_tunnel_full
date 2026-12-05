@@ -260,141 +260,11 @@
     $$("[data-abuse-email]").forEach(function (el) { if (cfg.abuse_email) { el.textContent = cfg.abuse_email; el.href = "mailto:" + cfg.abuse_email; } });
     $$("[data-contact-email]").forEach(function (el) { if (cfg.contact_email) { el.textContent = cfg.contact_email; el.href = "mailto:" + cfg.contact_email; } });
 
-    if (cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "")) {
-      setTimeout(function () { detectAdblock(cfg.ads); }, 1200);
-      if (trackingAllowed()) loadAds(cfg.ads);
-    }
+    if (cfg.ads && /^ca-pub-\d{16}$/.test(cfg.ads.client || "") && trackingAllowed()) loadAds(cfg.ads);
     if (trackingAllowed() && cfg.analytics_id && /^G-[A-Z0-9]{4,32}$/.test(cfg.analytics_id)) loadGA(cfg.analytics_id);
     if (!trackingAllowed()) $$(".ad-slot.on").forEach(function (el) { el.classList.add("empty"); el.setAttribute("aria-hidden", "true"); });
   }).catch(function () {});
 
-  function showAdblockNotice() {
-    if (!document.body || document.getElementById("pv-ab-wall")) return;
-    var wrap = document.createElement("div");
-    wrap.id = "pv-ab-wall";
-    wrap.className = "ab-backdrop";
-    wrap.setAttribute("role", "dialog");
-    wrap.setAttribute("aria-modal", "true");
-    wrap.setAttribute("aria-labelledby", "pv-ab-title");
-    var card = document.createElement("div");
-    card.className = "ab-modal";
-    var h2 = document.createElement("h2");
-    h2.id = "pv-ab-title";
-    h2.textContent = t("Please disable your ad blocker", "Vui lòng tắt trình chặn quảng cáo");
-    var p = document.createElement("p");
-    p.textContent = t(
-      "ProxVN provides free tunneling and relies on ads to cover server, bandwidth, and domain renewal costs. Please pause your ad blocker on this site and reload to continue.",
-      "ProxVN cung cấp dịch vụ tunnel miễn phí và cần doanh thu quảng cáo để duy trì máy chủ, băng thông và gia hạn tên miền. Vui lòng tắt AdBlock / uBlock trên trang này rồi tải lại để tiếp tục sử dụng."
-    );
-    var actions = document.createElement("div");
-    actions.className = "ab-actions";
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn btn-primary";
-    btn.textContent = t("I turned it off — Reload", "Tôi đã tắt — Tải lại trang");
-    btn.addEventListener("click", function () { location.reload(); });
-    actions.appendChild(btn);
-    card.appendChild(h2);
-    card.appendChild(p);
-    card.appendChild(actions);
-    wrap.appendChild(card);
-    document.body.style.overflow = "hidden";
-    document.body.appendChild(wrap);
-    stopAdblockWatch();
-    btn.focus();
-  }
-  function isAdElementBlocked(el) {
-    if (!el || !el.parentNode) return true;
-    try {
-      var cs = window.getComputedStyle(el);
-      return el.offsetHeight === 0 || cs.display === "none" || cs.visibility === "hidden";
-    } catch (e) { return false; }
-  }
-  function hasHiddenAdSlot() {
-    var slots = $$(".ad-slot.on:not(.empty)");
-    for (var i = 0; i < slots.length; i++) {
-      var slot = slots[i];
-      if (isAdElementBlocked(slot)) return true;
-      var ins = slot.querySelector(".adsbygoogle");
-      if (ins && !ins.hidden && ins.getAttribute("data-ad-status") !== "unfilled" && slot.getBoundingClientRect().width > 0 && isAdElementBlocked(ins)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function verifyAdSenseRuntime() {
-    if (!window.adsbygoogle || window.adsbygoogle.loaded !== true || typeof window.google_ad_modifications !== "object") {
-      showAdblockNotice();
-    }
-  }
-  var abWatchTimer = 0, abWatchStarted = false, abChecking = false, abLastNetCheck = 0;
-  function stopAdblockWatch() {
-    if (abWatchTimer && typeof window.clearInterval === "function") {
-      window.clearInterval(abWatchTimer);
-      abWatchTimer = 0;
-    }
-  }
-  function detectAdblock(ads) {
-    if (!document.body || typeof window.getComputedStyle !== "function") return;
-    if (document.getElementById("pv-ab-wall")) { stopAdblockWatch(); return; }
-    var client = ads && ads.client;
-
-    function checkNetwork() {
-      if (typeof window.fetch !== "function" || !client) return;
-      abLastNetCheck = Date.now();
-      window.fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client), {
-        method: "GET", mode: "no-cors", cache: "no-store"
-      }).then(function () {
-        var existing = document.querySelector('script[src*="adsbygoogle.js"]');
-        if (existing) {
-          setTimeout(verifyAdSenseRuntime, 400);
-          return;
-        }
-        var s = document.createElement("script");
-        s.async = true;
-        s.crossOrigin = "anonymous";
-        s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(client);
-        s.onload = function () { setTimeout(verifyAdSenseRuntime, 200); };
-        s.onerror = function () { showAdblockNotice(); stopAdblockWatch(); };
-        document.head.appendChild(s);
-      }).catch(function () { showAdblockNotice(); stopAdblockWatch(); });
-    }
-
-    function runCheck(allowNetwork) {
-      if (!document.body || document.getElementById("pv-ab-wall") || abChecking) return;
-      if (hasHiddenAdSlot()) { showAdblockNotice(); stopAdblockWatch(); return; }
-      abChecking = true;
-      var bait = document.createElement("div");
-      bait.className = "adsbox ad-banner ad-placement doubleclick pub_300x250";
-      bait.setAttribute("aria-hidden", "true");
-      bait.style.cssText = "position:fixed;left:0;bottom:0;width:300px;height:250px;opacity:0;pointer-events:none;z-index:-1;";
-      document.body.appendChild(bait);
-      setTimeout(function () {
-        abChecking = false;
-        var blocked = isAdElementBlocked(bait);
-        if (bait.parentNode) bait.parentNode.removeChild(bait);
-        if (blocked) { showAdblockNotice(); stopAdblockWatch(); return; }
-        if (allowNetwork) checkNetwork();
-      }, 150);
-    }
-
-    runCheck(true);
-    if (abWatchStarted) return;
-    abWatchStarted = true;
-
-    function recheck(minNetGapMs) {
-      if (document.getElementById("pv-ab-wall")) { stopAdblockWatch(); return; }
-      if (document.visibilityState === "hidden") return;
-      runCheck(Date.now() - abLastNetCheck >= minNetGapMs);
-    }
-    window.addEventListener("focus", function () { recheck(4000); });
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState !== "hidden") recheck(4000);
-    });
-    if (typeof window.setInterval === "function") {
-      abWatchTimer = window.setInterval(function () { recheck(15000); }, 8000);
-    }
-  }
   function loadAds(ads) {
     var scriptReady, observer;
     function hideSlot(el) {
@@ -417,11 +287,8 @@
         var timeout = setTimeout(function () { finish(new Error("ad script timeout")); }, 20000);
         s.async = true; s.crossOrigin = "anonymous";
         s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ads.client);
-        s.onload = function () {
-          setTimeout(verifyAdSenseRuntime, 200);
-          finish();
-        };
-        s.onerror = function () { showAdblockNotice(); finish(new Error("ad script unavailable")); };
+        s.onload = function () { finish(); };
+        s.onerror = function () { finish(new Error("ad script unavailable")); };
         document.head.appendChild(s);
       });
       return scriptReady;

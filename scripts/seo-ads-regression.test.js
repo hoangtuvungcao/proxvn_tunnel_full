@@ -5,7 +5,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(path.join(__dirname, "../src/frontend/assets/js/site.js"), "utf8").replace(/\}\)\(\);\s*$/, "window.siteHelpers = { trackingAllowed: trackingAllowed, analyticsReferrer: analyticsReferrer, loadGA: loadGA, trackEvent: trackEvent, detectAdblock: detectAdblock }; })();");
+const source = fs.readFileSync(path.join(__dirname, "../src/frontend/assets/js/site.js"), "utf8").replace(/\}\)\(\);\s*$/, "window.siteHelpers = { trackingAllowed: trackingAllowed, analyticsReferrer: analyticsReferrer, loadGA: loadGA, trackEvent: trackEvent }; })();");
 
 function publicBrowser(options = {}) {
   const timers = [], scripts = [], calls = [];
@@ -91,66 +91,8 @@ test("measurement hooks accept fixed event labels and discard free text", () => 
   assert.equal(events[1][2].item, undefined);
 });
 
-test("detectAdblock catches an ad blocker re-enabled after initial load", async () => {
-  const intervals = [], listeners = { win: {}, doc: {} };
-  let wallShown = false, adFetchBlocked = false, nowMs = 1000;
-  const makeNode = (tag) => {
-    const el = {
-      tagName: tag, id: "", className: "", textContent: "", offsetHeight: 250,
-      style: {}, parentNode: null, children: [],
-      setAttribute() {}, getAttribute() { return null; }, focus() {},
-      addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
-      classList: { add() {}, remove() {}, toggle() {} },
-      appendChild(child) {
-        child.parentNode = el; el.children.push(child);
-        if (child.id === "pv-ab-wall") wallShown = true;
-      },
-      removeChild(child) { child.parentNode = null; }
-    };
-    return el;
-  };
-  const body = makeNode("BODY");
-  const document = {
-    documentElement: { ...makeNode("HTML"), lang: "en" }, body, referrer: "", visibilityState: "visible",
-    head: { appendChild() {} },
-    querySelector(sel) { return sel.includes("adsbygoogle.js") ? {} : null; },
-    querySelectorAll() { return []; },
-    createElement: makeNode,
-    addEventListener(ev, fn) { (listeners.doc[ev] = listeners.doc[ev] || []).push(fn); },
-    getElementById(id) {
-      if (id === "pv-site-config") return { textContent: "{}" };
-      if (id === "pv-ab-wall") return wallShown ? {} : null;
-      return null;
-    }
-  };
-  const timers = [];
-  const context = {
-    document,
-    navigator: { userAgent: "", language: "en" },
-    location: { href: "https://example.com/", origin: "https://example.com", pathname: "/" },
-    localStorage: { getItem() { return null; }, setItem() {} },
-    Date: { now: () => nowMs },
-    getComputedStyle() { return { display: "block", visibility: "visible" }; },
-    fetch() { return adFetchBlocked ? Promise.reject(new Error("blocked")) : Promise.resolve({ ok: true }); },
-    setTimeout(cb) { timers.push(cb); return timers.length; }, clearTimeout() {},
-    setInterval(cb) { intervals.push(cb); return intervals.length; }, clearInterval() {},
-    addEventListener(ev, fn) { (listeners.win[ev] = listeners.win[ev] || []).push(fn); },
-    matchMedia() { return { matches: false }; }, URL,
-    adsbygoogle: { loaded: true }, google_ad_modifications: {}
-  };
-  context.window = context;
-  vm.runInContext(source, vm.createContext(context));
-  context.siteHelpers.detectAdblock({ client: "ca-pub-1234567890123456" });
-  while (timers.length) timers.shift()();
-  await new Promise(setImmediate);
-  while (timers.length) timers.shift()();
-  assert.equal(wallShown, false);
-  // User re-enables AdBlock after initial load and returns focus to the page.
-  adFetchBlocked = true;
-  nowMs += 5000;
-  listeners.win.focus.forEach(fn => fn());
-  while (timers.length) timers.shift()();
-  await new Promise(setImmediate);
-  while (timers.length) timers.shift()();
-  assert.equal(wallShown, true);
+test("ad blockers are never nagged with a blocking notice", () => {
+  // The full-screen "please disable your ad blocker" wall hurt real users;
+  // a blocked ad script must only leave the reserved slot empty.
+  assert.doesNotMatch(source, /pv-ab-wall|detectAdblock|showAdblockNotice/);
 });
