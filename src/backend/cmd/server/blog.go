@@ -585,7 +585,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 				if err != nil {
 					return "", http.StatusInternalServerError, "Article temporarily unavailable", err
 				}
-				return "# " + post.Title + "\n\n" + post.Description + "\n\n" + md, http.StatusOK, "", nil
+				return markdownAgentFrontMatter(st.s.siteDomain()) + "# " + post.Title + "\n\n" + post.Description + "\n\n" + md, http.StatusOK, "", nil
 			})
 			return true
 		}
@@ -620,6 +620,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 				return "", http.StatusServiceUnavailable, "Articles temporarily unavailable", err
 			}
 			var md strings.Builder
+			md.WriteString(markdownAgentFrontMatter(st.s.siteDomain()))
 			fmt.Fprintf(&md, "# %s\n\n%s\n\n", title, desc)
 			for _, item := range posts {
 				if item.Language != language {

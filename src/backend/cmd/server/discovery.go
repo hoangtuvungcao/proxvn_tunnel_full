@@ -312,7 +312,7 @@ func (st *staticSite) serveStaticPublicMarkdown(w http.ResponseWriter, r *http.R
 		return false
 	}
 	setMarkdownHeaders(w, st.s.siteDomain(), canonical)
-	serveGenerated(w, r, "text/markdown; charset=utf-8", "public, no-cache", body)
+	serveGenerated(w, r, "text/markdown; charset=utf-8", "public, no-cache", markdownAgentFrontMatter(st.s.siteDomain())+body)
 	return true
 }
 

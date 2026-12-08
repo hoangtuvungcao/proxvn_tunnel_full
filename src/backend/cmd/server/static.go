@@ -721,6 +721,7 @@ func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
 	// robots.txt is not an access control mechanism.
 	if site != "" {
 		body += "Sitemap: https://" + site + "/sitemap.xml\n"
+		body += "Agentmap: https://" + site + "/.well-known/ai-catalog.json\n"
 	}
 	serveGenerated(w, r, "text/plain; charset=utf-8", discoveryCacheControl, body)
 }

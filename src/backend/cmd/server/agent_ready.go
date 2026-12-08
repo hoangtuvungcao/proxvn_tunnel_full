@@ -169,6 +169,9 @@ func (st *staticSite) serveAgentReady(w http.ResponseWriter, r *http.Request) bo
 	case "/.well-known/ai-catalog.json":
 		st.serveARDCatalog(w, r)
 		return true
+	case "/.well-known/poppy.json":
+		st.servePoppyManifest(w, r)
+		return true
 	case "/.well-known/agent-skills/index.json", "/.well-known/skills/index.json":
 		st.serveAgentSkillsIndex(w, r)
 		return true
@@ -266,19 +269,44 @@ func (st *staticSite) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 	writeJSONDocument(w, r, "application/openapi+json; charset=utf-8", "public, max-age=300", payload)
 }
 
+func markdownAgentFrontMatter(site string) string {
+	return fmt.Sprintf(`---
+agent:
+  instructions: "Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown."
+  endpoint: "https://%s/.well-known/search?q={query}"
+  method: "GET"
+  documentation: "https://%s/docs/"
+---
+
+`, site, site)
+}
+
+func (st *staticSite) servePoppyManifest(w http.ResponseWriter, r *http.Request) {
+	site := st.s.siteDomain()
+	payload := map[string]any{
+		"protocol_version": "0.1",
+		"organization": map[string]string{
+			"name":   "ProxVN",
+			"domain": site,
+		},
+		"web": map[string]any{},
+	}
+	writeJSONDocument(w, r, "application/json; charset=utf-8", "public, max-age=300", payload)
+}
+
 func (st *staticSite) serveARDCatalog(w http.ResponseWriter, r *http.Request) {
 	site := st.s.siteDomain()
 	base := "https://" + site
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	payload := map[string]any{
-		"specVersion": "0.1",
+		"specVersion": "1.0",
 		"host": map[string]string{
-			"name":   "ProxVN",
-			"domain": site,
+			"displayName": "ProxVN",
+			"identifier":  "did:web:" + site,
 		},
 		"entries": []map[string]any{
 			{
-				"id":          "urn:air:" + site + ":docs:guide",
+				"identifier":  "urn:air:" + site + ":docs:guide",
 				"displayName": "ProxVN Documentation Index (llms.txt)",
 				"type":        "text/plain",
 				"url":         base + "/llms.txt",
@@ -288,7 +316,7 @@ func (st *staticSite) serveARDCatalog(w http.ResponseWriter, r *http.Request) {
 				},
 			},
 			{
-				"id":          "urn:air:" + site + ":api:public",
+				"identifier":  "urn:air:" + site + ":api:public",
 				"displayName": "ProxVN Public OpenAPI Specification",
 				"type":        "application/openapi+json",
 				"url":         base + "/openapi.json",
@@ -298,7 +326,7 @@ func (st *staticSite) serveARDCatalog(w http.ResponseWriter, r *http.Request) {
 				},
 			},
 			{
-				"id":          "urn:air:" + site + ":search:site",
+				"identifier":  "urn:air:" + site + ":search:site",
 				"displayName": "ProxVN Documentation Search",
 				"type":        "text/markdown",
 				"url":         base + "/.well-known/search",
@@ -308,7 +336,7 @@ func (st *staticSite) serveARDCatalog(w http.ResponseWriter, r *http.Request) {
 				},
 			},
 			{
-				"id":          "urn:air:" + site + ":skills:index",
+				"identifier":  "urn:air:" + site + ":skills:index",
 				"displayName": "ProxVN Agent Skills Index",
 				"type":        "application/json",
 				"url":         base + "/.well-known/agent-skills/index.json",
@@ -335,11 +363,11 @@ func (st *staticSite) serveAgentSkillsIndex(w http.ResponseWriter, r *http.Reque
 			"type":        "skill-md",
 			"description": skill.Description,
 			"url":         base + "/.well-known/agent-skills/" + skill.Name + "/SKILL.md",
-			"sha256":      hex.EncodeToString(sum[:]),
+			"digest":      "sha256:" + hex.EncodeToString(sum[:]),
 		})
 	}
 	payload := map[string]any{
-		"$schema": "https://agentskills.io/schemas/discovery/v0.2.0/index.json",
+		"$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
 		"skills":  entries,
 	}
 	writeJSONDocument(w, r, "application/json; charset=utf-8", "public, max-age=300", payload)

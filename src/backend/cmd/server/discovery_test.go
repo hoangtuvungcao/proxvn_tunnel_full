@@ -288,8 +288,13 @@ func TestAgentReadyDiscoveryNegotiationAndCatalogs(t *testing.T) {
 	}
 
 	ard := serveStatic(st, http.MethodGet, "/.well-known/ai-catalog.json")
-	if ard.Code != http.StatusOK || ard.Header().Get("Access-Control-Allow-Origin") != "*" || !strings.Contains(ard.Body.String(), `"specVersion": "0.1"`) {
+	if ard.Code != http.StatusOK || ard.Header().Get("Access-Control-Allow-Origin") != "*" || !strings.Contains(ard.Body.String(), `"specVersion": "1.0"`) || !strings.Contains(ard.Body.String(), `"identifier": "urn:air:`) {
 		t.Fatalf("ai-catalog.json invalid: %d %v %s", ard.Code, ard.Header(), ard.Body.String())
+	}
+
+	poppy := serveStatic(st, http.MethodGet, "/.well-known/poppy.json")
+	if poppy.Code != http.StatusOK || !strings.Contains(poppy.Body.String(), `"protocol_version": "0.1"`) {
+		t.Fatalf("poppy.json invalid: %d %s", poppy.Code, poppy.Body.String())
 	}
 
 	skillsIdx := serveStatic(st, http.MethodGet, "/.well-known/agent-skills/index.json")
@@ -302,7 +307,7 @@ func TestAgentReadyDiscoveryNegotiationAndCatalogs(t *testing.T) {
 			Name   string `json:"name"`
 			Type   string `json:"type"`
 			URL    string `json:"url"`
-			SHA256 string `json:"sha256"`
+			Digest string `json:"digest"`
 		} `json:"skills"`
 	}
 	if err := json.Unmarshal(skillsIdx.Body.Bytes(), &parsedSkills); err != nil || len(parsedSkills.Skills) < 2 {
@@ -314,8 +319,9 @@ func TestAgentReadyDiscoveryNegotiationAndCatalogs(t *testing.T) {
 			t.Fatalf("skill doc %s failed: %d", skill.Name, doc.Code)
 		}
 		sum := sha256.Sum256(doc.Body.Bytes())
-		if hex.EncodeToString(sum[:]) != skill.SHA256 {
-			t.Fatalf("skill %s sha256 mismatch: got %s want %s", skill.Name, hex.EncodeToString(sum[:]), skill.SHA256)
+		wantDigest := "sha256:" + hex.EncodeToString(sum[:])
+		if wantDigest != skill.Digest {
+			t.Fatalf("skill %s digest mismatch: got %s want %s", skill.Name, wantDigest, skill.Digest)
 		}
 	}
 
