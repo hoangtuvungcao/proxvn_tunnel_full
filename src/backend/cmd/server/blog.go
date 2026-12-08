@@ -243,7 +243,7 @@ const blogPostsPerPage = 20
 
 // siteAssetRev is the cache-busting tag for /assets/{css,js}/site.* (served
 // immutable for a year). Keep it equal to ASSET_REV in scripts/build-site.py.
-const siteAssetRev = "mono20261205-noab"
+const siteAssetRev = "mono20261208-agent1"
 
 func (st *staticSite) blogSummaries() ([]database.BlogPost, error) {
 	if st.s.db != nil {
@@ -521,7 +521,8 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	index := p == base || p == base+"/" || p == base+"/index.html" || p == base+"/index.md"
-	markdown := strings.HasSuffix(p, ".md")
+	explicitMD := strings.HasSuffix(p, ".md")
+	markdown := explicitMD || acceptsMarkdown(r)
 	canonical := base + "/"
 	title, desc := "ProxVN Blog", "Guides, product updates and practical tutorials from ProxVN."
 	if language == "vi" {
@@ -534,7 +535,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		expectedCanonical := base + "/" + slug
 		// Fast path: cached entries exist only for verified published canonical URLs
 		// at the current BlogRevision, so warm reads skip SQLite completely.
-		if p == expectedCanonical || (markdown && p == expectedCanonical+".md") {
+		if p == expectedCanonical || (explicitMD && p == expectedCanonical+".md") {
 			ver := st.currentBlogCacheVersion()
 			cacheKey := "blog:html:" + language + ":" + slug
 			cacheCtl := htmlCacheControl
@@ -544,8 +545,10 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			}
 			if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
 				if markdown {
-					w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), expectedCanonical))
-					w.Header().Set("X-Robots-Tag", "noindex")
+					setMarkdownHeaders(w, st.s.siteDomain(), expectedCanonical)
+				} else {
+					w.Header().Set("Vary", "Accept")
+					setAgentLinkHeaders(w, expectedCanonical)
 				}
 				servePreparedFile(w, r, cf, cacheCtl, http.StatusOK)
 				return true
@@ -563,11 +566,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		canonical = blogPostPath(*post)
-		if markdown {
-			w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), canonical))
-			w.Header().Set("X-Robots-Tag", "noindex")
-		}
-		if !markdown && p != canonical {
+		if !explicitMD && p != canonical {
 			target := canonical
 			if r.URL.RawQuery != "" {
 				target += "?" + r.URL.RawQuery
@@ -576,6 +575,7 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		if markdown {
+			setMarkdownHeaders(w, st.s.siteDomain(), canonical)
 			st.serveCachedGenerated(w, r, "blog:md:"+language+":"+slug, "text/markdown; charset=utf-8", "public, no-cache", func() (string, int, string, error) {
 				body, err := st.blogPostHTML(*post)
 				if err != nil {
@@ -589,6 +589,8 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			})
 			return true
 		}
+		w.Header().Set("Vary", "Accept")
+		setAgentLinkHeaders(w, canonical)
 		st.serveCachedGenerated(w, r, "blog:html:"+language+":"+slug, "text/html; charset=utf-8", htmlCacheControl, func() (string, int, string, error) {
 			body, err := st.blogPostHTML(*post)
 			if err != nil {
@@ -601,9 +603,17 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 
+	if !explicitMD && p != canonical {
+		target := canonical
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently) // #nosec G710 -- canonical uses a fixed local /blog/ or /vi/blog/ prefix; the request contributes only a query suffix, never a scheme or authority.
+		return true
+	}
+
 	if markdown {
-		w.Header().Set("Link", fmt.Sprintf(`<https://%s%s>; rel="canonical"`, st.s.siteDomain(), canonical))
-		w.Header().Set("X-Robots-Tag", "noindex")
+		setMarkdownHeaders(w, st.s.siteDomain(), canonical)
 		st.serveCachedGenerated(w, r, "blog:index:md:"+language, "text/markdown; charset=utf-8", "public, no-cache", func() (string, int, string, error) {
 			posts, err := st.blogSummaries()
 			if err != nil {
@@ -619,15 +629,6 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 			}
 			return md.String(), http.StatusOK, "", nil
 		})
-		return true
-	}
-
-	if p != canonical {
-		target := canonical
-		if r.URL.RawQuery != "" {
-			target += "?" + r.URL.RawQuery
-		}
-		http.Redirect(w, r, target, http.StatusMovedPermanently) // #nosec G710 -- canonical uses a fixed local /blog/ or /vi/blog/ prefix; the request contributes only a query suffix, never a scheme or authority.
 		return true
 	}
 
@@ -650,6 +651,8 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		cacheKey = fmt.Sprintf("blog:index:html:%s:%d", language, pageNum)
 		ver := st.currentBlogCacheVersion()
 		if cf := st.getGeneratedCache(cacheKey, ver); cf != nil {
+			w.Header().Set("Vary", "Accept")
+			setAgentLinkHeaders(w, canonical)
 			servePreparedFile(w, r, cf, "public, max-age=60, must-revalidate", http.StatusOK)
 			return true
 		}
@@ -729,6 +732,8 @@ func (st *staticSite) serveBlog(w http.ResponseWriter, r *http.Request) bool {
 		return st.blogDocument(language, pageCanonical, pageTitle, desc, content.String(), nil, pagerHead.String())
 	}
 
+	w.Header().Set("Vary", "Accept")
+	setAgentLinkHeaders(w, pageCanonical)
 	if q != "" {
 		serveGenerated(w, r, "text/html; charset=utf-8", "private, no-cache", renderIndex())
 		return true

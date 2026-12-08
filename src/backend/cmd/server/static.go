@@ -303,7 +303,10 @@ func servePreparedFile(w http.ResponseWriter, r *http.Request, cf *cachedFile, c
 	h.Set("Content-Type", cf.ctype)
 	h.Set("Cache-Control", cacheCtl)
 	h.Set("ETag", cf.etag)
-	h.Set("Vary", "Accept-Encoding")
+	addVaryHeader(h, "Accept-Encoding")
+	if strings.HasPrefix(cf.ctype, "text/markdown") {
+		h.Set("X-Markdown-Tokens", strconv.Itoa(approxMarkdownTokens(len(cf.raw))))
+	}
 	if !cf.lastModified.IsZero() {
 		h.Set("Last-Modified", cf.lastModified.Format(http.TimeFormat))
 	}
@@ -539,15 +542,22 @@ func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ext := strings.ToLower(filepath.Ext(file))
-	if ext == ".html" && !strings.HasPrefix(r.URL.Path, "/console/") {
+	publicHTML := ext == ".html" && !strings.HasPrefix(r.URL.Path, "/console/") && filepath.Base(file) != "404.html"
+	if publicHTML {
 		rel, _ := filepath.Rel(st.root, file)
-		if canonical := canonicalHTMLPath(filepath.ToSlash(rel)); r.URL.Path != canonical {
+		canonical := canonicalHTMLPath(filepath.ToSlash(rel))
+		if r.URL.Path != canonical {
 			if r.URL.RawQuery != "" {
 				canonical += "?" + r.URL.RawQuery
 			}
 			http.Redirect(w, r, canonical, http.StatusMovedPermanently) // #nosec G710 -- canonical is a rooted path derived from a resolved file inside the trusted static root.
 			return
 		}
+		if acceptsMarkdown(r) && st.serveStaticPublicMarkdown(w, r, canonical, file, info, false) {
+			return
+		}
+		w.Header().Set("Vary", "Accept")
+		setAgentLinkHeaders(w, canonical)
 	}
 	cacheCtl := "public, max-age=86400"
 	switch {
@@ -706,7 +716,7 @@ const discoveryCacheControl = "public, max-age=3600, s-maxage=86400, stale-while
 
 func (st *staticSite) robots(w http.ResponseWriter, r *http.Request) {
 	site := st.s.siteDomain()
-	body := "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /bin/\nDisallow: /downloads/\n\n"
+	body := "User-agent: *\nAllow: /\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nDisallow: /api/\nDisallow: /bin/\nDisallow: /downloads/\n\n"
 	// Allow the console to be fetched so crawlers can see its noindex header.
 	// robots.txt is not an access control mechanism.
 	if site != "" {

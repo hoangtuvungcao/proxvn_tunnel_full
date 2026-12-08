@@ -96,3 +96,23 @@ test("ad blockers are never nagged with a blocking notice", () => {
   // a blocked ad script must only leave the reserved slot empty.
   assert.doesNotMatch(source, /pv-ab-wall|detectAdblock|showAdblockNotice/);
 });
+
+test("WebMCP registers read-only docs search and status tools when modelContext exists", () => {
+  const registered = [];
+  const env = publicBrowser({
+    globals: {
+      navigator: {
+        userAgent: "",
+        language: "en",
+        modelContext: {
+          registerTool(tool) {
+            registered.push(tool);
+            return Promise.resolve();
+          }
+        }
+      }
+    }
+  });
+  assert.equal(registered.length, 2);
+  assert.deepEqual(registered.map(t => t.name), ["search_proxvn_docs", "get_proxvn_status"]);
+});

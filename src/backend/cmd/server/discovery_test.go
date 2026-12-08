@@ -1,6 +1,9 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
@@ -224,5 +227,100 @@ func TestPublicMarkdownRoutesCanonicalAndPrivateBoundaries(t *testing.T) {
 		if !strings.Contains(w.Body.String(), `type="text/markdown"`) || !strings.Contains(w.Body.String(), `href="/llms.txt"`) {
 			t.Fatalf("HTML lacks Markdown discovery: %s", w.Body.String())
 		}
+	}
+}
+
+func TestAgentReadyDiscoveryNegotiationAndCatalogs(t *testing.T) {
+	st := newDiscoveryBlogSite(t)
+	discoveryPost(t, st, "en", "ssh-guide", "published")
+	writeStaticFixture(t, st, "index.html", `<html><head><title>ProxVN</title><meta name="description" content="Share localhost apps."></head><body><main><h1>ProxVN</h1><p>Expose local HTTP and SSH tunnels.</p></main></body></html>`)
+	writeStaticFixture(t, st, "docs/index.html", `<html><head><title>Docs</title><meta name="description" content="ProxVN docs."></head><body><main><h1>Docs</h1><p>Client and SSH quick start.</p></main></body></html>`)
+	writeStaticFixture(t, st, "console/index.html", `<html><head><title>Console</title></head><body><main>Private Console</main></body></html>`)
+	writeStaticFixture(t, st, "private.html", `<html><head><meta name="robots" content="noindex,follow"></head><body><main>Private</main></body></html>`)
+
+	robots := serveStatic(st, http.MethodGet, "/robots.txt")
+	if robots.Code != http.StatusOK || !strings.Contains(robots.Body.String(), "Content-Signal: ai-train=yes, search=yes, ai-input=yes") {
+		t.Fatalf("robots.txt missing Content-Signal: %d %s", robots.Code, robots.Body.String())
+	}
+
+	homeHTML := serveStatic(st, http.MethodGet, "/")
+	if homeHTML.Code != http.StatusOK || !strings.HasPrefix(homeHTML.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("home HTML failed: %d %v", homeHTML.Code, homeHTML.Header())
+	}
+	if link := homeHTML.Header().Get("Link"); !strings.Contains(link, `rel="api-catalog"`) || !strings.Contains(link, `rel="service-doc"`) || !strings.Contains(link, `rel="sitemap"`) {
+		t.Fatalf("home HTML missing Link header relations: %q", link)
+	}
+	if vary := strings.Join(homeHTML.Header().Values("Vary"), ", "); !strings.Contains(vary, "Accept") {
+		t.Fatalf("home HTML missing Vary: Accept: %q", vary)
+	}
+	if !strings.Contains(homeHTML.Body.String(), `name="agent:endpoint"`) || !strings.Contains(homeHTML.Body.String(), `rel="ai-catalog"`) {
+		t.Fatalf("home HTML missing agent discovery head tags: %s", homeHTML.Body.String())
+	}
+
+	for _, target := range []string{"/", "/docs/", "/blog/", "/blog/ssh-guide"} {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.Header.Set("Accept", "text/markdown, text/html;q=0.8")
+		w := httptest.NewRecorder()
+		st.ServeHTTP(w, req)
+		if w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/markdown") || w.Header().Get("X-Markdown-Tokens") == "" || !strings.Contains(strings.Join(w.Header().Values("Vary"), ", "), "Accept") {
+			t.Fatalf("Markdown negotiation failed on %s: %d %v %s", target, w.Code, w.Header(), w.Body.String())
+		}
+	}
+
+	for _, blocked := range []string{"/console/", "/private"} {
+		req := httptest.NewRequest(http.MethodGet, blocked, nil)
+		req.Header.Set("Accept", "text/markdown")
+		w := httptest.NewRecorder()
+		st.ServeHTTP(w, req)
+		if strings.HasPrefix(w.Header().Get("Content-Type"), "text/markdown") {
+			t.Fatalf("non-public route %s must not negotiate Markdown", blocked)
+		}
+	}
+
+	apiCat := serveStatic(st, http.MethodGet, "/.well-known/api-catalog")
+	if apiCat.Code != http.StatusOK || !strings.Contains(apiCat.Header().Get("Content-Type"), "application/linkset+json") || !strings.Contains(apiCat.Body.String(), "/openapi.json") {
+		t.Fatalf("api-catalog invalid: %d %v %s", apiCat.Code, apiCat.Header(), apiCat.Body.String())
+	}
+
+	openapi := serveStatic(st, http.MethodGet, "/openapi.json")
+	if openapi.Code != http.StatusOK || !strings.Contains(openapi.Body.String(), `"/api/public/stats"`) {
+		t.Fatalf("openapi.json invalid: %d %s", openapi.Code, openapi.Body.String())
+	}
+
+	ard := serveStatic(st, http.MethodGet, "/.well-known/ai-catalog.json")
+	if ard.Code != http.StatusOK || ard.Header().Get("Access-Control-Allow-Origin") != "*" || !strings.Contains(ard.Body.String(), `"specVersion": "0.1"`) {
+		t.Fatalf("ai-catalog.json invalid: %d %v %s", ard.Code, ard.Header(), ard.Body.String())
+	}
+
+	skillsIdx := serveStatic(st, http.MethodGet, "/.well-known/agent-skills/index.json")
+	if skillsIdx.Code != http.StatusOK {
+		t.Fatalf("skills index failed: %d %s", skillsIdx.Code, skillsIdx.Body.String())
+	}
+	var parsedSkills struct {
+		Schema string `json:"$schema"`
+		Skills []struct {
+			Name   string `json:"name"`
+			Type   string `json:"type"`
+			URL    string `json:"url"`
+			SHA256 string `json:"sha256"`
+		} `json:"skills"`
+	}
+	if err := json.Unmarshal(skillsIdx.Body.Bytes(), &parsedSkills); err != nil || len(parsedSkills.Skills) < 2 {
+		t.Fatalf("invalid skills index JSON: %v %s", err, skillsIdx.Body.String())
+	}
+	for _, skill := range parsedSkills.Skills {
+		doc := serveStatic(st, http.MethodGet, "/.well-known/agent-skills/"+skill.Name+"/SKILL.md")
+		if doc.Code != http.StatusOK || !strings.HasPrefix(doc.Header().Get("Content-Type"), "text/markdown") {
+			t.Fatalf("skill doc %s failed: %d", skill.Name, doc.Code)
+		}
+		sum := sha256.Sum256(doc.Body.Bytes())
+		if hex.EncodeToString(sum[:]) != skill.SHA256 {
+			t.Fatalf("skill %s sha256 mismatch: got %s want %s", skill.Name, hex.EncodeToString(sum[:]), skill.SHA256)
+		}
+	}
+
+	search := serveStatic(st, http.MethodGet, "/.well-known/search?q=ssh")
+	if search.Code != http.StatusOK || search.Header().Get("Accept-Query") != "q" || !strings.HasPrefix(search.Body.String(), "# Search results for: ssh") || !strings.Contains(search.Body.String(), "/blog/ssh-guide") {
+		t.Fatalf("agent search failed: %d %v %s", search.Code, search.Header(), search.Body.String())
 	}
 }

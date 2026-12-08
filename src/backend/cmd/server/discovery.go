@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -17,6 +18,9 @@ import (
 // Discovery routes share the same published records as the HTML blog. Drafts
 // and deleted articles must never reappear through an older generated file.
 func (st *staticSite) serveDiscovery(w http.ResponseWriter, r *http.Request) bool {
+	if st.serveAgentReady(w, r) {
+		return true
+	}
 	switch r.URL.Path {
 	case "/rss.xml", "/feed.xml":
 		st.rss(w, r, "en")
@@ -168,7 +172,8 @@ func (st *staticSite) discoveryHead(rel string) string {
 		language = "vi"
 		feed = "/vi/rss.xml"
 	}
-	return fmt.Sprintf(`<link rel="alternate" type="application/rss+xml" title="ProxVN Blog (%s)" href="%s"><link rel="alternate" type="text/markdown" href="%s"><link rel="help" type="text/plain" href="/llms.txt">`, language, htmlAttr(feed), htmlAttr(markdownPath(canonical)))
+	site := htmlAttr(st.s.siteDomain())
+	return fmt.Sprintf(`<link rel="alternate" type="application/rss+xml" title="ProxVN Blog (%s)" href="%s"><link rel="alternate" type="text/markdown" href="%s"><link rel="help" type="text/plain" href="/llms.txt"><link rel="api-catalog" href="/.well-known/api-catalog"><link rel="ai-catalog" href="/.well-known/ai-catalog.json"><meta name="agent:endpoint" content="https://%s/.well-known/search?q={query}"><meta name="agent:method" content="GET"><meta name="agent:documentation" content="https://%s/docs/"><meta name="agent:instructions" content="Query /.well-known/search?q= for documentation, or send Accept: text/markdown on any public page.">`, language, htmlAttr(feed), htmlAttr(markdownPath(canonical)), site, site)
 }
 
 func (st *staticSite) llms(w http.ResponseWriter, r *http.Request) {
@@ -272,30 +277,41 @@ func (st *staticSite) staticMarkdown(w http.ResponseWriter, r *http.Request) boo
 	if st.s.db != nil && isBlogPath(canonical) {
 		return false
 	}
+	return st.serveStaticPublicMarkdown(w, r, canonical, file, info, true)
+}
+
+func (st *staticSite) serveStaticPublicMarkdown(w http.ResponseWriter, r *http.Request, canonical, file string, info os.FileInfo, explicitMD bool) bool {
 	cf, err := st.load(file, info)
 	if err != nil {
-		http.Error(w, "Content temporarily unavailable", http.StatusInternalServerError)
-		return true
+		if explicitMD {
+			http.Error(w, "Content temporarily unavailable", http.StatusInternalServerError)
+			return true
+		}
+		return false
 	}
 	doc, err := html.Parse(strings.NewReader(string(cf.raw)))
 	if err != nil || publicDocumentNoindex(doc) {
 		return false
 	}
-	if expected := markdownPath(canonical); p != expected {
-		if r.URL.RawQuery != "" {
-			expected += "?" + r.URL.RawQuery
+	if explicitMD {
+		if expected := markdownPath(canonical); r.URL.Path != expected {
+			if r.URL.RawQuery != "" {
+				expected += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, expected, http.StatusMovedPermanently) // #nosec G710 -- root-relative Markdown path of a validated local HTML file; only the request query suffix is preserved.
+			return true
 		}
-		http.Redirect(w, r, expected, http.StatusMovedPermanently) // #nosec G710 -- root-relative Markdown path of a validated local HTML file; only the request query suffix is preserved.
-		return true
 	}
 	base := "https://" + st.s.siteDomain() + canonical
 	body, err := publicMarkdownFromHTML(string(cf.raw), base)
 	if err != nil {
-		http.Error(w, "Content temporarily unavailable", http.StatusInternalServerError)
-		return true
+		if explicitMD {
+			http.Error(w, "Content temporarily unavailable", http.StatusInternalServerError)
+			return true
+		}
+		return false
 	}
-	w.Header().Set("Link", fmt.Sprintf("<%s>; rel=\"canonical\"", base))
-	w.Header().Set("X-Robots-Tag", "noindex")
+	setMarkdownHeaders(w, st.s.siteDomain(), canonical)
 	serveGenerated(w, r, "text/markdown; charset=utf-8", "public, no-cache", body)
 	return true
 }

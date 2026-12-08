@@ -400,6 +400,41 @@
     a.addEventListener("click", function () { store.set("pv-lang", VI ? "en" : "vi"); });
   });
 
+  // WebMCP: expose read-only documentation search and service status tools when supported.
+  var modelContext = (typeof navigator !== "undefined" && navigator.modelContext) || (typeof document !== "undefined" && document.modelContext);
+  if (modelContext && typeof modelContext.registerTool === "function") {
+    var webMCPTools = [
+      {
+        name: "search_proxvn_docs",
+        description: "Search ProxVN public documentation and guides as Markdown.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "Keywords to search in ProxVN docs and articles." }
+          },
+          required: ["query"]
+        },
+        execute: function (input) {
+          var q = input && typeof input.query === "string" ? input.query.trim() : "";
+          return fetch("/.well-known/search?q=" + encodeURIComponent(q), { credentials: "omit" })
+            .then(function (r) { return r.text(); });
+        }
+      },
+      {
+        name: "get_proxvn_status",
+        description: "Check whether the public ProxVN relay service is responding.",
+        inputSchema: { type: "object", properties: {} },
+        execute: function () {
+          return fetch("/api/public/stats", { credentials: "omit" })
+            .then(function (r) { return r.json(); });
+        }
+      }
+    ];
+    webMCPTools.forEach(function (tool) {
+      try { Promise.resolve(modelContext.registerTool(tool)).catch(function () {}); } catch (e) {}
+    });
+  }
+
   // Year in footer
   $$("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
