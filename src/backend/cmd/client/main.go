@@ -330,6 +330,7 @@ Tài liệu: https://%s/vi/docs/
 	portFlag := flag.Int("port", cfgFile.Port, T("Local port (or pass it as the last argument)", "Port nội bộ (hoặc truyền ở cuối lệnh)"))
 	id := flag.String("id", "", T("Display name for this tunnel", "Tên hiển thị của tunnel"))
 	tokenFlag := flag.String("token", firstNonEmpty(os.Getenv("PROXVN_TOKEN"), cfgFile.Token), T("Account API key (usually set via: proxvn login)", "API key tài khoản (thường dùng: proxvn login)"))
+	flag.Lookup("token").DefValue = "" // the saved key does not belong in the help text
 	subdomainFlag := flag.String("subdomain", cfgFile.Subdomain, T("Preferred HTTP subdomain (e.g. myapp)", "Tên miền con mong muốn cho HTTP (vd: myapp)"))
 	proto := flag.String("proto", cfgFile.Proto, T("Protocol: http, tcp or udp", "Giao thức: http, tcp hoặc udp"))
 	UI := flag.Bool("ui", cfgFile.UI, T("Interactive terminal UI (--ui=false for logs only)", "Giao diện terminal (--ui=false để chỉ in log)"))

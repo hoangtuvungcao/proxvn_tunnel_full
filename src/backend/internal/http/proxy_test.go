@@ -62,3 +62,35 @@ func TestPlainHTTPBridgeDoesNotTrustPublicSchemeClaims(t *testing.T) {
 		})
 	}
 }
+
+func TestPlainHTTPLinkAPIFromLocalPanel(t *testing.T) {
+	for _, tc := range []struct {
+		name, peer, realIP, path, sig string
+		want                          int
+	}{
+		{"local panel, signed link call", "127.0.0.1:1234", "", "/api/link/v1/hello", "x", http.StatusNoContent},
+		{"local panel, unsigned", "127.0.0.1:1234", "", "/api/link/v1/hello", "", http.StatusMovedPermanently},
+		{"local panel, other path", "127.0.0.1:1234", "", "/api/admin/users", "x", http.StatusMovedPermanently},
+		{"visitor relayed by local nginx", "127.0.0.1:1234", "203.0.113.10", "/api/link/v1/hello", "x", http.StatusMovedPermanently},
+		{"remote caller", "203.0.113.10:1234", "", "/api/link/v1/hello", "x", http.StatusMovedPermanently},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := NewHTTPProxyServer(nil, "example.test", "example.test", 443, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			}), nil)
+			r := httptest.NewRequest(http.MethodGet, "http://example.test"+tc.path, nil)
+			r.RemoteAddr = tc.peer
+			if tc.realIP != "" {
+				r.Header.Set("X-Real-IP", tc.realIP)
+			}
+			if tc.sig != "" {
+				r.Header.Set("X-Link-Sig", tc.sig)
+			}
+			w := httptest.NewRecorder()
+			p.handlePlainHTTP(w, r)
+			if w.Code != tc.want {
+				t.Fatalf("status %d, want %d", w.Code, tc.want)
+			}
+		})
+	}
+}

@@ -52,7 +52,9 @@ func apiRequestSizeLimit() gin.HandlerFunc {
 
 func onlyAPIRequests(handler gin.HandlerFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.URL.Path == "/api" || strings.HasPrefix(c.Request.URL.Path, "/api/") {
+		// The public MCP tools perform the same documentation work as search.
+		// Share the API admission budget before decoding or executing a call.
+		if c.Request.URL.Path == "/mcp" || c.Request.URL.Path == "/api" || strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			handler(c)
 			return
 		}

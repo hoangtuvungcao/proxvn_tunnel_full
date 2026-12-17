@@ -51,12 +51,14 @@ type tunnelRoute struct {
 	warn      bool // anonymous tunnel: show the abuse interstitial to browsers
 	// passthrough: TLS for this subdomain is relayed raw to the owner (tls@).
 	passthrough bool
+	suspect     Suspicion // failed to open a stream a moment ago (pool.go)
 }
 
 // HTTPProxyServer terminates HTTPS for *.HTTP_DOMAIN and the site domain.
 type HTTPProxyServer struct {
 	mu         sync.RWMutex
 	subdomains map[string]*tunnelRoute
+	standby    map[string][]*tunnelRoute // other machines of the same tunnel (pool.go)
 
 	httpServer  *http.Server
 	plainServer *http.Server
@@ -73,11 +75,23 @@ type HTTPProxyServer struct {
 	RealIP func(r *http.Request) string
 	// AllowVisitor is an optional per-visitor rate limiter for all front-door traffic.
 	AllowVisitor func(ip string) bool
+	// Blocked is the operator's blocklist. AllowVisitor includes it; requests
+	// a WAF edge signed skip the limits there, but not this.
+	Blocked func(ip string) bool
 	// Demux enables protocol detection on the HTTPS port (SSH and TLS
 	// passthrough tunnels). SSHHandoff receives SSH connections (nil = drop).
 	// Both must be set before Start.
 	Demux      bool
 	SSHHandoff func(net.Conn)
+	// EdgeGate verifies the X-ProxVN-Edge signature of a request for an
+	// edge-only tunnel (an origin linked to NovaWAF). Edge-only tunnels
+	// answer as offline to anything without a valid signature, so visitors
+	// cannot go around the WAF. nil = no edge-only tunnels.
+	EdgeGate func(r *http.Request, subdomain string) bool
+	// ExternalTLS, when set, receives raw TLS connections whose SNI is not
+	// a ProxVN name (for example NovaWAF sites sharing port 443). It owns
+	// the connection.
+	ExternalTLS func(c net.Conn, sni string) bool
 
 	passthroughCount int // guarded by mu
 
@@ -133,6 +147,7 @@ func NewHTTPProxyServer(certs *CertReloader, baseDomain, siteDomain string, http
 	return &HTTPProxyServer{
 		warnKey:     warnKey,
 		subdomains:  make(map[string]*tunnelRoute),
+		standby:     make(map[string][]*tunnelRoute),
 		certs:       certs,
 		baseDomain:  baseDomain,
 		siteDomain:  siteDomain,
@@ -177,7 +192,11 @@ func (p *HTTPProxyServer) RegisterClient(subdomain string, client ClientSession)
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if _, exists := p.subdomains[subdomain]; exists {
+	if primary, exists := p.subdomains[subdomain]; exists {
+		if p.joinPool(subdomain, primary, client) {
+			log.Printf("[http] Standby connection for %s.%s: client %s", subdomain, p.baseDomain, client.GetID())
+			return nil
+		}
 		return fmt.Errorf("subdomain %s already registered", subdomain)
 	}
 	route := p.newRoute(client)
@@ -192,17 +211,14 @@ func (p *HTTPProxyServer) RegisterClient(subdomain string, client ClientSession)
 // UnregisterClient removes a client's subdomain (only if still owned by client).
 func (p *HTTPProxyServer) UnregisterClient(subdomain string, client ClientSession) {
 	p.mu.Lock()
-	route, exists := p.subdomains[subdomain]
-	if exists && (client == nil || route.client == client) {
-		delete(p.subdomains, subdomain)
-		if route.passthrough {
-			p.passthroughCount--
-		}
+	route := p.leavePool(subdomain, client)
+	if route != nil && route.passthrough {
+		p.passthroughCount--
 	}
 	p.mu.Unlock()
-	if exists && (client == nil || route.client == client) {
+	if route != nil {
 		route.transport.CloseIdleConnections()
-		log.Printf("[http] Unregistered subdomain: %s.%s for client %s", subdomain, p.baseDomain, route.client.GetID())
+		log.Printf("[http] Unregistered subdomain: %s.%s for client %s", subdomain, p.baseDomain, client.GetID())
 	}
 }
 
@@ -227,10 +243,21 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 		}
 	}
 
+	// With another machine ready to serve, a silent one is given up early.
+	wait := func(ctx context.Context) time.Duration {
+		if attemptFrom(ctx) != nil {
+			return standbyDialWait
+		}
+		return 15 * time.Second
+	}
 	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
-		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, wait(ctx))
 		defer cancel()
-		return client.OpenStream(ctx)
+		c, err := client.OpenStream(ctx)
+		if err != nil {
+			return nil, &openError{err}
+		}
+		return c, nil
 	}
 	tr := &http.Transport{
 		DialContext:           dial,
@@ -250,11 +277,11 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 	tr.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		// Transport.TLSHandshakeTimeout does not apply when DialTLSContext
 		// is supplied. Bound both stream setup and a silent local TLS peer.
-		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, wait(ctx))
 		defer cancel()
 		raw, err := client.OpenStream(ctx)
 		if err != nil {
-			return nil, err
+			return nil, &openError{err}
 		}
 		// Local HTTPS dev servers almost always use self-signed certs and
 		// the hop is the user's own machine.
@@ -266,7 +293,7 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 		tc := tls.Client(raw, &tls.Config{InsecureSkipVerify: true, ServerName: serverName})
 		if err := tc.HandshakeContext(ctx); err != nil {
 			raw.Close()
-			return nil, err
+			return nil, &openError{err}
 		}
 		return tc, nil
 	}
@@ -302,6 +329,10 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 			opts.applyRequestRules(pr.Out, ip)
 		},
 		ModifyResponse: func(resp *http.Response) error {
+			if !attemptFrom(resp.Request.Context()).answered() {
+				return errMachineGone
+			}
+			route.suspect.Clear()
 			if o, _ := resp.Request.Context().Value(optionsKey{}).(*TunnelOptions); o != nil && o.CORS && resp.Header.Get("Access-Control-Allow-Origin") == "" {
 				writeCORSHeaders(resp.Header, resp.Request)
 			}
@@ -316,6 +347,9 @@ func (p *HTTPProxyServer) newRoute(client ClientSession) *tunnelRoute {
 		BufferPool:    p.bufPool,
 		ErrorLog:      log.New(io.Discard, "", 0),
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if attemptFrom(r.Context()).handOver(route, err) {
+				return // servePool asks the next machine
+			}
 			if errors.Is(err, context.Canceled) {
 				return // visitor went away
 			}
@@ -410,6 +444,17 @@ func (p *HTTPProxyServer) handlePlainHTTP(w http.ResponseWriter, r *http.Request
 	trustedProxy := peer != nil && (peer.IsLoopback() || IsCloudflareIP(peer))
 	edgeHTTPS := trustedProxy && (strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https") ||
 		strings.Contains(r.Header.Get("CF-Visitor"), `"scheme":"https"`))
+	// A WAF edge on this machine (loopback TCP peer) forwarding a signed
+	// request: it already terminated TLS for the visitor.
+	if tcpPeer := remoteIP(r.RemoteAddr); tcpPeer != nil && tcpPeer.IsLoopback() && r.Header.Get(EdgeHeader) != "" {
+		edgeHTTPS = true
+	}
+	// A NovaWAF control panel on this machine calling the signed link API
+	// directly (not a visitor relayed by a local reverse proxy). The API
+	// checks the HMAC itself; this only skips the HTTPS redirect.
+	if peer != nil && peer.IsLoopback() && r.Header.Get("X-Link-Sig") != "" && strings.HasPrefix(r.URL.Path, "/api/link/v1/") {
+		edgeHTTPS = true
+	}
 	if edgeHTTPS {
 		p.handleRequest(w, r)
 		return
@@ -449,13 +494,30 @@ func (p *HTTPProxyServer) Stop() error {
 func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) {
 	// Compute the trusted visitor IP once and hand it to downstream handlers.
 	ip := p.visitorIP(r)
+	edgeSub := p.signedEdge(r)
+	if edgeSub != "" {
+		// the edge names its own visitor, wherever it runs
+		if v := singleIP(r.Header.Values("X-Real-IP")); isPublicVisitor(v) {
+			ip = v.String()
+		}
+	}
 	stripIdentityHeaders(r.Header)
 	if ip != "" {
 		r.Header.Set(RealIPHeader, ip)
 		r.Header.Set("X-Real-IP", ip)
 		r.Header.Set("X-Forwarded-For", ip)
 	}
-	release, status := p.admitRequest(ip)
+	release, status := func() {}, 0
+	if edgeSub != "" {
+		// the edge limits each visitor itself, by the rules its customer set
+		if p.Blocked != nil && p.Blocked(ip) {
+			status = http.StatusForbidden
+		} else {
+			release, status = p.requests.acquireEdge()
+		}
+	} else {
+		release, status = p.admitRequest(ip)
+	}
 	if status != 0 {
 		rejectRequest(w, r, status, p.siteDomain)
 		return
@@ -487,7 +549,21 @@ func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) 
 
 	p.mu.RLock()
 	route, exists := p.subdomains[subdomain]
+	standby := p.standby[subdomain]
 	p.mu.RUnlock()
+	trusted := edgeSub == subdomain
+	if exists && isEdgeOnly(route.client) && !trusted {
+		exists = false // never reveal that an edge-only origin exists
+	}
+	if trusted {
+		if !exists {
+			// the website is down, not gone: a 404 would make search
+			// engines drop its pages
+			w.Header().Set("Retry-After", "10")
+			WriteErrorPageL(w, r, http.StatusServiceUnavailable, Msg{"Origin not connected", ""}, Msg{}, p.siteDomain)
+			return
+		}
+	}
 	if !exists {
 		h := html.EscapeString(subdomain + "." + p.baseDomain)
 		WriteErrorPageL(w, r, http.StatusNotFound, Msg{"Tunnel offline", "Tunnel không hoạt động"}, Msg{
@@ -497,15 +573,29 @@ func (p *HTTPProxyServer) handleRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	select {
-	case route.active <- struct{}{}:
-		defer func() { <-route.active }()
-	default:
-		rejectRequest(w, r, http.StatusServiceUnavailable, p.siteDomain)
-		return
-	}
+	p.servePool(w, r, subdomain, ip, inOrder(route, standby))
+}
 
-	p.serveTunnel(w, r, subdomain, ip, route)
+// signedEdge returns the tunnel name a WAF edge signed this request for, or
+// "". It takes the signature off and marks the request (fromEdge).
+func (p *HTTPProxyServer) signedEdge(r *http.Request) string {
+	if r.Header.Get(EdgeHeader) == "" {
+		return ""
+	}
+	defer r.Header.Del(EdgeHeader)
+	sub := p.extractSubdomain(strings.ToLower(stripPort(r.Host)))
+	if sub == "" || p.EdgeGate == nil || !p.EdgeGate(r, sub) {
+		return ""
+	}
+	p.mu.RLock()
+	route := p.subdomains[sub]
+	p.mu.RUnlock()
+	if route != nil && !isEdgeOnly(route.client) {
+		return "" // somebody's ordinary tunnel: the edge has no say there
+	}
+	*r = *r.WithContext(context.WithValue(r.Context(), edgeKey{}, true))
+	p.connections.trustEdge(remoteIP(r.RemoteAddr))
+	return sub
 }
 
 func (p *HTTPProxyServer) visitorIP(r *http.Request) string {
@@ -553,7 +643,11 @@ func (p *HTTPProxyServer) RequestCount(subdomain string) uint64 {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	if r, ok := p.subdomains[subdomain]; ok {
-		return r.requests.Load()
+		n := r.requests.Load()
+		for _, o := range p.standby[subdomain] {
+			n += o.requests.Load()
+		}
+		return n
 	}
 	return 0
 }

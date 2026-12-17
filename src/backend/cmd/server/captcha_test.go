@@ -14,22 +14,24 @@ import (
 
 func TestCaptchaIssueVerifyAndSingleUse(t *testing.T) {
 	gate := newCaptchaGate("test-secret-key")
-	token, uri, err := gate.issue("203.0.113.10")
+	_, uri, err := gate.issue("203.0.113.10")
 	if err != nil {
 		t.Fatalf("issue: %v", err)
 	}
 	if !strings.HasPrefix(uri, "data:image/svg+xml;base64,") {
 		t.Fatalf("unexpected svg data uri: %q", uri)
 	}
+	token, answer, err := gate.issueCode("203.0.113.10")
+	if err != nil {
+		t.Fatalf("issue: %v", err)
+	}
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil {
 		t.Fatalf("decode token: %v", err)
 	}
-	parts := strings.Split(string(raw), ":")
-	if len(parts) != 4 {
-		t.Fatalf("unexpected token parts: %d", len(parts))
+	if strings.Contains(string(raw), answer) {
+		t.Fatal("the token must not carry the answer")
 	}
-	answer := parts[1]
 
 	if gate.verify(token, answer, "203.0.113.99") {
 		t.Fatal("captcha verified for a different IP")
@@ -45,12 +47,10 @@ func TestCaptchaIssueVerifyAndSingleUse(t *testing.T) {
 func TestCaptchaMiddlewarePreservesBody(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	gate := newCaptchaGate("test-secret-key")
-	token, _, err := gate.issue("198.51.100.5")
+	token, answer, err := gate.issueCode("198.51.100.5")
 	if err != nil {
 		t.Fatalf("issue: %v", err)
 	}
-	raw, _ := base64.RawURLEncoding.DecodeString(token)
-	answer := strings.Split(string(raw), ":")[1]
 
 	r := gin.New()
 	r.POST("/register", gate.middleware(), func(c *gin.Context) {
@@ -71,9 +71,7 @@ func TestCaptchaMiddlewarePreservesBody(t *testing.T) {
 	}
 
 	// Token is consumed after the failed attempt; issue a fresh one for success.
-	token2, _, _ := gate.issue("198.51.100.5")
-	raw2, _ := base64.RawURLEncoding.DecodeString(token2)
-	answer2 := strings.Split(string(raw2), ":")[1]
+	token2, answer2, _ := gate.issueCode("198.51.100.5")
 	_ = answer
 
 	payload, _ := json.Marshal(map[string]string{
@@ -87,5 +85,31 @@ func TestCaptchaMiddlewarePreservesBody(t *testing.T) {
 	r.ServeHTTP(okW, okReq)
 	if okW.Code != http.StatusOK || !strings.Contains(okW.Body.String(), `"alice"`) {
 		t.Fatalf("valid captcha status = %d body = %s", okW.Code, okW.Body.String())
+	}
+}
+
+func TestCaptchaSVGHasNoText(t *testing.T) {
+	for _, c := range []byte(captchaAlphabet) {
+		if len(captchaGlyphs[c]) == 0 {
+			t.Fatalf("no glyph for %q", c)
+		}
+	}
+	svg := renderCaptchaSVG("ABC234")
+	if strings.Contains(svg, "<text") || strings.Contains(svg, "ABC") {
+		t.Fatal("the image must not contain the answer as text")
+	}
+}
+
+func TestCaptchaWrongAnswerConsumesToken(t *testing.T) {
+	gate := newCaptchaGate("k")
+	token, answer, _ := gate.issueCode("192.0.2.1")
+	if gate.verify(token, "ZZZZZZ", "192.0.2.1") && answer != "ZZZZZZ" {
+		t.Fatal("wrong answer accepted")
+	}
+	if gate.verify(token, answer, "192.0.2.1") {
+		t.Fatal("a token must not survive a wrong attempt")
+	}
+	if gate.verify("Zm9vOjE6Yjpj", "ABCDEF", "192.0.2.1") {
+		t.Fatal("forged token accepted")
 	}
 }

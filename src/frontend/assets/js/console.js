@@ -170,6 +170,7 @@
     twofa_secret: "Khóa thủ công", twofa_code: "Mã xác thực 6 số", twofa_confirm: "Xác nhận & bật", twofa_enabled_ok: "Đã bật xác thực 2 lớp (2FA)",
     twofa_disabled_ok: "Đã tắt xác thực 2 lớp (2FA)", twofa_login_sub: "Nhập mã 6 số trong ứng dụng Authenticator của bạn.", twofa_verify_btn: "Xác thực & đăng nhập", twofa_back: "Quay lại đăng nhập"
   }]].forEach(function (entry) { var d = DICT[entry[0]]; Object.keys(entry[1]).forEach(function (k) { if (!(k in d)) d[k] = entry[1][k]; }); });
+  [["en", {"nav_shield": "L4 shield (anti-DDoS)", "nav_link": "NovaWAF link", "sh_sub": "Kernel-level filtering for the tunnel ports: SYN floods, connection floods, UDP floods and malformed packets are dropped before they reach ProxVN. Other services on this machine are never touched.", "sh_no_helper": "The shield helper is not reachable.", "sh_last_error": "Last error", "sh_state": "Status", "sh_on": "Protecting", "sh_off": "Off", "sh_pending": "Not applied", "sh_since": "since", "sh_mode": "Mode", "sh_mode_normal": "Normal", "sh_mode_attack": "Under attack", "sh_mode_hint": "Under attack uses the stricter limits on the right. Switch back once the attack is over.", "sh_dropped": "Packets dropped", "sh_dropped_s": "since the shield was turned on", "sh_by_kind": "Dropped by kind", "sh_c_banned": "blocked", "sh_c_malformed": "malformed", "sh_c_syn": "SYN", "sh_c_conn": "connections", "sh_c_udp": "UDP", "sh_conntrack": "Connection table", "sh_banned_n": "Blocked addresses", "sh_tracking": "tracked", "sh_control": "Control", "sh_enable": "Turn on the L4 shield", "sh_enable_hint": "Applies only to ProxVN's ports. Cloudflare's addresses are never rate-limited on 443.", "sh_allow": "Always allowed (IP or CIDR)", "sh_allow_hint": "One per line: your office, monitoring, NovaWAF edges. These are never limited or blocked.", "sh_ports_tcp": "TCP ports protected", "sh_ports_client": "Client port", "sh_ports_udp": "UDP ports protected", "sh_ports_skip": "Ports left alone (other services)", "sh_limits": "Limits per source address", "sh_limits_hint": "IPv6 sources are counted per /64. Client-port limits are higher because the ProxVN client opens one connection per stream.", "sh_syn_rate": "New TCP connections / s", "sh_syn_burst": "TCP burst", "sh_conn_max": "Open TCP connections", "sh_client_rate": "Client port: new connections / s", "sh_client_burst": "Client port: burst", "sh_client_conns": "Client port: open connections", "sh_udp_rate": "UDP packets / s", "sh_udp_burst": "UDP burst", "sh_feed": "Blocklist feed", "sh_feed_hint": "Optional: a list of addresses (one IP or CIDR per line) fetched every 10 minutes and dropped in the kernel, for example from your honeypot. Private ranges are ignored.", "sh_feed_url": "Feed address (https)", "sh_feed_token": "Access token (optional)", "sh_feed_enable": "Use this feed", "sh_feed_last": "Last update", "sh_feed_entries": "addresses", "sh_feed_refresh": "Fetch now", "sh_feed_ok": "Feed loaded: {n} addresses", "sh_save_hint": "Saving applies the rules immediately.", "sh_confirm_on": "Turn on the L4 shield?", "sh_confirm_on_d": "Rules are applied to the tunnel ports right away. Add your own address to the allow list first if you test from one machine with many connections.", "sh_enable_btn": "Turn on", "lk_sub": "Link ProxVN with NovaWAF so protected websites reach their origin through a hidden tunnel and L4 apps get a fixed protected port. Both products keep working on their own if the link stops.", "lk_state": "Link status", "lk_mode": "Link mode", "lk_mode_active": "Active", "lk_mode_paused": "Paused", "lk_mode_revoking": "Disconnecting", "lk_mode_off": "Off", "lk_mode_active_d": "NovaWAF can create and change services.", "lk_mode_paused_d": "Services keep running; no changes accepted.", "lk_mode_revoking_d": "Services keep running until the grace period ends, then they are suspended (not deleted).", "lk_mode_off_d": "All linked services are suspended now; turning the link back on restores them unchanged.", "lk_revoke_at": "suspends on", "lk_last_call": "last call", "lk_never": "never contacted", "lk_origins": "Protected origins", "lk_origins_s": "hidden website tunnels", "lk_apps": "L4 apps", "lk_apps_s": "fixed protected ports", "lk_suspended": "Suspended", "lk_control": "Settings", "lk_peer": "NovaWAF address", "lk_peer_hint": "For reference and notifications, e.g. https://novawaf.tech", "lk_grace": "Grace period (days)", "lk_grace_hint": "Used when you choose Disconnecting. 0 to 90.", "lk_key": "Link key", "lk_key_cur": "Current key", "lk_key_none": "not created yet", "lk_key_prev": "Previous key valid until", "lk_tls": "Port 443 hand-off", "lk_tls_off": "not configured", "lk_api": "Link API", "lk_key_hint": "Paste the key into NovaWAF's admin page. A new key replaces the old one; the old key keeps working for 24 hours so nothing drops.", "lk_key_rotate": "Replace the key", "lk_key_make": "Create a key", "lk_key_rotate_d": "The current key stops working in 24 hours. Update NovaWAF with the new key before then.", "lk_key_once": "Copy this key now. It is shown only once.", "lk_confirm_off": "Turn the link off now?", "lk_confirm_off_d": "Every linked website origin and L4 app is suspended immediately. Nothing is deleted.", "lk_confirm_revoke": "Start disconnecting?", "lk_confirm_revoke_d": "Linked services keep running for {d} days, then they are suspended. You can cancel by choosing Active again."}], ["vi", {"nav_shield": "Lá chắn L4 (chống DDoS)", "nav_link": "Liên kết NovaWAF", "sh_sub": "Lọc ngay trong nhân hệ điều hành cho các cổng tunnel: tấn công SYN, ngập kết nối, ngập UDP và gói tin dị dạng bị loại bỏ trước khi đến ProxVN. Không đụng tới các dịch vụ khác trên máy.", "sh_no_helper": "Chưa kết nối được tiến trình lá chắn.", "sh_last_error": "Lỗi gần nhất", "sh_state": "Trạng thái", "sh_on": "Đang bảo vệ", "sh_off": "Đang tắt", "sh_pending": "Chưa áp dụng", "sh_since": "từ", "sh_mode": "Chế độ", "sh_mode_normal": "Bình thường", "sh_mode_attack": "Đang bị tấn công", "sh_mode_hint": "Chế độ đang bị tấn công dùng giới hạn chặt hơn ở cột bên phải. Chuyển lại khi hết tấn công.", "sh_dropped": "Gói tin đã chặn", "sh_dropped_s": "kể từ khi bật lá chắn", "sh_by_kind": "Đã chặn theo loại", "sh_c_banned": "bị cấm", "sh_c_malformed": "dị dạng", "sh_c_syn": "SYN", "sh_c_conn": "kết nối", "sh_c_udp": "UDP", "sh_conntrack": "Bảng kết nối", "sh_banned_n": "Địa chỉ bị cấm", "sh_tracking": "đang theo dõi", "sh_control": "Điều khiển", "sh_enable": "Bật lá chắn L4", "sh_enable_hint": "Chỉ áp dụng cho các cổng của ProxVN. Địa chỉ của Cloudflare không bao giờ bị giới hạn trên cổng 443.", "sh_allow": "Luôn cho phép (IP hoặc CIDR)", "sh_allow_hint": "Mỗi dòng một địa chỉ: văn phòng, hệ thống giám sát, edge của NovaWAF. Không bao giờ bị giới hạn hay chặn.", "sh_ports_tcp": "Cổng TCP được bảo vệ", "sh_ports_client": "Cổng client", "sh_ports_udp": "Cổng UDP được bảo vệ", "sh_ports_skip": "Cổng bỏ qua (dịch vụ khác)", "sh_limits": "Giới hạn cho mỗi địa chỉ nguồn", "sh_limits_hint": "Nguồn IPv6 được tính theo dải /64. Giới hạn cổng client cao hơn vì client ProxVN mở một kết nối cho mỗi luồng.", "sh_syn_rate": "Kết nối TCP mới / giây", "sh_syn_burst": "TCP tăng đột biến", "sh_conn_max": "Kết nối TCP đang mở", "sh_client_rate": "Cổng client: kết nối mới / giây", "sh_client_burst": "Cổng client: tăng đột biến", "sh_client_conns": "Cổng client: kết nối đang mở", "sh_udp_rate": "Gói UDP / giây", "sh_udp_burst": "UDP tăng đột biến", "sh_feed": "Nguồn danh sách chặn", "sh_feed_hint": "Tùy chọn: danh sách địa chỉ (mỗi dòng một IP hoặc CIDR) được tải mỗi 10 phút và chặn trong nhân, ví dụ từ honeypot của bạn. Dải mạng nội bộ bị bỏ qua.", "sh_feed_url": "Địa chỉ nguồn (https)", "sh_feed_token": "Token truy cập (không bắt buộc)", "sh_feed_enable": "Dùng nguồn này", "sh_feed_last": "Cập nhật gần nhất", "sh_feed_entries": "địa chỉ", "sh_feed_refresh": "Tải ngay", "sh_feed_ok": "Đã tải nguồn: {n} địa chỉ", "sh_save_hint": "Lưu là áp dụng luật ngay.", "sh_confirm_on": "Bật lá chắn L4?", "sh_confirm_on_d": "Luật được áp dụng ngay cho các cổng tunnel. Nếu bạn thử nghiệm với nhiều kết nối từ một máy, hãy thêm địa chỉ của mình vào danh sách cho phép trước.", "sh_enable_btn": "Bật", "lk_sub": "Liên kết ProxVN với NovaWAF để website được bảo vệ đi tới máy chủ gốc qua tunnel ẩn và ứng dụng L4 có cổng cố định được bảo vệ. Nếu liên kết dừng, mỗi sản phẩm vẫn chạy độc lập.", "lk_state": "Trạng thái liên kết", "lk_mode": "Chế độ liên kết", "lk_mode_active": "Đang hoạt động", "lk_mode_paused": "Tạm dừng", "lk_mode_revoking": "Đang ngắt", "lk_mode_off": "Đã tắt", "lk_mode_active_d": "NovaWAF được tạo và thay đổi dịch vụ.", "lk_mode_paused_d": "Dịch vụ vẫn chạy, không nhận thay đổi.", "lk_mode_revoking_d": "Dịch vụ vẫn chạy tới hết thời gian chờ, sau đó bị tạm ngưng (không xóa).", "lk_mode_off_d": "Mọi dịch vụ liên kết bị tạm ngưng ngay; bật lại liên kết sẽ khôi phục nguyên trạng.", "lk_revoke_at": "tạm ngưng lúc", "lk_last_call": "lần gọi gần nhất", "lk_never": "chưa kết nối lần nào", "lk_origins": "Máy chủ gốc được bảo vệ", "lk_origins_s": "tunnel ẩn cho website", "lk_apps": "Ứng dụng L4", "lk_apps_s": "cổng cố định được bảo vệ", "lk_suspended": "Đang tạm ngưng", "lk_control": "Cài đặt", "lk_peer": "Địa chỉ NovaWAF", "lk_peer_hint": "Để tham chiếu và gửi thông báo, ví dụ https://novawaf.tech", "lk_grace": "Thời gian chờ (ngày)", "lk_grace_hint": "Dùng khi chọn Đang ngắt. Từ 0 đến 90.", "lk_key": "Khóa liên kết", "lk_key_cur": "Khóa hiện tại", "lk_key_none": "chưa tạo", "lk_key_prev": "Khóa cũ còn hiệu lực tới", "lk_tls": "Chuyển tiếp cổng 443", "lk_tls_off": "chưa cấu hình", "lk_api": "API liên kết", "lk_key_hint": "Dán khóa vào trang quản trị NovaWAF. Khóa mới thay khóa cũ; khóa cũ vẫn dùng được 24 giờ để không gián đoạn.", "lk_key_rotate": "Thay khóa", "lk_key_make": "Tạo khóa", "lk_key_rotate_d": "Khóa hiện tại hết hiệu lực sau 24 giờ. Hãy cập nhật khóa mới vào NovaWAF trước thời điểm đó.", "lk_key_once": "Sao chép khóa ngay. Khóa chỉ hiện một lần.", "lk_confirm_off": "Tắt liên kết ngay?", "lk_confirm_off_d": "Mọi máy chủ gốc và ứng dụng L4 liên kết bị tạm ngưng ngay. Không có gì bị xóa.", "lk_confirm_revoke": "Bắt đầu ngắt liên kết?", "lk_confirm_revoke_d": "Dịch vụ liên kết vẫn chạy thêm {d} ngày rồi bị tạm ngưng. Có thể hủy bằng cách chọn lại Đang hoạt động."}]].forEach(function (entry) { var d = DICT[entry[0]]; Object.keys(entry[1]).forEach(function (k) { if (!(k in d)) d[k] = entry[1][k]; }); });
   function t(k) { return (DICT[lang] && DICT[lang][k]) || DICT.en[k] || k; }
   document.documentElement.lang = lang;
   var theme = store.get("pv-theme");
@@ -309,6 +310,7 @@
     var opt = { method: method, headers: { "Accept": "application/json" }, credentials: "same-origin" };
     if (controller) opt.signal = controller.signal;
     if (token) opt.headers.Authorization = "Bearer " + token;
+    opt.headers["X-Lang"] = lang;
     if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
     return fetch(path, opt).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
@@ -346,6 +348,7 @@
     var opt = { method: method, headers: { "Accept": "application/json, image/jpeg, image/png" }, credentials: "same-origin" };
     if (controller) opt.signal = controller.signal;
     if (token) opt.headers.Authorization = "Bearer " + token;
+    opt.headers["X-Lang"] = lang;
     if (body !== undefined) opt.body = body;
     return fetch(path, opt).then(function (r) {
       return r.blob().then(function (blob) {
@@ -491,7 +494,7 @@
 
   // ------------------------------------------------------------------ routing & shell
   var USER_NAV = [["home", "gauge", "nav_home"], ["tunnels", "link", "nav_tunnels"], ["subdomains", "globe", "nav_subdomains"], ["account", "lock", "nav_account"]];
-  var ADMIN_NAV = [["system", "gauge", "nav_system"], ["all", "link", "nav_all"], ["activity", "activity", "nav_activity"], ["users", "users", "nav_users"], ["security", "shield", "nav_security"], ["connection", "server", "nav_connection"], ["posts", "book", "nav_posts"], ["site", "megaphone", "nav_site"]];
+  var ADMIN_NAV = [["system", "gauge", "nav_system"], ["all", "link", "nav_all"], ["activity", "activity", "nav_activity"], ["users", "users", "nav_users"], ["security", "ban", "nav_security"], ["shield", "shield", "nav_shield"], ["link", "plug", "nav_link"], ["connection", "server", "nav_connection"], ["posts", "book", "nav_posts"], ["site", "megaphone", "nav_site"]];
   function route() { return (location.hash.replace(/^#\/?/, "") || "").split("?")[0]; }
   window.addEventListener("hashchange", render);
 
@@ -1292,6 +1295,130 @@
     });
   }
 
+  // ------------------------------------------------------------------ L4 shield and NovaWAF link (admin)
+  var SHIELD_LIMITS = [["syn_rate", "sh_syn_rate"], ["syn_burst", "sh_syn_burst"], ["conn_max", "sh_conn_max"], ["client_rate", "sh_client_rate"], ["client_burst", "sh_client_burst"], ["client_conns", "sh_client_conns"], ["udp_rate", "sh_udp_rate"], ["udp_burst", "sh_udp_burst"]];
+  var SHIELD_COUNTERS = [["banned", "sh_c_banned"], ["malformed", "sh_c_malformed"], ["syn_flood", "sh_c_syn"], ["conn_limit", "sh_c_conn"], ["udp_flood", "sh_c_udp"]];
+  function ranges(list) { return (list || []).map(function (r) { return r.from === r.to ? r.from : r.from + "–" + r.to; }).join(", ") || t("na"); }
+  function viewShield() {
+    shell("shield", t("nav_shield"), '<div class="page-head"><div><h1>' + t("nav_shield") + "</h1><p>" + t("sh_sub") + '</p></div></div><div id="sh-helper"></div><div class="kpis kpis-wrap" id="sh-k">' + skelKpis(4) + '</div><form id="sh-form" novalidate><div class="empty" role="status">' + t("loading") + "</div></form>");
+    var view = document.getElementById("view"), form = document.getElementById("sh-form"), settings = null;
+    function paintStatus(d) {
+      var helper = view.querySelector("#sh-helper");
+      helper.innerHTML = d.helper ? (d.last_error ? '<p class="notice notice-warn">' + esc(t("sh_last_error")) + ": " + esc(d.last_error) + "</p>" : "") : '<p class="notice notice-warn">' + esc(d.helper_error || t("sh_no_helper")) + "</p>";
+      var st = d.status || {}, c = st.counters || {}, dropped = 0;
+      SHIELD_COUNTERS.forEach(function (k) { dropped += Number((c[k[0]] || {}).packets) || 0; });
+      var on = d.settings.enabled && st.applied;
+      function tile(l, v, s, meter) {
+        var m = meter == null ? "" : '<div class="meter"><i class="' + (meter > 90 ? "err" : meter > 70 ? "warn" : "") + '" style="width:' + meter + '%"></i></div>';
+        return '<div class="kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s wrap">' + (s || "&nbsp;") + "</div>" + m + "</div>";
+      }
+      view.querySelector("#sh-k").innerHTML =
+        tile(t("sh_state"), '<span class="state ' + (on ? "good" : "pending") + '">' + t(on ? "sh_on" : d.settings.enabled ? "sh_pending" : "sh_off") + "</span>", esc(t(d.settings.mode === "attack" ? "sh_mode_attack" : "sh_mode_normal")) + (on && st.applied_at ? " · " + t("sh_since") + " " + date(st.applied_at * 1000) : "")) +
+        tile(t("sh_dropped"), num("sh-drop", dropped), t("sh_dropped_s")) +
+        tile(t("sh_banned_n"), num("sh-ban", st.banned || 0), t("sh_tracking") + " " + (st.tracking || 0)) +
+        tile(t("sh_conntrack"), (st.conntrack || 0) + '<small> / ' + (st.conntrack_max || 0) + "</small>", "", pct(st.conntrack || 0, st.conntrack_max || 0));
+      countUp(view.querySelector("#sh-k"));
+      var br = view.querySelector("#sh-breakdown");
+      if (br) br.innerHTML = SHIELD_COUNTERS.map(function (k) { return "<dt>" + t(k[1]) + "</dt><dd>" + ((c[k[0]] || {}).packets || 0).toLocaleString(lang === "vi" ? "vi-VN" : "en-US") + "</dd>"; }).join("");
+    }
+    function limitRows(s) {
+      return SHIELD_LIMITS.map(function (l) {
+        return "<tr><th scope=\"row\">" + t(l[1]) + '</th><td><input type="number" min="1" max="10000000" step="1" inputmode="numeric" name="normal.' + l[0] + '" value="' + esc(s.normal[l[0]]) + '" aria-label="' + t("sh_mode_normal") + " – " + t(l[1]) + '"></td><td><input type="number" min="1" max="10000000" step="1" inputmode="numeric" name="attack.' + l[0] + '" value="' + esc(s.attack[l[0]]) + '" aria-label="' + t("sh_mode_attack") + " – " + t(l[1]) + '"></td></tr>';
+      }).join("");
+    }
+    function paintForm(d) {
+      var s = d.settings, p = d.ports || {}, f = d.feed_status || {};
+      form.innerHTML = '<div class="cols two"><section class="panel"><div class="panel-head"><h2>' + t("sh_control") + '</h2></div><div class="panel-body">' +
+        '<div class="field"><label class="check"><input type="checkbox" name="enabled"' + (s.enabled ? " checked" : "") + "> " + t("sh_enable") + '</label><span class="hint">' + t("sh_enable_hint") + "</span></div>" +
+        '<div class="field"><label for="sh-mode">' + t("sh_mode") + '</label><select id="sh-mode" name="mode"><option value="normal"' + (s.mode !== "attack" ? " selected" : "") + ">" + t("sh_mode_normal") + '</option><option value="attack"' + (s.mode === "attack" ? " selected" : "") + ">" + t("sh_mode_attack") + '</option></select><span class="hint">' + t("sh_mode_hint") + "</span></div>" +
+        '<div class="field"><label for="sh-allow">' + t("sh_allow") + '</label><textarea id="sh-allow" name="allow" rows="4" spellcheck="false" autocapitalize="none" placeholder="203.0.113.10&#10;198.51.100.0/24">' + esc((s.allow || []).join("\n")) + '</textarea><span class="hint">' + t("sh_allow_hint") + "</span></div>" +
+        '<dl class="kv"><dt>' + t("sh_ports_tcp") + '</dt><dd class="mono">' + esc(ranges(p.public_tcp)) + "</dd><dt>" + t("sh_ports_client") + '</dt><dd class="mono">' + esc(p.client_port || t("na")) + "</dd><dt>" + t("sh_ports_udp") + '</dt><dd class="mono">' + esc(ranges(p.udp)) + "</dd><dt>" + t("sh_ports_skip") + '</dt><dd class="mono">' + esc((p.exclude || []).join(", ") || t("na")) + "</dd></dl>" +
+        '<h3 class="sub-h">' + t("sh_by_kind") + '</h3><dl class="kv" id="sh-breakdown"></dl>' +
+        '</div></section><section class="panel"><div class="panel-head"><h2>' + t("sh_limits") + '</h2></div><div class="panel-body flush"><table class="tbl limits-tbl"><colgroup><col><col class="c-in"><col class="c-in"></colgroup><thead><tr><th scope="col"><span class="sr-only">' + t("sh_limits") + "</span></th><th scope=\"col\">" + t("sh_mode_normal") + "</th><th scope=\"col\">" + t("sh_mode_attack") + "</th></tr></thead><tbody>" + limitRows(s) + '</tbody></table><p class="hint" style="padding:0 16px 14px">' + t("sh_limits_hint") + "</p></div></section></div>" +
+        '<section class="panel" style="margin-top:18px"><div class="panel-head"><h2>' + t("sh_feed") + '</h2></div><div class="panel-body"><p class="hint">' + t("sh_feed_hint") + '</p><div class="form-grid two">' +
+        '<div class="field"><label for="sh-feed-url">' + t("sh_feed_url") + '</label><input id="sh-feed-url" name="feed.url" type="url" maxlength="300" spellcheck="false" autocapitalize="none" placeholder="https://…/blocklist.txt" value="' + esc(s.feed.url || "") + '"></div>' +
+        '<div class="field"><label for="sh-feed-token">' + t("sh_feed_token") + '</label><input id="sh-feed-token" name="feed.token" type="password" autocomplete="off" maxlength="256" value="' + esc(s.feed.token || "") + '"></div></div>' +
+        '<div class="field"><label class="check"><input type="checkbox" name="feed.enabled"' + (s.feed.enabled ? " checked" : "") + "> " + t("sh_feed_enable") + "</label></div>" +
+        '<p class="hint">' + t("sh_feed_last") + ": " + (f.last_ok ? date(f.last_ok * 1000) + " · " + (f.entries || 0) + " " + t("sh_feed_entries") : t("na")) + (f.error ? ' · <span class="state pending">' + esc(f.error) + "</span>" : "") + "</p>" +
+        '<div class="toolbar"><button type="button" class="btn btn-ghost btn-sm" id="sh-feed-refresh">' + ic("refresh") + t("sh_feed_refresh") + "</button></div></div></section>" +
+        '<div class="toolbar" style="margin-top:18px"><button class="btn btn-primary" id="sh-save">' + t("save") + '</button><span class="hint">' + t("sh_save_hint") + "</span></div>";
+    }
+    function values() {
+      var fd = form.elements, out = { enabled: fd.enabled.checked, mode: fd.mode.value, normal: {}, attack: {}, allow: [], feed: { enabled: fd["feed.enabled"].checked, url: fd["feed.url"].value.trim(), token: fd["feed.token"].value.trim() } };
+      SHIELD_LIMITS.forEach(function (l) { out.normal[l[0]] = Number(fd["normal." + l[0]].value) || 0; out.attack[l[0]] = Number(fd["attack." + l[0]].value) || 0; });
+      out.allow = fd.allow.value.split(/[\s,]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      return out;
+    }
+    function load(first) {
+      return api("GET", "/api/admin/shield").then(function (d) {
+        if (first) { settings = d.settings; paintForm(d); }
+        paintStatus(d);
+      }).catch(function (x) { if (first) loadError(form, x, function () { load(true); }); });
+    }
+    load(true);
+    ownTimer(function () { load(false); }, 10000);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = values(), btn = form.querySelector("#sh-save");
+      var risky = v.enabled && (!settings || !settings.enabled);
+      (risky ? confirmBox(t("sh_confirm_on"), t("sh_confirm_on_d"), t("sh_enable_btn"), false) : Promise.resolve(true)).then(function (ok) {
+        if (ok) runAction(btn, function () { return api("PUT", "/api/admin/shield", v).then(function () { settings = v; toast(t("saved")); return load(false); }); });
+      });
+    });
+    form.addEventListener("click", function (e) {
+      var b = e.target.closest("#sh-feed-refresh");
+      if (b) runAction(b, function () { return api("POST", "/api/admin/shield/feed/refresh").then(function (f) { toast(t("sh_feed_ok").replace("{n}", f.entries || 0)); }); });
+    });
+  }
+
+  function viewLink() {
+    shell("link", t("nav_link"), '<div class="page-head"><div><h1>' + t("nav_link") + "</h1><p>" + t("lk_sub") + '</p></div></div><div class="kpis kpis-wrap" id="lk-k">' + skelKpis(4) + '</div><form id="lk-form" novalidate><div class="empty" role="status">' + t("loading") + "</div></form>");
+    var view = document.getElementById("view"), form = document.getElementById("lk-form"), cur = null;
+    var MODES = ["active", "paused", "revoking", "off"];
+    function paint(d) {
+      cur = d;
+      var good = d.mode === "active";
+      view.querySelector("#lk-k").innerHTML =
+        kpi(t("lk_state"), '<span class="state ' + (good ? "good" : "pending") + '">' + t("lk_mode_" + d.mode) + "</span>", d.mode === "revoking" && d.revoke_at ? t("lk_revoke_at") + " " + date(d.revoke_at * 1000) : d.last_call ? t("lk_last_call") + " " + date(d.last_call * 1000) : t("lk_never")) +
+        kpi(t("lk_origins"), num("lk-o", d.origins || 0), t("lk_origins_s")) +
+        kpi(t("lk_apps"), num("lk-a", d.apps || 0), t("lk_apps_s")) +
+        kpi(t("lk_suspended"), num("lk-s", d.suspended || 0), "");
+      countUp(view.querySelector("#lk-k"));
+      form.innerHTML = '<div class="cols two"><section class="panel"><div class="panel-head"><h2>' + t("lk_control") + '</h2></div><div class="panel-body">' +
+        '<fieldset class="field opt-list"><legend>' + t("lk_mode") + "</legend>" + MODES.map(function (m) { return '<label class="check"><input type="radio" name="mode" value="' + m + '"' + (d.mode === m ? " checked" : "") + "><span>" + t("lk_mode_" + m) + "<small>" + t("lk_mode_" + m + "_d") + "</small></span></label>"; }).join("") + "</fieldset>" +
+        '<div class="field"><label for="lk-peer">' + t("lk_peer") + '</label><input id="lk-peer" name="peer" type="url" maxlength="200" spellcheck="false" autocapitalize="none" placeholder="https://novawaf.tech" value="' + esc(d.peer || "") + '"><span class="hint">' + t("lk_peer_hint") + "</span></div>" +
+        '<div class="field"><label for="lk-grace">' + t("lk_grace") + '</label><input id="lk-grace" name="grace_days" type="number" min="0" max="90" step="1" inputmode="numeric" value="' + esc(d.grace_days == null || (!d.grace_days && d.mode === "off") ? 7 : d.grace_days) + '"><span class="hint">' + t("lk_grace_hint") + "</span></div>" +
+        '<div class="toolbar"><button class="btn btn-primary" id="lk-save">' + t("save") + "</button></div></div></section>" +
+        '<section class="panel"><div class="panel-head"><h2>' + t("lk_key") + '</h2></div><div class="panel-body"><dl class="kv"><dt>' + t("lk_key_cur") + '</dt><dd class="mono">' + esc(d.key_set ? d.key_hint : t("lk_key_none")) + "</dd>" +
+        (d.prev_until && d.prev_until * 1000 > Date.now() ? "<dt>" + t("lk_key_prev") + "</dt><dd>" + date(d.prev_until * 1000) + "</dd>" : "") +
+        "<dt>" + t("lk_tls") + '</dt><dd class="mono">' + esc(d.tls_backend || t("lk_tls_off")) + "</dd><dt>" + t("lk_api") + '</dt><dd class="mono">' + esc(siteBase() + "/api/link/v1") + "</dd></dl>" +
+        '<div id="lk-newkey"></div><p class="hint">' + t("lk_key_hint") + '</p><div class="toolbar"><button type="button" class="btn btn-ghost btn-sm" id="lk-rotate">' + ic("refresh") + t(d.key_set ? "lk_key_rotate" : "lk_key_make") + "</button></div></div></section></div>";
+    }
+    function showKey(k) {
+      var box = form.querySelector("#lk-newkey");
+      if (box && k) box.innerHTML = '<p class="notice notice-warn">' + t("lk_key_once") + "</p>" + codeRow(k);
+    }
+    function load() { return api("GET", "/api/admin/link").then(paint).catch(function (x) { loadError(form, x, load); }); }
+    load();
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fd = form.elements, body = { mode: (form.querySelector('input[name="mode"]:checked') || {}).value || cur.mode, peer: fd.peer.value.trim(), grace_days: Number(fd.grace_days.value) || 0 };
+      var btn = form.querySelector("#lk-save"), ask = null;
+      if (body.mode === "off" && cur.mode !== "off") ask = [t("lk_confirm_off"), t("lk_confirm_off_d")];
+      else if (body.mode === "revoking" && cur.mode !== "revoking") ask = [t("lk_confirm_revoke"), t("lk_confirm_revoke_d").replace("{d}", body.grace_days)];
+      (ask ? confirmBox(ask[0], ask[1], t("confirm"), true) : Promise.resolve(true)).then(function (ok) {
+        if (ok) runAction(btn, function () { return api("PUT", "/api/admin/link", body).then(function (r) { toast(t("saved")); return load().then(function () { if (r && r.key) showKey(r.key); }); }); });
+      });
+    });
+    form.addEventListener("click", function (e) {
+      var b = e.target.closest("#lk-rotate");
+      if (!b) return;
+      (cur && cur.key_set ? confirmBox(t("lk_key_rotate"), t("lk_key_rotate_d"), t("lk_key_rotate"), true) : Promise.resolve(true)).then(function (ok) {
+        if (ok) runAction(b, function () { return api("POST", "/api/admin/link/key").then(function (r) { return load().then(function () { showKey(r.key); }); }); });
+      });
+    });
+  }
+
   // ------------------------------------------------------------------ overview, activity, motion (9.1)
   // Shared helpers for the user overview, the admin activity feed and the
   // system-page extras. Polling is skipped while the tab is hidden and every
@@ -1920,7 +2047,7 @@
     }
     if (me.email_verification_blocked && r.indexOf("account") !== 0) { location.hash = "#/account"; return; }
     var admin = me.role === "admin";
-    var adminViews = { system: viewSystem, all: viewAll, activity: viewActivity, users: viewUsers, security: viewSecurity, connection: viewConnection, posts: viewPosts, site: viewSite };
+    var adminViews = { system: viewSystem, all: viewAll, activity: viewActivity, users: viewUsers, security: viewSecurity, shield: viewShield, link: viewLink, connection: viewConnection, posts: viewPosts, site: viewSite };
     var userViews = { home: viewHome, tunnels: viewTunnels, subdomains: viewSubdomains, account: function () { viewAccount("profile"); },
       "account/email": function () { viewAccount("email"); }, "account/security": function () { viewAccount("security"); }, "account/data": function () { viewAccount("data"); } };
     if (admin && adminViews[r]) return adminViews[r]();

@@ -102,7 +102,7 @@ func (s *server) admitSSHSession(session *clientSession, p sshAnonPolicy) error 
 	s.clientsMu.RUnlock()
 
 	if session.userID != "" {
-		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit {
+		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit && session.pool == "" {
 			return fmt.Errorf("account limit reached (%d concurrent tunnels)", limit)
 		}
 		return nil

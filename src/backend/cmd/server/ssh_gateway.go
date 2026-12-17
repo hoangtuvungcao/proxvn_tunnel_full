@@ -954,6 +954,9 @@ func (t *sshTunnel) register(fwd tcpipForwardRequest) (uint32, error) {
 		openStream: t.openStream, notify: t.notify,
 		options: t.tunnelOptions, observe: t.observe,
 	}
+	if err := s.linkPolicy(session, &requestedSub, &requestedPort); err != nil {
+		return 0, err
+	}
 	streams := sshAccountStreams
 	if anon {
 		session.warn = t.mode == "http" && policy.warning
@@ -978,6 +981,9 @@ func (t *sshTunnel) register(fwd tcpipForwardRequest) (uint32, error) {
 		p, err := s.allocatePublicPort(session, requestedPort)
 		if err != nil {
 			s.registrationMu.Unlock()
+			if session.linkPort > 0 {
+				return 0, err
+			}
 			return 0, errors.New("no public ports available right now, please retry later")
 		}
 		session.publicPort = p

@@ -485,6 +485,15 @@ func acceptsGzip(header string) bool {
 }
 
 func (st *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// MCP has its own HTTP methods and bounded JSON-RPC handling; the other
+	// discovery documents and static pages remain GET/HEAD resources.
+	if r.URL.Path == publicMCPEndpoint {
+		st.servePublicMCP(w, r)
+		return
+	}
+	if st.serveMCPDiscovery(w, r) {
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

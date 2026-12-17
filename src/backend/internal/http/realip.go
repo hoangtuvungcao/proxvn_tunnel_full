@@ -115,3 +115,6 @@ func stripIdentityHeaders(h http.Header) {
 		h.Del(name)
 	}
 }
+
+// CloudflareCIDRs returns a copy of Cloudflare's published edge ranges.
+func CloudflareCIDRs() []string { return append([]string(nil), cloudflareCIDRs...) }

@@ -25,6 +25,7 @@ const (
 type admissionGuard struct {
 	mu         sync.Mutex
 	active     int
+	edge       int // of active: signed by a WAF edge
 	visitors   map[string]int
 	maxActive  int
 	maxVisitor int
@@ -53,6 +54,24 @@ func (g *admissionGuard) acquire(ip string) (func(), int) {
 		if g.visitors[key]--; g.visitors[key] == 0 {
 			delete(g.visitors, key)
 		}
+	}, 0
+}
+
+// acquireEdge admits a request a WAF edge signed: it counts toward the whole,
+// not toward one visitor.
+func (g *admissionGuard) acquireEdge() (func(), int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.active >= g.maxActive || g.edge >= g.maxActive*3/4 {
+		return nil, http.StatusServiceUnavailable
+	}
+	g.active++
+	g.edge++
+	return func() {
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		g.active--
+		g.edge--
 	}, 0
 }
 
@@ -92,6 +111,7 @@ type connectionGuard struct {
 	mu        sync.Mutex
 	active    int
 	peers     map[string]int
+	edges     map[string]time.Time // trustEdge
 	idle      map[*limitedConn]struct{}
 	maxActive int
 	maxPeer   int
@@ -102,6 +122,31 @@ func newConnectionGuard(maxActive, maxPeer int) *connectionGuard {
 	return &connectionGuard{peers: make(map[string]int), idle: make(map[*limitedConn]struct{}), maxActive: maxActive, maxPeer: maxPeer}
 }
 
+// edgeTrust: how long an address that sent a signed edge request may open
+// more connections than one visitor.
+const edgeTrust = time.Hour
+
+func (g *connectionGuard) trustEdge(ip net.IP) {
+	if g == nil || ip == nil || ip.IsLoopback() {
+		return // loopback is trusted anyway
+	}
+	key, now := visitorKey(ip.String()), time.Now()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if now.Sub(g.edges[key]) < time.Minute {
+		return
+	}
+	if g.edges == nil {
+		g.edges = map[string]time.Time{}
+	}
+	for k, t := range g.edges { // few: only signed requests add to it
+		if now.Sub(t) >= edgeTrust {
+			delete(g.edges, k)
+		}
+	}
+	g.edges[key] = now
+}
+
 func (g *connectionGuard) wrap(conn net.Conn) (net.Conn, bool) {
 	ip := remoteIP(conn.RemoteAddr().String())
 	key := visitorKey(ip.String())
@@ -109,6 +154,9 @@ func (g *connectionGuard) wrap(conn net.Conn) (net.Conn, bool) {
 	// count toward the hard global bound, but not the per-origin bound.
 	trusted := ip != nil && (ip.IsLoopback() || IsCloudflareIP(ip))
 	g.mu.Lock()
+	if !trusted && time.Since(g.edges[key]) < edgeTrust {
+		trusted = true
+	}
 	if !trusted && g.peers[key] >= g.maxPeer {
 		g.mu.Unlock()
 		return nil, false

@@ -108,34 +108,22 @@ func (s *server) buildPortPool() *portPool {
 // allocatePublicPort picks and binds a public port for a TCP/UDP session.
 func (s *server) allocatePublicPort(session *clientSession, requested int) (int, error) {
 	reservedByOther := func(port int) bool {
+		if owner, fixed := s.linkPortOwner(port); fixed && owner != session.userID {
+			return true
+		}
 		other, err := s.reservations.IsPortReservedByOther(port, session.key)
 		return err != nil || other
+	}
+	if session.linkPort > 0 {
+		// a NovaWAF L4 app always gets its own fixed port, never another one
+		return s.joinFixedPort(session)
 	}
 	if requested == 0 {
 		if p, ok, err := s.reservations.GetReservedPort(session.key); err == nil && ok {
 			requested = p
 		}
 	}
-	port, err := s.ports.allocate(session.key, requested, reservedByOther, func(port int) error {
-		if session.protocol == "udp" {
-			pc, err := bindUDP(port)
-			if err != nil {
-				return err
-			}
-			session.mu.Lock()
-			session.publicUDPConn = pc
-			session.mu.Unlock()
-			return nil
-		}
-		ln, err := bindTCP(port)
-		if err != nil {
-			return err
-		}
-		session.mu.Lock()
-		session.publicListener = ln
-		session.mu.Unlock()
-		return nil
-	})
+	port, err := s.ports.allocate(session.key, requested, reservedByOther, session.bindPublic)
 	if err != nil {
 		return 0, err
 	}
@@ -235,6 +223,7 @@ func (s *server) blockIP(ip string, d time.Duration, reason string) {
 	s.blocked[ip] = blockEntry{Until: now.Add(d), Reason: reason}
 	s.blockMu.Unlock()
 	s.persistBlocks()
+	s.shieldQueue(banOp{ip: ip, ttl: int(d.Seconds()), ban: true})
 	events().add(serverEvent{Kind: "ip_block", IP: ip, Message: fmt.Sprintf("%s · %s", reason, d.Round(time.Minute))})
 }
 
@@ -263,6 +252,7 @@ func (s *server) unblockIP(ip string) {
 	delete(s.blocked, ip)
 	s.blockMu.Unlock()
 	s.persistBlocks()
+	s.shieldQueue(banOp{ip: ip})
 	events().add(serverEvent{Kind: "ip_unblock", IP: ip, Message: ip})
 }
 

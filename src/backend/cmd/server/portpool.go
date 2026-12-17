@@ -362,3 +362,52 @@ func bindTCP(port int) (net.Listener, error) {
 func bindUDP(port int) (*net.UDPConn, error) {
 	return net.ListenUDP("udp", &net.UDPAddr{Port: port})
 }
+
+// foreignPorts lists ports inside the public range that tunnels must never
+// get: static exclusions plus ports another process on the host is using.
+// The L4 shield leaves them alone so it never limits someone else's service.
+func (p *portPool) foreignPorts(max int) []int {
+	hostBusy := listeningPortsOnHost()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	seen := make(map[int]struct{}, len(p.excluded))
+	for port := range p.excluded {
+		seen[port] = struct{}{}
+	}
+	for port := range hostBusy {
+		if !p.inRange(port) {
+			continue
+		}
+		if _, mine := p.owners[port]; !mine {
+			seen[port] = struct{}{}
+		}
+	}
+	out := make([]int, 0, len(seen))
+	for port := range seen {
+		out = append(out, port)
+	}
+	sort.Ints(out)
+	if len(out) > max {
+		out = out[:max]
+	}
+	return out
+}
+
+// pickFree returns a currently free port without binding it (for fixed
+// ports handed out ahead of the first connection).
+func (p *portPool) pickFree(skip func(int) bool) (int, bool) {
+	hostBusy := listeningPortsOnHost()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	now := time.Now()
+	size := p.end - p.start + 1
+	offset := rand.IntN(size) // #nosec G404 -- spread only; port numbers are public.
+	for i := 0; i < size; i++ {
+		port := p.start + (offset+i)%size
+		if !p.candidateOK(port, now, hostBusy) || (skip != nil && skip(port)) {
+			continue
+		}
+		return port, true
+	}
+	return 0, false
+}

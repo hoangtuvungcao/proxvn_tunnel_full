@@ -182,7 +182,7 @@ func (st *staticSite) llms(w http.ResponseWriter, r *http.Request) {
 		var b strings.Builder
 		b.WriteString("# ProxVN\n\n> ProxVN shares local HTTP, TCP and UDP services through a relay and provides file sharing.\n\n")
 		b.WriteString("Public documentation and published articles are available as HTML and Markdown. English pages use /; Vietnamese pages use /vi/.\n\n")
-		fmt.Fprintf(&b, "## Discovery\n\n- [Sitemap](%s/sitemap.xml): Public canonical HTML pages.\n- [English RSS](%s/rss.xml): Published English articles.\n- [Vietnamese RSS](%s/vi/rss.xml): Published Vietnamese articles.\n\n", base, base, base)
+		fmt.Fprintf(&b, "## Discovery\n\n- [Sitemap](%[1]s/sitemap.xml): Public canonical HTML pages.\n- [English RSS](%[1]s/rss.xml): Published English articles.\n- [Vietnamese RSS](%[1]s/vi/rss.xml): Published Vietnamese articles.\n- [Documentation MCP server card](%[1]s/mcp/server-card): Public read-only search tools over Streamable HTTP at /mcp.\n- [auth.md](%[1]s/auth.md): Public access and native account/API-key authentication instructions.\n\n", base)
 		posts, err := st.blogSummaries()
 		if err != nil {
 			return "", http.StatusServiceUnavailable, "Content index temporarily unavailable", err

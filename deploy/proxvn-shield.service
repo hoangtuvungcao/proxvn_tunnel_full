@@ -1,0 +1,53 @@
+# ProxVN L4 shield helper: the only part of the L4 anti-DDoS that runs with
+# privileges. It owns the nftables table "inet proxvn_shield" and nothing
+# else, and takes orders from proxvn-server over a unix socket that only
+# root and the proxvn account can open.
+#
+# Install:
+#   install -m 0755 proxvn-shield /opt/proxvn/proxvn-shield
+#   install -m 0644 proxvn-shield.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now proxvn-shield
+# Then turn the shield on in Console → L4 shield.
+#
+# Remove the rules at any time:  nft delete table inet proxvn_shield
+[Unit]
+Description=ProxVN L4 shield helper (nftables)
+Documentation=https://proxvn.io.vn/docs/
+After=network-online.target
+Before=proxvn.service
+
+[Service]
+Type=simple
+ExecStart=/opt/proxvn/proxvn-shield -socket /run/proxvn-shield/shield.sock -state /var/lib/proxvn-shield/state.json -allow-user proxvn
+User=root
+Group=proxvn
+RuntimeDirectory=proxvn-shield
+RuntimeDirectoryMode=0750
+StateDirectory=proxvn-shield
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=2
+
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/proxvn-shield
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+MemoryMax=256M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

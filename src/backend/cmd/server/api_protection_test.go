@@ -146,3 +146,34 @@ func TestAPIPathRotationHasOneBudgetAndHealthStaysAvailable(t *testing.T) {
 		t.Fatalf("exhausted API budget blocked local health: %d", w.Code)
 	}
 }
+
+func TestPublicMCPSharesAPIBudgetAndHealthStaysAvailable(t *testing.T) {
+	r := protectedAPITestRouter()
+	r.POST("/mcp", func(c *gin.Context) { c.Status(http.StatusOK) })
+	r.GET("/health", func(c *gin.Context) { c.Status(http.StatusOK) })
+	for i := 0; i < 100; i++ {
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/missing/%d", i), nil)
+		req.RemoteAddr = "198.18.4.1:1234"
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code == http.StatusTooManyRequests {
+			break
+		}
+	}
+	for _, tt := range []struct {
+		method string
+		path   string
+		status int
+	}{
+		{http.MethodPost, "/mcp", http.StatusTooManyRequests},
+		{http.MethodGet, "/health", http.StatusOK},
+	} {
+		req := httptest.NewRequest(tt.method, tt.path, nil)
+		req.RemoteAddr = "198.18.4.1:1234"
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != tt.status {
+			t.Fatalf("%s returned %d, want %d", tt.path, w.Code, tt.status)
+		}
+	}
+}

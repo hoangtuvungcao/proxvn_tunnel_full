@@ -18,11 +18,24 @@ func prefersVI(r *http.Request) bool {
 
 // WriteErrorPageL renders the error page in the visitor's language.
 func WriteErrorPageL(w http.ResponseWriter, r *http.Request, status int, title, msgHTML Msg, siteDomain string) {
+	if fromEdge(r) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Error(w, title.EN, status)
+		return
+	}
 	if prefersVI(r) {
 		writeErrorPage(w, status, title.VI, msgHTML.VI, siteDomain, "vi", "Vận hành bởi", "Báo cáo lạm dụng", "/vi")
 		return
 	}
 	writeErrorPage(w, status, title.EN, msgHTML.EN, siteDomain, "en", "Powered by", "Report abuse", "")
+}
+
+type edgeKey struct{}
+
+// fromEdge: a WAF edge asked on behalf of its own visitor. It shows its own
+// page, so ours stays a bare line.
+func fromEdge(r *http.Request) bool {
+	return r != nil && r.Context().Value(edgeKey{}) != nil
 }
 
 // WriteErrorPage renders a small branded error page (English).

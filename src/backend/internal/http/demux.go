@@ -124,12 +124,18 @@ func (d *demuxListener) classify(c net.Conn) {
 		d.p.SSHHandoff(pc)
 		return
 	}
-	if head[0] == 0x16 && d.p.passthroughPossible() {
+	if head[0] == 0x16 && (d.p.passthroughPossible() || d.p.ExternalTLS != nil) {
 		if sni := peekSNI(br); sni != "" {
 			if client := d.p.passthroughClient(sni); client != nil {
 				_ = c.SetReadDeadline(time.Time{})
 				d.p.relayTLS(pc, client)
 				return
+			}
+			if d.p.ExternalTLS != nil && !d.p.ownsName(sni) {
+				_ = c.SetReadDeadline(time.Time{})
+				if d.p.ExternalTLS(pc, sni) {
+					return
+				}
 			}
 		}
 	}
@@ -194,7 +200,7 @@ func (p *HTTPProxyServer) passthroughClient(sni string) ClientSession {
 	p.mu.RLock()
 	route := p.subdomains[sub]
 	p.mu.RUnlock()
-	if route == nil || !route.passthrough {
+	if route == nil || !route.passthrough || isEdgeOnly(route.client) {
 		return nil
 	}
 	return route.client

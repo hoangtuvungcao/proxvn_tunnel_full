@@ -69,6 +69,7 @@ const (
 const debugServerUDP = false
 
 type server struct {
+	promoting      sync.Map // port -> a promoteStandby retry is due
 	listenPort     int
 	publicHost     string // Public host/IP advertised to clients for TCP/UDP tunnels
 	clients        map[string]*clientSession
@@ -136,6 +137,8 @@ type server struct {
 	static             *staticSite
 	mail               *accountMail
 	connectionSettings *connectionSettingsStore
+	l4                 *l4Shield  // L4 shield settings and helper link (shield.go)
+	link               *linkState // optional NovaWAF link (link.go)
 	db                 *database.Database
 	shutdown           atomic.Bool
 	updateReadiness    *serverUpdateReadiness
@@ -211,6 +214,13 @@ type clientSession struct {
 	options     func(ctx context.Context) (*httpproxy.TunnelOptions, error)
 	observe     func(httpproxy.RequestLog)
 	passthrough bool
+	edgeOnly    bool // NovaWAF origin: only signed edge requests reach it (link.go)
+	linkPort    int  // NovaWAF L4 app: its fixed public port (link.go)
+	// several machines behind one NovaWAF service (standby.go)
+	pool      string // sessions with the same pool share their address
+	standby   atomic.Bool
+	listening atomic.Bool // its accept or read loop runs
+	suspect   httpproxy.Suspicion
 }
 
 // AbuseWarning implements httpproxy.AbuseWarner.
@@ -819,6 +829,19 @@ func (s *server) prepareClient(session *clientSession, msg tunnel.Message) (stri
 	s.clientsMu.RLock()
 	oldSession, exists := s.clients[clientID]
 	isReconnect := exists && oldSession != nil && reqKey != "" && reqKey == oldSession.key
+	if !isReconnect && reqKey != "" && session.userID != "" {
+		// a process that joined earlier has its own key under another ID
+		for id, c := range s.clients {
+			if c.pool != "" && c.userID == session.userID && c.key == reqKey && msg.Generation > c.generation {
+				clientID, oldSession, exists, isReconnect = id, c, true, true
+				break
+			}
+		}
+	}
+	// the same process counts its generation up; another one starts at 1
+	if isReconnect && msg.Generation <= oldSession.generation && s.joinsPool(session.userID, oldSession) {
+		isReconnect, reqKey = false, "" // another process on the same machine
+	}
 	if isReconnect && msg.Generation <= oldSession.generation {
 		s.clientsMu.RUnlock()
 		return "", fmt.Errorf("stale generation %d", msg.Generation)
@@ -871,8 +894,14 @@ func (s *server) prepareClient(session *clientSession, msg tunnel.Message) (stri
 	}
 	s.clientsMu.RUnlock()
 
+	reqSub := strings.ToLower(strings.TrimSpace(msg.Subdomain))
+	reqPort := msg.RequestedPort
+	if err := s.linkPolicy(session, &reqSub, &reqPort); err != nil {
+		return "", err
+	}
+
 	if session.userID != "" {
-		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit {
+		if limit := serviceSettings().MaxTunnelsPerUser; limit > 0 && perUser >= limit && session.pool == "" {
 			return "", fmt.Errorf("account limit reached (%d concurrent tunnels)", limit)
 		}
 	} else if s.maxTunnelsPerIP > 0 && perIP >= s.maxTunnelsPerIP && !isLoopbackIP(session.remoteIP) {
@@ -908,9 +937,12 @@ func (s *server) prepareClient(session *clientSession, msg tunnel.Message) (stri
 	// TCP/UDP tunnels get a public port, bound right here so a port that is
 	// busy on the host is never handed out.
 	if session.protocol == "tcp" || session.protocol == "udp" {
-		port, err := s.allocatePublicPort(session, msg.RequestedPort)
+		port, err := s.allocatePublicPort(session, reqPort)
 		if err != nil {
 			log.Printf("[server] port allocation failed for %s: %v", clientID, err)
+			if session.linkPort > 0 {
+				return "", err
+			}
 			return "", errors.New("no public ports available right now, please retry later")
 		}
 		session.publicPort = port
@@ -918,7 +950,7 @@ func (s *server) prepareClient(session *clientSession, msg tunnel.Message) (stri
 
 	var baseDomain string
 	if session.protocol == "http" {
-		if err := s.registerHTTPClient(session, strings.ToLower(strings.TrimSpace(msg.Subdomain))); err != nil {
+		if err := s.registerHTTPClient(session, reqSub); err != nil {
 			log.Printf("[server] Failed to register HTTP client: %v", err)
 			return "", fmt.Errorf("HTTP tunneling unavailable: %w", err)
 		}
@@ -975,6 +1007,9 @@ func (s *server) controlLoop(session *clientSession) error {
 }
 
 func (s *server) startPublicListener(session *clientSession) {
+	if session.standby.Load() || !session.listening.CompareAndSwap(false, true) {
+		return // another machine has the port (standby.go)
+	}
 	session.mu.Lock()
 	listener := session.publicListener
 	session.mu.Unlock()
@@ -1018,6 +1053,9 @@ func (s *server) startPublicListener(session *clientSession) {
 // client to dial its local backend (udp_open), relays peer→client packets via
 // the UDP control channel, and writes client→peer replies back out this socket.
 func (s *server) startPublicUDPListener(session *clientSession) {
+	if session.standby.Load() || !session.listening.CompareAndSwap(false, true) {
+		return // another machine has the port (standby.go)
+	}
 	session.mu.Lock()
 	pc := session.publicUDPConn
 	session.mu.Unlock()
@@ -1162,6 +1200,10 @@ func (s *server) startPublicUDPListener(session *clientSession) {
 func (s *server) handlePublicConnection(session *clientSession, publicConn net.Conn) {
 	defer publicConn.Close()
 
+	if session.linkPort > 0 {
+		s.servePublicPool(session, publicConn)
+		return
+	}
 	if session.openStream != nil {
 		host, portStr, _ := net.SplitHostPort(publicConn.RemoteAddr().String())
 		port, _ := strconv.ParseUint(portStr, 10, 32)
@@ -1786,6 +1828,9 @@ func (s *server) removeClient(session *clientSession) {
 		s.unregisterHTTPClient(session)
 	}
 	session.Close()
+	if session.linkPort > 0 && !session.standby.Load() {
+		go s.promoteStandby(session.linkPort, session.protocol)
+	}
 }
 
 func (s *server) logOnce(message, key string, cooldown ...time.Duration) {

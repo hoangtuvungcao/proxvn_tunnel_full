@@ -208,6 +208,19 @@
     });
   }
 
+  // ---- L4 anti-DDoS status: shown only while the shield is on ----
+  var shieldEl = $("[data-shield]");
+  if (shieldEl) {
+    fetch("/api/public/shield", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || d.enabled !== true) return;
+      var n = Number(d.dropped) || 0, fmt = n.toLocaleString(VI ? "vi-VN" : "en-US");
+      shieldEl.textContent = d.mode === "attack"
+        ? t("Under-attack mode is on · " + fmt + " malicious packets dropped", "Đang bật chế độ bị tấn công · đã chặn " + fmt + " gói tin độc hại")
+        : t("Protection is active · " + fmt + " malicious packets dropped", "Đang bảo vệ · đã chặn " + fmt + " gói tin độc hại");
+      shieldEl.parentNode.hidden = false;
+    }).catch(function () {});
+  }
+
   // ---- Site config: announcement, sponsor, ads, analytics ----
   function safeURL(value) {
     if (typeof value !== "string" || !value.trim()) return "";

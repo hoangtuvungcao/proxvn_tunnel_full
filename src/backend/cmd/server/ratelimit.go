@@ -139,6 +139,13 @@ func (s *server) admitPublicConnection(owner *clientSession, conn net.Conn) net.
 		s.rateLimitersMu.Unlock()
 	}}
 	owned := owner.ownStream(admitted)
+	if owned == nil && owner.linkPort > 0 { // full: a standby takes the overflow
+		for _, m := range s.portMembers(owner.linkPort, owner.protocol) {
+			if owned = m.ownStream(admitted); owned != nil {
+				break
+			}
+		}
+	}
 	if owned == nil {
 		_ = admitted.Close()
 	}

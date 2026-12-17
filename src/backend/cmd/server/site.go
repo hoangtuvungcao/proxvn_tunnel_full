@@ -536,6 +536,7 @@ func (s *server) registerPublicSiteRoutes(router *gin.Engine) *gin.RouterGroup {
 		c.Header("Cache-Control", "public, max-age=15")
 		c.JSON(http.StatusOK, gin.H{"online": true})
 	})
+	pub.GET("/shield", s.publicShield)
 	pub.GET("/site", func(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=60")
 		c.JSON(http.StatusOK, publicSiteConfig(serviceSettings()))
@@ -576,6 +577,8 @@ func (s *server) buildRouter(cfg *config.Config, db *database.Database) http.Han
 	siteStore = newSiteSettingsStore(db)
 	s.initConnectionSettings(db)
 	s.loadBlocks()
+	s.startShield()
+	s.startLink()
 
 	gin.SetMode(gin.ReleaseMode)
 	gin.DisableConsoleColor()
@@ -618,6 +621,7 @@ func (s *server) buildRouter(cfg *config.Config, db *database.Database) http.Han
 	})
 
 	pub := s.registerPublicSiteRoutes(router)
+	s.registerLinkRoutes(router)
 
 	// Legacy dashboard URLs → console
 	router.GET("/dashboard/*any", func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/console/") })
@@ -869,6 +873,8 @@ func paginatedResult(items any, total, page, limit int) gin.H {
 }
 
 func (s *server) registerAdminRoutes(g *gin.RouterGroup) {
+	s.registerShieldAdmin(g)
+	s.registerLinkAdmin(g)
 	g.GET("/overview", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"success": true, "data": s.overview()}) })
 	g.GET("/tunnels", func(c *gin.Context) {
 		list := s.liveTunnels()

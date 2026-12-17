@@ -6,9 +6,9 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync/atomic"
-	"time"
 
 	"proxvn/backend/internal/config"
 	httpproxy "proxvn/backend/internal/http"
@@ -52,49 +52,14 @@ func (session *clientSession) TLSPassthrough() bool { return session.passthrough
 // service and returns it once the client dials back. Traffic is counted
 // towards the session and server totals.
 func (session *clientSession) OpenStream(ctx context.Context) (net.Conn, error) {
-	s := session.server
-	if session.openStream != nil {
-		c, err := session.openStream(ctx, "127.0.0.1", 0)
-		if err != nil {
-			return nil, err
-		}
-		atomic.AddInt64(&session.activeConnections, 1)
-		atomic.AddUint64(&session.totalConnections, 1)
-		atomic.AddUint64(&s.totalConnections, 1)
-		return &countingConn{Conn: c, session: session}, nil
-	}
-	proxyID, err := tunnel.GenerateID()
+	c, err := session.openData(ctx, "127.0.0.1", 0)
 	if err != nil {
 		return nil, err
 	}
-	waitCh, err := s.registerProxyWaiter(session, proxyID)
-	if err != nil {
-		return nil, err
-	}
-	defer s.removeProxyWaiter(proxyID, waitCh)
-
-	if err := session.enc.Encode(tunnel.Message{Type: "proxy", Key: session.key, ClientID: session.clientID, ID: proxyID}); err != nil {
-		return nil, err
-	}
-
-	timer := time.NewTimer(15 * time.Second)
-	defer timer.Stop()
-	select {
-	case c := <-waitCh:
-		if c == nil {
-			return nil, errors.New("client could not reach local service")
-		}
-		atomic.AddInt64(&session.activeConnections, 1)
-		atomic.AddUint64(&session.totalConnections, 1)
-		atomic.AddUint64(&s.totalConnections, 1)
-		return &countingConn{Conn: c, session: session}, nil
-	case <-timer.C:
-		return nil, errors.New("timeout waiting for tunnel stream")
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-session.done:
-		return nil, errors.New("client disconnected")
-	}
+	atomic.AddInt64(&session.activeConnections, 1)
+	atomic.AddUint64(&session.totalConnections, 1)
+	atomic.AddUint64(&session.server.totalConnections, 1)
+	return &countingConn{Conn: c, session: session}, nil
 }
 
 // countingConn counts bytes of an HTTP stream.
@@ -176,6 +141,7 @@ func (s *server) initHTTPProxy(cfg *config.Config, site http.Handler) {
 	p := httpproxy.NewHTTPProxyServer(certs, httpDomain, siteDomain, cfg.Server.HTTPPort, site, extra)
 	p.RealIP = httpproxy.ClientIP
 	p.AllowVisitor = s.allowVisitor
+	p.Blocked = func(ip string) bool { _, _, blocked := s.isBlocked(ip); return blocked }
 	if cfg.SSH.Port > 0 || cfg.SSH.OnHTTPSPort {
 		// Protocol detection on :443 serves tls@ passthrough tunnels and,
 		// with SSH_ON_HTTPS, "ssh -p 443".
@@ -183,6 +149,14 @@ func (s *server) initHTTPProxy(cfg *config.Config, site http.Handler) {
 		if cfg.SSH.OnHTTPSPort {
 			p.SSHHandoff = s.handoffSSH
 		}
+	}
+	p.EdgeGate = s.linkEdgeGate
+	if backend := strings.TrimSpace(os.Getenv("NOVAWAF_TLS_BACKEND")); backend != "" {
+		// Port 443 is shared with a NovaWAF edge on this host: TLS for names
+		// that are not ProxVN's goes to it untouched (PROXY protocol v2).
+		p.Demux = true
+		p.ExternalTLS = s.externalTLS(backend)
+		log.Printf("[http] TLS for non-ProxVN names → %s", backend)
 	}
 	s.httpProxy = p
 
@@ -216,6 +190,19 @@ func (s *server) initHTTPProxy(cfg *config.Config, site http.Handler) {
 func (s *server) registerHTTPClient(session *clientSession, requested string) error {
 	if s.httpProxy == nil {
 		return errors.New("HTTP tunnels are not enabled on this server (HTTP_DOMAIN not set)")
+	}
+
+	if session.pool != "" {
+		// a NovaWAF service has one fixed name, never another one; every
+		// machine with its key may serve it
+		if err := s.httpProxy.RegisterClient(requested, session); err != nil {
+			if s.httpProxy.IsRegistered(requested) {
+				return errLinkFull
+			}
+			return err
+		}
+		session.subdomain = requested
+		return nil
 	}
 
 	// ownedByOther: permanently claimed by another registered user.

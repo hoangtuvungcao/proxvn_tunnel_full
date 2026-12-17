@@ -136,7 +136,7 @@ func approxMarkdownTokens(byteLen int) int {
 
 func setAgentLinkHeaders(w http.ResponseWriter, canonicalPath string) {
 	w.Header().Set("Link", fmt.Sprintf(
-		`</.well-known/api-catalog>; rel="api-catalog", </docs/>; rel="service-doc", </llms.txt>; rel="help"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml", <%s>; rel="alternate"; type="text/markdown"`,
+		`</.well-known/api-catalog>; rel="api-catalog", </docs/>; rel="service-doc", </llms.txt>; rel="help"; type="text/plain", </auth.md>; rel="help"; type="text/markdown", </mcp/server-card>; rel="service-desc"; type="application/mcp-server-card+json", </sitemap.xml>; rel="sitemap"; type="application/xml", <%s>; rel="alternate"; type="text/markdown"`,
 		markdownPath(canonicalPath),
 	))
 }
@@ -160,6 +160,9 @@ func addVaryHeader(h http.Header, token string) {
 
 func (st *staticSite) serveAgentReady(w http.ResponseWriter, r *http.Request) bool {
 	switch r.URL.Path {
+	case "/auth.md":
+		st.serveAgentAuth(w, r)
+		return true
 	case "/.well-known/api-catalog":
 		st.serveAPICatalog(w, r)
 		return true
@@ -228,6 +231,7 @@ func (st *staticSite) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 		"servers": []map[string]string{
 			{"url": base},
 		},
+		"security": []any{},
 		"paths": map[string]any{
 			"/health": map[string]any{
 				"get": map[string]any{
@@ -345,6 +349,16 @@ func (st *staticSite) serveARDCatalog(w http.ResponseWriter, r *http.Request) {
 					"OpenSSH tunneling skill for ProxVN",
 				},
 			},
+			{
+				"identifier":  "urn:air:" + site + ":mcp:documentation",
+				"displayName": "ProxVN Documentation MCP Server",
+				"type":        "application/mcp-server-card+json",
+				"url":         base + "/mcp/server-card",
+				"representativeQueries": []string{
+					"Search ProxVN documentation through MCP",
+					"Connect to the public read-only ProxVN MCP server",
+				},
+			},
 		},
 	}
 	writeJSONDocument(w, r, "application/json; charset=utf-8", "public, max-age=300", payload)
@@ -436,7 +450,13 @@ func (st *staticSite) publicPageMeta(p string) (title, desc string) {
 }
 
 func (st *staticSite) serveAgentSearch(w http.ResponseWriter, r *http.Request) {
-	rawQ := strings.TrimSpace(r.URL.Query().Get("q"))
+	w.Header().Set("Accept-Query", "q")
+	serveGenerated(w, r, "text/markdown; charset=utf-8", "public, max-age=60", st.agentSearchMarkdown(r.URL.Query().Get("q")))
+}
+
+// The public search API and MCP tool share the same published-only index.
+func (st *staticSite) agentSearchMarkdown(rawQ string) string {
+	rawQ = strings.TrimSpace(rawQ)
 	if len([]rune(rawQ)) > 120 {
 		rawQ = string([]rune(rawQ)[:120])
 	}
@@ -518,7 +538,5 @@ func (st *staticSite) serveAgentSearch(w http.ResponseWriter, r *http.Request) {
 			b.WriteByte('\n')
 		}
 	}
-	body := b.String()
-	w.Header().Set("Accept-Query", "q")
-	serveGenerated(w, r, "text/markdown; charset=utf-8", "public, max-age=60", body)
+	return b.String()
 }
